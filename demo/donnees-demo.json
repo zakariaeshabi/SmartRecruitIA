@@ -1,0 +1,553 @@
+{
+  "description": "Données entièrement fictives pour la démonstration du PFA. Import sans suppression des données existantes.",
+  "candidates": [
+    {
+      "key": "demo-01",
+      "fullName": "Yasmine El Amrani",
+      "jobTitle": "Développeuse Full Stack Java / React",
+      "location": "Casablanca",
+      "experienceYears": 4,
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "Docker",
+        "Git"
+      ],
+      "education": "Diplôme d’ingénieur en informatique - établissement fictif, 2022",
+      "experience": [
+        "Conception d’API REST sécurisées avec Spring Boot et JWT. Développement d’un portail React et TypeScript utilisé par une équipe RH.",
+        "Mise en place de tests JUnit, migration PostgreSQL et déploiement Docker. Participation aux revues de code et aux sprints Scrum."
+      ],
+      "email": "demo.01@example.com",
+      "phone": null,
+      "status": "SHORTLISTED",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeuse full stack java / react. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Yasmine_El_Amrani.pdf"
+    },
+    {
+      "key": "demo-02",
+      "fullName": "Omar Bennani",
+      "jobTitle": "Développeur Java Backend",
+      "location": "Rabat",
+      "experienceYears": 3,
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "SQL",
+        "JUnit",
+        "Git",
+        "REST"
+      ],
+      "education": "Master Génie logiciel - établissement fictif, 2023",
+      "experience": [
+        "Développement de services Java et Spring Boot pour une application de gestion documentaire. Modélisation relationnelle et requêtes SQL.",
+        "Rédaction de tests JUnit et documentation OpenAPI. Maintenance des API REST et correction des anomalies de production."
+      ],
+      "email": "demo.02@example.com",
+      "phone": null,
+      "status": "REVIEWING",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeur java backend. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Omar_Bennani.pdf"
+    },
+    {
+      "key": "demo-03",
+      "fullName": "Salma Alaoui",
+      "jobTitle": "Développeuse Frontend React",
+      "location": "Casablanca",
+      "experienceYears": 2,
+      "skills": [
+        "React",
+        "TypeScript",
+        "HTML",
+        "CSS",
+        "Figma",
+        "Git",
+        "REST"
+      ],
+      "education": "Licence Informatique - établissement fictif, 2024",
+      "experience": [
+        "Création de tableaux de bord React accessibles et adaptatifs. Intégration de maquettes Figma en HTML et CSS.",
+        "Connexion aux API REST avec gestion des erreurs. Tests des formulaires, amélioration de la navigation clavier et optimisation du rendu."
+      ],
+      "email": "demo.03@example.com",
+      "phone": null,
+      "status": "NEW",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeuse frontend react. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Salma_Alaoui.pdf"
+    },
+    {
+      "key": "demo-04",
+      "fullName": "Mehdi Idrissi",
+      "jobTitle": "Data Analyst",
+      "location": "Rabat",
+      "experienceYears": 3,
+      "skills": [
+        "Python",
+        "SQL",
+        "Power BI",
+        "Excel",
+        "Pandas",
+        "Statistiques"
+      ],
+      "education": "Master Data Analytics - établissement fictif, 2023",
+      "experience": [
+        "Construction de rapports Power BI pour le suivi des indicateurs de recrutement. Préparation et contrôle qualité des données en Python et Pandas.",
+        "Analyse SQL de parcours candidats et conception de mesures de conversion. Présentation de résultats aux équipes métier."
+      ],
+      "email": "demo.04@example.com",
+      "phone": null,
+      "status": "INTERVIEW",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en data analyst. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Mehdi_Idrissi.pdf"
+    },
+    {
+      "key": "demo-05",
+      "fullName": "Ines Berrada",
+      "jobTitle": "Data Scientist Junior",
+      "location": "Marrakech",
+      "experienceYears": 1,
+      "skills": [
+        "Python",
+        "SQL",
+        "Pandas",
+        "Scikit-learn",
+        "Machine Learning",
+        "Git"
+      ],
+      "education": "Master Science des données - établissement fictif, 2025",
+      "experience": [
+        "Préparation de jeux de données avec Pandas et entraînement de modèles de classification avec Scikit-learn.",
+        "Évaluation des modèles par validation croisée, analyse des faux positifs et présentation des limites. Projet académique de recherche documentaire."
+      ],
+      "email": "demo.05@example.com",
+      "phone": null,
+      "status": "REVIEWING",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en data scientist junior. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Ines_Berrada.pdf"
+    },
+    {
+      "key": "demo-06",
+      "fullName": "Hamza Tazi",
+      "jobTitle": "Ingénieur DevOps",
+      "location": "Casablanca",
+      "experienceYears": 5,
+      "skills": [
+        "Docker",
+        "Kubernetes",
+        "Linux",
+        "CI/CD",
+        "Git",
+        "Terraform",
+        "Python"
+      ],
+      "education": "Diplôme d’ingénieur Réseaux et systèmes - établissement fictif, 2021",
+      "experience": [
+        "Automatisation de pipelines CI/CD et déploiement de services conteneurisés Docker sur Kubernetes.",
+        "Administration Linux, supervision et gestion d’infrastructure Terraform. Mise en place de sauvegardes et exercices de restauration."
+      ],
+      "email": "demo.06@example.com",
+      "phone": null,
+      "status": "INTERVIEW",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en ingénieur devops. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Hamza_Tazi.pdf"
+    },
+    {
+      "key": "demo-07",
+      "fullName": "Aya Mansouri",
+      "jobTitle": "Ingénieure QA Automation",
+      "location": "Tanger",
+      "experienceYears": 3,
+      "skills": [
+        "Playwright",
+        "Java",
+        "Selenium",
+        "API REST",
+        "SQL",
+        "Git",
+        "JUnit"
+      ],
+      "education": "Diplôme d’ingénieur Qualité logicielle - établissement fictif, 2023",
+      "experience": [
+        "Automatisation de parcours métier avec Playwright et Selenium. Conception de tests d’API REST et vérification SQL.",
+        "Analyse des régressions, rédaction de plans de test et suivi des défauts en Scrum. Participation aux critères d’acceptation avec le produit."
+      ],
+      "email": "demo.07@example.com",
+      "phone": null,
+      "status": "SHORTLISTED",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en ingénieure qa automation. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Aya_Mansouri.pdf"
+    },
+    {
+      "key": "demo-08",
+      "fullName": "Adam Chraibi",
+      "jobTitle": "UX / UI Designer",
+      "location": "Casablanca",
+      "experienceYears": 4,
+      "skills": [
+        "Figma",
+        "UX Research",
+        "Prototypage",
+        "Design System",
+        "Accessibilité"
+      ],
+      "education": "Master Design numérique - établissement fictif, 2022",
+      "experience": [
+        "Entretiens utilisateurs et réalisation de prototypes Figma pour une plateforme de gestion RH.",
+        "Construction d’un Design System, tests d’utilisabilité et amélioration de l’accessibilité des formulaires. Collaboration avec les développeurs React."
+      ],
+      "email": "demo.08@example.com",
+      "phone": null,
+      "status": "NEW",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en ux / ui designer. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Adam_Chraibi.pdf"
+    },
+    {
+      "key": "demo-09",
+      "fullName": "Lina El Fassi",
+      "jobTitle": "Développeuse Java Junior",
+      "location": "Fès",
+      "experienceYears": 1,
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "SQL",
+        "Git",
+        "HTML",
+        "CSS"
+      ],
+      "education": "Licence Développement informatique - établissement fictif, 2025",
+      "experience": [
+        "Réalisation d’un projet académique Java et Spring Boot avec base de données SQL et authentification.",
+        "Développement de formulaires HTML et CSS, correction de bugs et utilisation de Git dans une équipe de quatre étudiants."
+      ],
+      "email": "demo.09@example.com",
+      "phone": null,
+      "status": "REJECTED",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeuse java junior. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Lina_El_Fassi.pdf"
+    },
+    {
+      "key": "demo-10",
+      "fullName": "Youssef Rahmani",
+      "jobTitle": "Développeur Full Stack Senior",
+      "location": "Rabat",
+      "experienceYears": 6,
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "Docker",
+        "JUnit",
+        "CI/CD"
+      ],
+      "education": "Diplôme d’ingénieur Génie logiciel - établissement fictif, 2020",
+      "experience": [
+        "Conception d’une architecture Spring Boot et PostgreSQL pour la gestion de candidatures. Développement React et TypeScript.",
+        "Encadrement de développeurs, revues de code et tests JUnit. Livraison Docker via CI/CD, amélioration de la traçabilité et des performances SQL."
+      ],
+      "email": "demo.10@example.com",
+      "phone": null,
+      "status": "HIRED",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeur full stack senior. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Youssef_Rahmani.pdf"
+    },
+    {
+      "key": "demo-11",
+      "fullName": "Nour Amine",
+      "jobTitle": "Consultante BI",
+      "location": "Casablanca",
+      "experienceYears": 5,
+      "skills": [
+        "SQL",
+        "Power BI",
+        "Excel",
+        "DAX",
+        "ETL",
+        "Python"
+      ],
+      "education": "Master Systèmes décisionnels - établissement fictif, 2021",
+      "experience": [
+        "Modélisation de données décisionnelles et préparation de flux ETL. Création de rapports Power BI et de mesures DAX.",
+        "Rapprochement de données SQL, contrôle des indicateurs et formation des utilisateurs métier. Automatisation de contrôles en Python."
+      ],
+      "email": "demo.11@example.com",
+      "phone": null,
+      "status": "OFFER_SENT",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en consultante bi. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Nour_Amine.pdf"
+    },
+    {
+      "key": "demo-12",
+      "fullName": "Rania Cherkaoui",
+      "jobTitle": "Développeuse Web Junior",
+      "location": "Agadir",
+      "experienceYears": 0,
+      "skills": [
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Git",
+        "React"
+      ],
+      "education": "Licence Informatique - établissement fictif, 2026",
+      "experience": [
+        "Projet de fin d’études : catalogue interactif en React et JavaScript avec filtrage et formulaires.",
+        "Stage de découverte : intégration HTML et CSS, utilisation de Git et participation aux réunions de suivi. Recherche d’un premier poste."
+      ],
+      "email": "demo.12@example.com",
+      "phone": null,
+      "status": "NEW",
+      "source": "CV_IMPORT",
+      "notes": "Profil fictif de démonstration PFA. Coordonnées de test ; aucune personne réelle. CV créé pour présenter les fonctions de SmartRecruit IA.",
+      "bio": "Profil fictif spécialisé en développeuse web junior. Pratique du travail en équipe, de la documentation et de l’amélioration continue.",
+      "languages": [
+        "Français : professionnel",
+        "Anglais : professionnel",
+        "Arabe : courant"
+      ],
+      "filename": "CV_Rania_Cherkaoui.pdf"
+    }
+  ],
+  "offers": [
+    {
+      "key": "offer-1",
+      "title": "Développeur Full Stack Java / React",
+      "location": "Casablanca",
+      "department": "Engineering",
+      "contractType": "CDI",
+      "workMode": "Hybride",
+      "requiredSkills": "Java, Spring Boot, React, TypeScript, PostgreSQL, Docker",
+      "description": "Concevoir les API et les interfaces d’une plateforme de recrutement. Sécuriser les échanges, écrire des tests et participer aux revues de code. Profil attendu : pratique de Java et React, compréhension de SQL et capacité à expliquer les choix techniques.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    },
+    {
+      "key": "offer-2",
+      "title": "Data Analyst - Recrutement & RH",
+      "location": "Rabat",
+      "department": "Data & Analytics",
+      "contractType": "CDI",
+      "workMode": "Hybride",
+      "requiredSkills": "Python, SQL, Power BI, Excel, Pandas",
+      "description": "Construire des tableaux de bord sur les candidatures, contrôler la qualité des données et analyser les délais de recrutement. Présenter des indicateurs compréhensibles aux équipes métier.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    },
+    {
+      "key": "offer-3",
+      "title": "Ingénieur DevOps / Cloud",
+      "location": "Casablanca",
+      "department": "Infrastructure",
+      "contractType": "CDI",
+      "workMode": "Hybride",
+      "requiredSkills": "Docker, Kubernetes, Linux, CI/CD, Terraform",
+      "description": "Automatiser les livraisons, superviser les services et assurer les sauvegardes. Travailler avec les équipes de développement sur les pipelines, les conteneurs et la fiabilité des environnements.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    },
+    {
+      "key": "offer-4",
+      "title": "Ingénieur QA Automation",
+      "location": "Tanger",
+      "department": "Qualité logicielle",
+      "contractType": "CDI",
+      "workMode": "Présentiel",
+      "requiredSkills": "Playwright, Java, Selenium, API REST, SQL",
+      "description": "Définir une stratégie de tests web et API. Automatiser les scénarios prioritaires, analyser les régressions et collaborer à la définition des critères d’acceptation.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    },
+    {
+      "key": "offer-5",
+      "title": "UX / UI Designer",
+      "location": "Casablanca",
+      "department": "Produit & Design",
+      "contractType": "CDD",
+      "workMode": "Hybride",
+      "requiredSkills": "Figma, UX Research, Prototypage, Design System, Accessibilité",
+      "description": "Concevoir des parcours de candidature simples, produire des prototypes et maintenir un système de composants. Valider les solutions par des tests utilisateurs et documenter les décisions.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    },
+    {
+      "key": "offer-6",
+      "title": "Stagiaire Développement Web React",
+      "location": "Rabat",
+      "department": "Engineering",
+      "contractType": "Stage PFE",
+      "workMode": "Hybride",
+      "requiredSkills": "React, JavaScript, HTML, CSS, Git",
+      "description": "Participer à l’évolution d’un portail web avec accompagnement d’un développeur senior. Réaliser des interfaces adaptatives, connecter les formulaires aux API et documenter les livrables du PFE.\n\nOffre fictive créée pour la démonstration du PFA SmartRecruit IA.",
+      "status": "OPEN"
+    }
+  ],
+  "applications": [
+    {
+      "candidate": 0,
+      "offer": 0,
+      "status": "SHORTLISTED"
+    },
+    {
+      "candidate": 1,
+      "offer": 0,
+      "status": "REVIEWING"
+    },
+    {
+      "candidate": 2,
+      "offer": 0,
+      "status": "NEW"
+    },
+    {
+      "candidate": 8,
+      "offer": 0,
+      "status": "REJECTED"
+    },
+    {
+      "candidate": 9,
+      "offer": 0,
+      "status": "HIRED"
+    },
+    {
+      "candidate": 3,
+      "offer": 1,
+      "status": "INTERVIEW"
+    },
+    {
+      "candidate": 4,
+      "offer": 1,
+      "status": "REVIEWING"
+    },
+    {
+      "candidate": 10,
+      "offer": 1,
+      "status": "OFFER_SENT"
+    },
+    {
+      "candidate": 5,
+      "offer": 2,
+      "status": "INTERVIEW"
+    },
+    {
+      "candidate": 1,
+      "offer": 2,
+      "status": "REJECTED"
+    },
+    {
+      "candidate": 6,
+      "offer": 3,
+      "status": "SHORTLISTED"
+    },
+    {
+      "candidate": 9,
+      "offer": 3,
+      "status": "REVIEWING"
+    },
+    {
+      "candidate": 7,
+      "offer": 4,
+      "status": "NEW"
+    },
+    {
+      "candidate": 2,
+      "offer": 4,
+      "status": "REVIEWING"
+    },
+    {
+      "candidate": 11,
+      "offer": 5,
+      "status": "NEW"
+    },
+    {
+      "candidate": 8,
+      "offer": 5,
+      "status": "SHORTLISTED"
+    },
+    {
+      "candidate": 4,
+      "offer": 5,
+      "status": "REVIEWING"
+    },
+    {
+      "candidate": 2,
+      "offer": 5,
+      "status": "SHORTLISTED"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+**/node_modules/
+**/target/
+**/dist/
+.idea/
+.env
+.env.*
+*.secrets.xml
+*.secrets.json
+.smartrecruit/
+backups/
+**/uploads/
+*.log
+*.dump
+!.env.example
+audit-export/
+
+# Local state and confidential delivery material
+**/test-results/
+**/playwright-report/
+**/.vite/
+**/*.tsbuildinfo
+*.iml
+PRESENTATION.txt
+LIVRAISON.txt
+demo/import-resultat.json
+.env.docker
+!**/.env.example

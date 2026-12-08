@@ -1,0 +1,23 @@
+/* Brand and contrast tokens shared across recruiter and candidate spaces. */
+.brand-mark{display:inline-block;flex-shrink:0;vertical-align:middle;object-fit:contain}
+.sr-brand{font-size:19px;gap:9px;white-space:nowrap}
+.sr-assist>.brand-mark{margin:0 auto 10px;display:block}
+.sr-assist .sr-sr-only{margin:0}
+.sharing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sharing-actions select{flex:1;min-width:200px}
+.profile-sharing .list-row{gap:12px}
+[data-theme="dark"] .sr-shell{--surface:#18223a;--surface-raised:#23324e;--button-text:#e8eeff}
+[data-theme="dark"] .sr-mini-btn,[data-theme="dark"] .sr-mini-select,[data-theme="dark"] .sr-ghost,
+[data-theme="dark"] .of-btn,[data-theme="dark"] .cd-btn,[data-theme="dark"] .text-button,
+[data-theme="dark"] .sr-footnote>span{background:#23324e;color:#e8eeff;border-color:#465676}
+[data-theme="dark"] .sr-mini-btn:hover,[data-theme="dark"] .sr-ghost:hover,[data-theme="dark"] .of-btn:hover,[data-theme="dark"] .cd-btn:hover{background:#314564;color:#fff}
+[data-theme="dark"] .sr-mini-btn:disabled,[data-theme="dark"] button:disabled{color:#a9b5cc;opacity:.65}
+[data-theme="dark"] .sr-shell a:not(.sr-nav a):not(.sr-primary):not(.sr-teal-btn){color:inherit}
+[data-theme="dark"] .sr-form,[data-theme="dark"] .sr-form label{color:#e5ebfb}
+[data-theme="dark"] .sr-note,[data-theme="dark"] .sr-footnote{color:#b8c5de}
+[data-theme="dark"] .sr-time{background:#243b68;color:#c5ddff}
+[data-theme="dark"] .sr-time small{color:#b1c8f7}
+[data-theme="dark"] .sr-badge,[data-theme="dark"] .sr-badge.neutral{background:#293b59;color:#e8eeff}
+[data-theme="dark"] .recharts-cartesian-axis-tick-value,[data-theme="dark"] .recharts-legend-item-text{fill:#b8c5de;color:#b8c5de}
+[data-theme="dark"] .recharts-tooltip-wrapper .recharts-default-tooltip{background:#18223a!important;border-color:#465676!important;color:#e8eeff}
+@media(max-width:700px){.sharing-actions{align-items:stretch;flex-direction:column}.sharing-actions select{width:100%}}

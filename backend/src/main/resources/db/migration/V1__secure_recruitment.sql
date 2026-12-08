@@ -1,0 +1,34 @@
+-- Additive migration. Never drops a table, row, sequence or volume.
+CREATE TABLE IF NOT EXISTS users (id BIGSERIAL PRIMARY KEY,full_name VARCHAR(255),email VARCHAR(255) NOT NULL UNIQUE,password VARCHAR(255) NOT NULL,role VARCHAR(255));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(255), ADD COLUMN IF NOT EXISTS last_name VARCHAR(255), ADD COLUMN IF NOT EXISTS phone VARCHAR(255), ADD COLUMN IF NOT EXISTS job_title VARCHAR(255), ADD COLUMN IF NOT EXISTS company VARCHAR(255), ADD COLUMN IF NOT EXISTS location VARCHAR(255), ADD COLUMN IF NOT EXISTS avatar TEXT, ADD COLUMN IF NOT EXISTS skills TEXT, ADD COLUMN IF NOT EXISTS education TEXT, ADD COLUMN IF NOT EXISTS experience TEXT, ADD COLUMN IF NOT EXISTS bio TEXT, ADD COLUMN IF NOT EXISTS theme VARCHAR(255) NOT NULL DEFAULT 'light', ADD COLUMN IF NOT EXISTS notifications_enabled BOOLEAN NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS compact_view BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS disabled BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS failed_logins INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP, ADD COLUMN IF NOT EXISTS pending_email VARCHAR(255);
+DO $$ DECLARE c RECORD; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='users'::regclass AND contype='c' AND pg_get_constraintdef(oid) LIKE '%role%' LOOP EXECUTE format('ALTER TABLE users DROP CONSTRAINT %I',c.conname); END LOOP; END $$;
+ALTER TABLE users ADD CONSTRAINT users_role_allowed CHECK (role IN ('ADMIN','RECRUITER','CANDIDATE'));
+CREATE TABLE IF NOT EXISTS candidate (id BIGSERIAL PRIMARY KEY,full_name VARCHAR(255),email VARCHAR(255),phone VARCHAR(255),location VARCHAR(255),job_title VARCHAR(255),experience_years INTEGER,status VARCHAR(255),created_at TIMESTAMP);
+ALTER TABLE candidate ADD COLUMN IF NOT EXISTS location VARCHAR(255), ADD COLUMN IF NOT EXISTS job_title VARCHAR(255), ADD COLUMN IF NOT EXISTS experience_years INTEGER, ADD COLUMN IF NOT EXISTS status VARCHAR(255), ADD COLUMN IF NOT EXISTS created_at TIMESTAMP;
+ALTER TABLE candidate ADD COLUMN IF NOT EXISTS owner_id BIGINT REFERENCES users(id), ADD COLUMN IF NOT EXISTS account_id BIGINT REFERENCES users(id), ADD COLUMN IF NOT EXISTS source VARCHAR(255), ADD COLUMN IF NOT EXISTS notes TEXT;
+CREATE TABLE IF NOT EXISTS job_offer (id BIGSERIAL PRIMARY KEY,title VARCHAR(255),description TEXT,required_skills TEXT,location VARCHAR(255),department VARCHAR(255),contract_type VARCHAR(255),work_mode VARCHAR(255),status VARCHAR(255),created_at TIMESTAMP);
+ALTER TABLE job_offer ADD COLUMN IF NOT EXISTS department VARCHAR(255), ADD COLUMN IF NOT EXISTS contract_type VARCHAR(255), ADD COLUMN IF NOT EXISTS work_mode VARCHAR(255), ADD COLUMN IF NOT EXISTS status VARCHAR(255), ADD COLUMN IF NOT EXISTS created_at TIMESTAMP;
+ALTER TABLE job_offer ADD COLUMN IF NOT EXISTS owner_id BIGINT REFERENCES users(id);
+CREATE TABLE IF NOT EXISTS resume (id BIGSERIAL PRIMARY KEY,file_name VARCHAR(255),file_path VARCHAR(255),extracted_text TEXT,candidate_id BIGINT REFERENCES candidate(id));
+CREATE TABLE IF NOT EXISTS match_records (id BIGSERIAL PRIMARY KEY,offer_id BIGINT,candidate_id BIGINT,score INTEGER NOT NULL,result_json TEXT,created_at TIMESTAMP);
+CREATE TABLE IF NOT EXISTS interviews (id BIGSERIAL PRIMARY KEY,offer_id BIGINT,candidate_id BIGINT,starts_at TIMESTAMP,status VARCHAR(255),notes TEXT);
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS owner_id BIGINT REFERENCES users(id), ADD COLUMN IF NOT EXISTS application_id BIGINT, ADD COLUMN IF NOT EXISTS candidate_reply TEXT;
+CREATE TABLE IF NOT EXISTS job_applications (id BIGSERIAL PRIMARY KEY,offer_id BIGINT NOT NULL REFERENCES job_offer(id),candidate_id BIGINT NOT NULL REFERENCES candidate(id),account_id BIGINT REFERENCES users(id),owner_id BIGINT NOT NULL REFERENCES users(id),status VARCHAR(255) NOT NULL,source VARCHAR(255),cover_letter TEXT,created_at TIMESTAMP,updated_at TIMESTAMP,UNIQUE(offer_id,account_id),UNIQUE(offer_id,candidate_id));
+CREATE TABLE IF NOT EXISTS favorites (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id),offer_id BIGINT NOT NULL REFERENCES job_offer(id),UNIQUE(user_id,offer_id));
+CREATE TABLE IF NOT EXISTS notifications (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id),message TEXT,read BOOLEAN NOT NULL DEFAULT false,created_at TIMESTAMP);
+CREATE TABLE IF NOT EXISTS activity_events (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id),action VARCHAR(255),resource VARCHAR(255),created_at TIMESTAMP);
+CREATE TABLE IF NOT EXISTS otp_challenges (id BIGSERIAL PRIMARY KEY,email VARCHAR(255) NOT NULL,purpose VARCHAR(255) NOT NULL,code_hash VARCHAR(255),expires_at TIMESTAMP,sent_at TIMESTAMP,attempts INTEGER NOT NULL DEFAULT 0,UNIQUE(email,purpose));
+-- Attribute old data only when exactly one real recruiter already exists.
+UPDATE job_offer SET owner_id=(SELECT min(id) FROM users WHERE role='RECRUITER') WHERE owner_id IS NULL AND (SELECT count(*) FROM users WHERE role='RECRUITER')=1;
+UPDATE candidate SET owner_id=(SELECT min(id) FROM users WHERE role='RECRUITER') WHERE owner_id IS NULL AND account_id IS NULL AND (SELECT count(*) FROM users WHERE role='RECRUITER')=1;
+UPDATE interviews i SET owner_id=o.owner_id FROM job_offer o WHERE i.offer_id=o.id AND i.owner_id IS NULL;
+UPDATE candidate SET source='UNKNOWN' WHERE source IS NULL;
+UPDATE candidate SET status='NEW' WHERE status IS NULL;
+CREATE INDEX IF NOT EXISTS candidate_owner_idx ON candidate(owner_id);
+CREATE UNIQUE INDEX IF NOT EXISTS candidate_self_idx ON candidate(account_id) WHERE owner_id IS NULL AND account_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS candidate_account_owner_idx ON candidate(account_id,owner_id) WHERE account_id IS NOT NULL AND owner_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS offers_owner_idx ON job_offer(owner_id);
+CREATE INDEX IF NOT EXISTS applications_owner_idx ON job_applications(owner_id);
+CREATE INDEX IF NOT EXISTS applications_account_idx ON job_applications(account_id);
+CREATE INDEX IF NOT EXISTS notice_user_idx ON notifications(user_id,created_at);
+CREATE INDEX IF NOT EXISTS interview_owner_idx ON interviews(owner_id);

@@ -1,0 +1,67 @@
+name: smartrecruitia
+services:
+  db:
+    image: postgres:16
+    container_name: smartrecruitia-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smartrecruit
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d smartrecruit"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build: ./backend
+    image: smartrecruitia-api:local
+    container_name: smartrecruitia-api
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:postgresql://db:5432/smartrecruit
+      DB_USER: ${DB_USER:-postgres}
+      UPLOAD_DIR: /app/uploads
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/run/secrets/smartrecruit.properties
+      SMTP_TEST_CONNECTION: 'true'
+      TZ: Africa/Casablanca
+    secrets:
+      - source: backend_config
+        target: smartrecruit.properties
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - type: bind
+        source: ./backend/uploads
+        target: /app/uploads
+  web:
+    build: ./frontend
+    image: smartrecruitia-web:local
+    container_name: smartrecruitia-web
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["127.0.0.1:5173:80"]
+  database:
+    image: adminer:5
+    container_name: smartrecruitia-database
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: pepa-linha-dark
+    ports: ["127.0.0.1:8081:8080"]
+volumes:
+  pgdata:
+    external: true
+    name: ${SMARTRECRUIT_DB_VOLUME:-smartrecruit-ai_pgdata}
+secrets:
+  db_password:
+    file: ./.smartrecruit/docker/db-password
+  backend_config:
+    file: ./.smartrecruit/docker/smartrecruit.properties
