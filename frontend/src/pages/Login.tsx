@@ -10,7 +10,7 @@ import {
   Users,
   BriefcaseBusiness,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { api } from "../api/client";
 import "../product.css";
 type Mode = "login" | "register" | "verify" | "forgot" | "reset";
@@ -278,9 +278,6 @@ export default function Login() {
             <>
               <button className="text-button" onClick={() => change("forgot")}>
                 Mot de passe oublié ?
-              </button>
-              <button className="text-button" onClick={() => change("verify")}>
-                Vérifier mon email
               </button>
               <div className="auth-switch">
                 Pas encore de compte ?{" "}

@@ -1,5 +1,6 @@
 import { api } from "../api/client";
-import { useRemote, Feedback } from "./CandidateSpace";
+import { useRemote } from "../hooks/useRemote";
+import { Feedback } from "./CandidateSpace";
 import { toast } from "../toast";
 interface Notice {
   id: number;

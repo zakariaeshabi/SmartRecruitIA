@@ -95,10 +95,6 @@ export default function AssistantPanel({
     setLoading(false);
   }
 
-  useEffect(() => {
-    setMessages([]);
-    setError("");
-  }, [offerId, candidateId]);
 
   if (!open) return null;
   return (
@@ -127,6 +123,7 @@ export default function AssistantPanel({
           onChange={(e) => {
             setOfferId(Number(e.target.value));
             setMessages([]);
+            setError("");
           }}
         >
           {offers.map((o) => (
@@ -141,6 +138,7 @@ export default function AssistantPanel({
           onChange={(e) => {
             setCandidateId(Number(e.target.value));
             setMessages([]);
+            setError("");
           }}
         >
           {candidates.map((c) => (

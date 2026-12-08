@@ -46,7 +46,7 @@ interface Props {
   onChanged: () => void;
 }
 
-export default function CandidateDetails({
+function CandidateDetailsContent({
   candidate,
   offers,
   onClose,
@@ -56,7 +56,7 @@ export default function CandidateDetails({
   const id = candidate?.id ?? null;
   const [analyses, setAnalyses] = useState<AnalysisView[]>([]);
   const [resumes, setResumes] = useState<ResumeView[]>([]);
-  const [offerId, setOfferId] = useState<number | "">("");
+  const [offerId, setOfferId] = useState<number | "">(candidate?.bestOfferId ?? offers[0]?.id ?? "");
   const [when, setWhen] = useState("");
   const [busy, setBusy] = useState(false);
   const [extraction, setExtraction] = useState<{
@@ -82,13 +82,13 @@ export default function CandidateDetails({
   }, [id]);
 
   useEffect(() => {
-    setAnalyses([]);
-    setResumes([]);
-    setWhen("");
-    setExtraction(null);
-    setOfferId(candidate?.bestOfferId ?? offers[0]?.id ?? "");
-    loadExtras();
-  }, [id, loadExtras, candidate?.bestOfferId, offers]);
+    if (id === null) return;
+    let active = true;
+    Promise.all([api.get("/api/candidates/" + id + "/analyses"), api.get("/api/candidates/" + id + "/resumes")])
+      .then(([a,r]: [AnalysisView[],ResumeView[]]) => {if (active) {setAnalyses(a);setResumes(r);}})
+      .catch((e: Error) => {if (active) toast(e.message, "error");});
+    return () => {active = false;};
+  }, [id]);
 
   if (!candidate) return null;
 
@@ -418,4 +418,7 @@ export default function CandidateDetails({
       </div>
     </Modal>
   );
+}
+export default function CandidateDetails(props: Props) {
+  return props.candidate ? <CandidateDetailsContent key={props.candidate.id} {...props} /> : null;
 }

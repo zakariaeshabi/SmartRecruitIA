@@ -1,0 +1,1514 @@
+% SmartRecruit IA - rapport PFA autonome.
+% Compiler main.tex avec pdfLaTeX (deux fois), XeLaTeX ou Tectonic.
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,french]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,left=25mm,right=22mm,top=23mm,bottom=23mm,headheight=14pt]{geometry}
+\usepackage{graphicx,booktabs,tabularx,longtable,array,multirow,amsmath}
+\usepackage{tikz,pgfgantt,titlesec,fancyhdr,pdflscape,enumitem,xurl,hyperref,caption,float,listings}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric,shapes.multipart,backgrounds,babel}
+\selectlanguage{french}
+\hypersetup{colorlinks=true,allcolors=black,breaklinks=true,
+ pdftitle={SmartRecruit IA - Rapport de projet de fin d'année},
+ pdfauthor={Zakariae SHABI, Mohamed ARHAM, El Mehdi OUKADA},
+ pdfsubject={DSIO-G2 - Année universitaire 2026-2027}}
+\urlstyle{same}
+\renewcommand{\baselinestretch}{1.12}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2.2em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+\setlist[itemize]{leftmargin=*,topsep=3pt,itemsep=2pt}
+\setlist[enumerate]{leftmargin=*,topsep=3pt,itemsep=2pt}
+\captionsetup{font=small,labelfont=bf,textfont=normalfont}
+\titleformat{\chapter}[hang]{\huge\bfseries\color{black}}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{8pt}{22pt}
+\titleformat{\section}{\Large\bfseries\color{black}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{black}}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rapport PFA -- SmartRecruit IA}
+\fancyhead[R]{\small DSIO-G2}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+ keepspaces=true,frame=single,rulecolor=\color{black},showstringspaces=false,
+ keywordstyle=\bfseries\color{black},commentstyle=\itshape\color{black},
+ stringstyle=\color{black},tabsize=2}
+\newcommand{\frontchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}}
+\newcommand{\screen}[4][0.68]{%
+ \begin{figure}[H]\centering
+ \includegraphics[width=\linewidth,height=#1\textheight,keepaspectratio]{figures/#2}
+ \caption{#3}\label{#4}\end{figure}}
+\newcommand{\sourceinterne}{\textit{Source : conception et application SmartRecruit IA, données de démonstration fictives.}}
+\begin{document}
+\selectlanguage{french}
+\color{black}
+\begin{titlepage}
+\centering
+\vspace*{4mm}
+\includegraphics[width=0.88\textwidth]{figures/logo-emsi.png}
+\vspace{16mm}
+
+{\large\bfseries RAPPORT DE PROJET DE FIN D'ANNÉE\par}
+\vspace{4mm}
+{\normalsize Cycle ingénieur -- Développement des systèmes d'information\par}
+{\normalsize DSIO-G2\par}
+\vspace{13mm}
+\rule{\textwidth}{0.6pt}
+\vspace{8mm}
+
+{\Huge\bfseries SmartRecruit IA\par}
+\vspace{6mm}
+{\LARGE\bfseries Conception et développement d'une plateforme de recrutement assisté par intelligence artificielle\par}
+\vspace{6mm}
+{\large Gestion des offres, des CV, des candidatures et des entretiens\par}
+\vspace{8mm}
+\rule{\textwidth}{0.6pt}
+\vspace{13mm}
+
+{\large\bfseries Réalisé par\par}
+\vspace{4mm}
+{\large Zakariae SHABI\par}
+{\large Mohamed ARHAM\par}
+{\large El Mehdi OUKADA\par}
+\vfill
+{\large\bfseries Année universitaire 2026--2027\par}
+\end{titlepage}
+\pagenumbering{roman}
+
+\clearpage
+\frontchapter{Dédicaces}
+Nous dédions ce travail à nos familles, dont le soutien, la patience et les encouragements nous accompagnent tout au long de notre formation. Leur confiance nous aide à poursuivre nos objectifs et à surmonter les difficultés rencontrées pendant nos études.
+
+Nous le dédions également à nos enseignants, qui nous transmettent les connaissances et les méthodes nécessaires pour concevoir des systèmes d'information utiles et fiables. Leurs exigences nous invitent à aller au-delà d'une interface fonctionnelle pour comprendre les besoins, justifier nos choix et vérifier les résultats obtenus.
+
+Une pensée particulière s'adresse à nos camarades et à toutes les personnes qui contribuent à notre apprentissage par leurs conseils, leurs remarques et leurs échanges. Le travail en équipe nous rappelle que la qualité d'un projet dépend autant de la coopération que des compétences techniques individuelles.
+
+Enfin, nous dédions ce projet aux candidats et aux recruteurs qui souhaitent rendre leurs échanges plus clairs. Nous espérons que ce travail illustre une utilisation de l'intelligence artificielle qui facilite la lecture des informations tout en préservant la place du jugement humain.
+
+\vspace{10mm}
+\begin{flushright}
+\textit{Zakariae SHABI}\\
+\textit{Mohamed ARHAM}\\
+\textit{El Mehdi OUKADA}
+\end{flushright}
+
+\frontchapter{Remerciements}
+Nous adressons nos remerciements à l'École Marocaine des Sciences de l'Ingénieur et à l'ensemble de son corps professoral pour la formation reçue et pour les compétences mobilisées dans ce projet de fin d'année.
+
+Nous remercions particulièrement les enseignants qui nous accompagnent dans l'analyse des besoins, la conduite des projets et le développement des systèmes d'information. Les recommandations relatives à l'étude de l'existant, à la méthodologie et à la justification des technologies ont orienté la construction de ce rapport.
+
+Nous remercions également toutes les personnes qui nous ont apporté des observations sur l'ergonomie, la compréhension des fonctionnalités et la présentation de la plateforme. Ces retours sont utiles pour rapprocher une réalisation technique des attentes de ses utilisateurs.
+
+Ce travail constitue enfin une expérience collective. Il nous a conduits à relier des connaissances de programmation, de conception, de bases de données, de sécurité et d'organisation. Nous exprimons notre reconnaissance à toutes les personnes qui contribuent, directement ou indirectement, à cet apprentissage.
+
+\frontchapter{Résumé}
+SmartRecruit IA est une plateforme web de recrutement conçue dans le cadre d'un projet de fin d'année en développement des systèmes d'information. Elle répond à un besoin de continuité entre la publication d'une offre, le dépôt d'un CV, la candidature, le suivi de son traitement et la préparation d'un entretien.
+
+La solution propose deux espaces distincts. Le candidat gère son profil et ses documents, consulte les offres publiées, partage volontairement son profil avec un recruteur et suit ses candidatures. Le recruteur administre ses offres et ses dossiers, consulte les CV, met à jour les statuts et planifie les entretiens. Des notifications et des indicateurs complètent ce parcours.
+
+L'architecture associe un frontend React et TypeScript, une API REST Java avec Spring Boot et une base PostgreSQL. L'extraction des documents est assurée par Apache PDFBox et Apache POI. Une intégration Gemini, appelée uniquement par le backend, fournit des explications et des conseils contextuels. Le score affiché correspond à une couverture textuelle des compétences requises ; il ne mesure pas l'aptitude professionnelle et ne déclenche aucune décision automatique.
+
+Le rapport présente l'analyse de solutions existantes, le choix d'une organisation fondée sur Scrum, un planning relatif par sprints, l'analyse du besoin, la comparaison des technologies, la conception UML et la réalisation. La validation s'appuie sur seize tests backend et trois scénarios navigateur, complétés par des contrôles de persistance, de stockage des CV et de fonctionnement sous Docker. Les données utilisées pour la démonstration sont fictives.
+
+\textbf{Mots-clés :} recrutement, CV, candidature, intelligence artificielle, Java, Spring Boot, React, TypeScript, PostgreSQL, Scrum, sécurité, Docker.
+
+\frontchapter{Abstract}
+\begin{otherlanguage}{english}
+SmartRecruit IA is a web recruitment platform developed as an academic information systems project. It connects job publication, resume upload, applications, status tracking and interview scheduling through two complementary candidate and recruiter workspaces.
+
+Candidates manage their profiles and documents, browse published positions, voluntarily share their profiles with a selected recruiter and track their applications. Recruiters manage job offers and candidate records, review resumes, update application statuses and schedule interviews. Notifications and database-driven dashboards support both workflows.
+
+The application combines a React and TypeScript frontend, a Java Spring Boot REST API and PostgreSQL. PDFBox and Apache POI extract document text. A backend-only Gemini integration provides contextual explanations and advice. The displayed score measures explicit textual coverage of required skills; it does not measure professional suitability or automate hiring decisions.
+
+This report covers existing recruitment solutions, the rationale for a Scrum-based organization, a relative sprint schedule, requirements, technology choices, three UML diagrams, implementation and validation. Sixteen backend tests and three browser scenarios support the reported results. Docker groups the application services, while fictitious profiles and resumes support the demonstration.
+
+\textbf{Keywords:} recruitment, resume, application tracking, artificial intelligence, Java, Spring Boot, React, TypeScript, PostgreSQL, Scrum, Docker.
+\end{otherlanguage}
+
+\frontchapter{Liste des abréviations}
+\begin{longtable}{P{24mm}P{123mm}}
+\toprule\textbf{Sigle}&\textbf{Signification}\\\midrule
+\endhead
+API&Application Programming Interface, interface de programmation\\
+ATS&Applicant Tracking System, système de suivi des candidatures\\
+CI&Continuous Integration, intégration continue\\
+CRUD&Create, Read, Update, Delete\\
+CSS&Cascading Style Sheets, feuilles de style\\
+CV&Curriculum vitæ\\
+DOM&Document Object Model\\
+DPAPI&Data Protection API de Windows\\
+DTO&Data Transfer Object, objet de transfert de données\\
+EMSI&École Marocaine des Sciences de l'Ingénieur\\
+HTML&HyperText Markup Language\\
+HTTP&HyperText Transfer Protocol\\
+IA&Intelligence artificielle\\
+JDK&Java Development Kit\\
+JPA&Jakarta Persistence API\\
+JSON&JavaScript Object Notation\\
+JWT&JSON Web Token\\
+KPI&Key Performance Indicator, indicateur de suivi\\
+LLM&Large Language Model, grand modèle de langage\\
+MVP&Minimum Viable Product, produit minimal viable\\
+OTP&One-Time Password, code à usage unique\\
+PFA&Projet de fin d'année\\
+RBAC&Role-Based Access Control, contrôle d'accès par rôle\\
+REST&Representational State Transfer\\
+SMTP&Simple Mail Transfer Protocol\\
+SQL&Structured Query Language\\
+TSX&TypeScript avec syntaxe de composants JSX\\
+UI / UX&Interface utilisateur / expérience utilisateur\\
+UML&Unified Modeling Language\\
+WIP&Work In Progress, travail en cours\\
+\bottomrule
+\end{longtable}
+
+\clearpage
+
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\clearpage
+\frontchapter{Introduction générale}
+Le recrutement met en relation deux démarches qui doivent rester cohérentes. Une organisation formalise un besoin et recherche des profils adaptés ; un candidat présente son parcours et souhaite comprendre la suite donnée à sa candidature. Entre ces deux démarches, plusieurs documents, décisions et échanges doivent être conservés : description de poste, CV, statut du dossier, notes et rendez-vous.
+
+Les plateformes du marché facilitent déjà la diffusion des offres, la recherche de profils et, pour certaines, le pilotage complet du recrutement. L'intelligence artificielle y est également présente. Le sujet de ce projet ne repose donc pas sur l'idée que ces services seraient dépourvus d'outils évolués. Il consiste à concevoir une application intégrée dont nous maîtrisons le modèle de données, les règles métier, les interfaces et le déploiement local.
+
+Dans un traitement dispersé entre courriels, fichiers et tableaux, un dossier peut devenir difficile à retrouver ou être interprété différemment par le candidat et le recruteur. Un compte créé n'est pas nécessairement une candidature, un document importé ne constitue pas une autorisation de diffusion générale et un score ne suffit pas à apprécier une personne. Ces distinctions doivent être explicites dans l'application.
+
+La problématique retenue est la suivante :
+\begin{quote}
+\textit{Comment concevoir une plateforme de recrutement qui centralise les offres, les CV, les candidatures et les entretiens, assure des accès séparés et propose une assistance IA compréhensible, tout en laissant la décision au recruteur ?}
+\end{quote}
+
+Pour y répondre, SmartRecruit IA met en \oe{}uvre deux espaces connectés autour d'une API et d'une base persistante. Le partage d'un profil est volontaire. La candidature établit un lien entre un compte candidat et une offre publiée. Les documents sont accessibles par des routes protégées. L'assistant fournit des informations contextuelles et des pistes de lecture, sans modifier seul les statuts.
+
+Notre démarche combine l'étude de l'existant, l'analyse des exigences, la comparaison des options techniques, la modélisation et la validation par des scénarios reproductibles. Le planning présenté utilise des semaines relatives afin de décrire un découpage pédagogique en sprints sans attribuer au projet des dates de réalisation non documentées.
+
+Le premier chapitre examine le marché, justifie le sujet et présente le choix de Scrum ainsi que le Gantt. Le deuxième formalise les besoins. Le troisième développe les choix de langages et d'outils. Le quatrième présente la conception et les trois diagrammes UML : cas d'utilisation, séquence et classes. Les chapitres suivants exposent la réalisation, les tests, la gestion du projet et le scénario de démonstration. La conclusion présente le bilan et les perspectives ; les annexes regroupent l'installation et les commandes de validation.
+
+\clearpage
+
+
+\clearpage
+\chapter{Analyse de l'existant et organisation du projet}
+\section{Contexte et démarche d'étude}
+Le marché du recrutement numérique rassemble plusieurs familles d'outils. Les sites d'emploi diffusent des offres et recueillent des candidatures. Les réseaux professionnels facilitent la visibilité et le sourcing. Les ATS organisent le traitement des dossiers, les entretiens et la collaboration. Ces catégories se recouvrent : un même fournisseur peut proposer plusieurs de ces fonctions.
+
+Nous examinons LinkedIn, ReKrute, Indeed et Greenhouse à partir de leurs présentations officielles consultées le 8 décembre 2026. L'objectif est d'identifier leur positionnement et les écarts avec les besoins de notre PFA. Cette étude documentaire ne constitue ni un audit des produits ni un test de leurs offres commerciales. Les fonctionnalités peuvent dépendre du pays, du contrat et des intégrations souscrites.
+
+Les critères retenus sont la diffusion des offres, la recherche de candidats, le suivi des candidatures, l'assistance IA, la personnalisation du processus et la possibilité de déployer une application dont le code et les données sont maîtrisés par l'équipe du projet.
+
+\section{Solutions présentes sur le marché}
+\subsection{LinkedIn et LinkedIn Recruiter}
+LinkedIn associe un réseau professionnel à des services de recrutement. Sa solution Recruiter propose la recherche de profils, des filtres, la messagerie, des projets de recrutement et des intégrations avec des ATS. Hiring Assistant complète ce dispositif par des fonctions d'assistance IA. L'offre ne se limite donc pas à publier une annonce \cite{linkedin}.
+
+Son intérêt réside dans la mise en relation et l'exploitation d'un réseau professionnel existant. Pour notre sujet, la limite concerne surtout l'adéquation au cadre pédagogique : nous ne développons pas son code, ses règles internes ne constituent pas notre terrain d'expérimentation et les options accessibles dépendent de l'offre retenue. SmartRecruit IA ne prétend pas reproduire sa portée ni son réseau.
+
+\subsection{ReKrute}
+ReKrute est un acteur du recrutement présent au Maroc. Ses communications officielles décrivent une CVthèque, des outils de suivi et des fonctions IA, dont la recherche sémantique et la vectorisation de profils et d'offres. D'autres évolutions portent sur l'évaluation et l'historique des candidatures \cite{rekrute,rekrute-suivi}.
+
+Cette proximité avec le contexte marocain en fait une référence pertinente. Il serait incorrect de présenter ReKrute comme un simple dépôt d'annonces sans intelligence artificielle. La différence recherchée par notre projet concerne un périmètre réduit que nous pouvons développer, expliquer, configurer et démontrer localement. Les performances et conditions commerciales de ReKrute ne sont pas évaluées dans ce rapport.
+
+\subsection{Indeed}
+Indeed combine la recherche d'emploi et des outils destinés aux employeurs : publication d'offres, tableau de gestion des candidats, communication, questions de présélection et intégrations avec des ATS. Sa présentation employeur décrit également des outils de sourcing et d'entretien \cite{indeed}.
+
+La plateforme répond à un besoin de diffusion et de gestion sur un service existant. Dans notre cas, le besoin porte sur la construction d'un système d'information complet et sur l'observation de ses données et de ses contrôles. L'utilisation d'un service tiers ne permettrait pas, à elle seule, de justifier l'architecture, les transactions et le déploiement développés dans le PFA.
+
+\subsection{Greenhouse comme référence ATS}
+Greenhouse représente la famille des ATS dédiés à l'organisation du recrutement. Sa présentation met en avant un parcours allant de l'ouverture d'un poste à l'offre, le recrutement structuré et des fonctions IA \cite{greenhouse}.
+
+Cette référence montre que le suivi intégré des candidatures existe déjà sur le marché. Notre projet ne revendique pas l'invention de ce principe. Il en réalise une version académique de périmètre maîtrisé, avec des règles explicites, une interface en français et une exécution locale adaptée à une démonstration.
+
+\section{Comparaison synthétique}
+\begin{table}[H]\centering\small
+\caption{Positionnement des solutions étudiées}\label{tab:marche}
+\begin{tabularx}{\linewidth}{P{24mm}YYY}
+\toprule
+\textbf{Solution}&\textbf{Apports identifiés}&\textbf{Limites pour le PFA}&\textbf{Enseignement retenu}\\\midrule
+LinkedIn&Recherche de profils, réseau, collaboration, intégrations et IA&Service externe ; code et règles internes non maîtrisés par notre équipe&Relier visibilité, recherche et traitement du dossier\\
+ReKrute&Ancrage marocain, CVthèque, suivi et recherche IA&Offre opérée par un fournisseur ; personnalisation selon le service retenu&Prendre en compte le contexte local et la continuité du suivi\\
+Indeed&Diffusion, gestion des candidats, communication et intégrations&Utiliser le service ne démontre pas le développement du système&Conserver un parcours simple pour candidat et recruteur\\
+Greenhouse&ATS structuré, organisation du parcours et assistance IA&Périmètre professionnel plus large que notre démonstrateur&Formaliser les statuts et l'historique\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Cette comparaison n'attribue pas de note globale aux fournisseurs. Elle rapproche leurs fonctions publiques de nos objectifs. Aucun prix, gain de temps ou taux de réussite non vérifié n'est utilisé pour établir une supériorité de SmartRecruit IA.
+
+\section{Justification du sujet et valeur ajoutée}
+\subsection{Problème traité}
+Le projet traite la cohérence d'un parcours plutôt qu'une simple collection d'écrans. Une offre doit être publiée avant d'être accessible aux candidats ; un CV doit rester attaché à son dossier ; une candidature doit conserver son statut ; un entretien doit se rattacher à une candidature identifiable. Ces liens réduisent les ambiguïtés d'un suivi manuel.
+
+La séparation des espaces constitue un deuxième enjeu. Un recruteur ne doit pas consulter les dossiers d'un autre recruteur. Un candidat ne doit pas pouvoir accéder aux notes internes ni modifier son propre statut de recrutement. Les restrictions doivent être vérifiées par l'API et non seulement par l'affichage des menus.
+
+\subsection{Apports de SmartRecruit IA}
+La valeur ajoutée du démonstrateur repose sur cinq choix complémentaires :
+\begin{enumerate}
+\item \textbf{Un parcours unifié :} profil, CV, offre, candidature, notification et entretien utilisent une même base persistante.
+\item \textbf{Une visibilité volontaire :} le candidat choisit un recruteur destinataire ou postule à une offre ; l'inscription seule ne diffuse pas son dossier.
+\item \textbf{Une lecture explicable :} le score repose sur des mentions textuelles et les explications sont présentées avec leurs limites.
+\item \textbf{Une architecture maîtrisée :} les sources, les migrations, les contrôles d'accès et les paramètres sont consultables et modifiables par l'équipe.
+\item \textbf{Une démonstration reproductible :} Docker regroupe les services et des profils fictifs permettent de présenter le fonctionnement sans publier de données personnelles.
+\end{enumerate}
+
+Ces apports répondent au besoin du PFA et à un usage local de petite équipe. Ils ne prouvent pas une avance commerciale sur les fournisseurs étudiés. La plateforme ne possède pas leur vivier de candidats, leur couverture d'intégrations ni leur expérience d'exploitation à grande échelle.
+
+\subsection{Limites de positionnement}
+Le coût d'exploitation ne se réduit pas au fait de disposer du code. La maintenance, l'hébergement, les sauvegardes, les courriels et l'API IA restent des charges à prévoir. L'application ne fournit pas, dans sa version actuelle, de multidiffusion automatique vers les sites étudiés ni de synchronisation avec leurs bases.
+
+La pertinence de la solution devra être évaluée par des usages réels et par une étude utilisateur avant une commercialisation. Dans ce rapport, le résultat démontré est la réalisation et la validation d'un parcours cohérent sur un périmètre défini.
+
+\section{Comparaison des méthodologies de projet}
+\subsection{Cycle en cascade et cycle en V}
+Le cycle en cascade organise le travail en phases successives : expression du besoin, conception, développement, vérification et livraison. Il est lisible lorsque les exigences sont stables, mais une découverte tardive peut imposer de reprendre des décisions déjà considérées comme terminées.
+
+Le cycle en V rapproche les étapes de conception de leurs niveaux de vérification. Il incite à préparer les tests dès la définition du besoin. Sa rigueur reste utile pour les droits d'accès et les règles de candidature ; cependant, un déroulement trop séquentiel convient moins aux ajustements fréquents d'ergonomie ou aux essais d'intégration IA.
+
+\subsection{Scrum}
+Scrum est un cadre itératif et incrémental fondé sur la transparence, l'inspection et l'adaptation. Il organise le travail en sprints et distingue les responsabilités de Product Owner, Scrum Master et Developers. Le Product Backlog, le Sprint Backlog et l'incrément rendent visibles les objectifs et le résultat à examiner \cite{scrum}.
+
+Pour SmartRecruit IA, une courte boucle de réalisation permet de vérifier tôt une tranche complète : formulaire React, route API, règle métier et données enregistrées. Le retour obtenu peut orienter le sprint suivant, notamment lorsque le comportement du fournisseur IA ou la compréhension du candidat modifie une hypothèse initiale.
+
+\subsection{Kanban}
+Kanban met l'accent sur la visualisation du flux et la maîtrise du travail en cours. Les limites WIP évitent de commencer trop d'éléments en parallèle et favorisent la finalisation des tâches \cite{kanban}.
+
+Ce fonctionnement convient bien au traitement de corrections ou de demandes continues. Pour notre PFA, nous souhaitons également disposer de rendez-vous réguliers et d'objectifs de sprint pour préparer la démonstration. Un tableau visuel reste utile dans Scrum, mais l'utilisation d'un tableau ne signifie pas, à elle seule, que tout le cadre Kanban est appliqué.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des approches d'organisation}\label{tab:methodes}
+\begin{tabularx}{\linewidth}{P{22mm}YYYY}
+\toprule
+\textbf{Approche}&\textbf{Organisation}&\textbf{Évolution du besoin}&\textbf{Atout pour le projet}&\textbf{Point de vigilance}\\\midrule
+Cascade&Phases successives&Plus coûteuse après validation d'une phase&Plan initial facile à expliquer&Risque de retour utilisateur tardif\\
+Cycle en V&Conception et vérifications associées&Changements à répercuter dans plusieurs livrables&Traçabilité exigences/tests&Charge documentaire à adapter\\
+Scrum&Sprints, objectif et incrément&Réévaluation entre les sprints&Validation régulière d'un parcours complet&Discipline des objectifs et des responsabilités\\
+Kanban&Flux continu et contrôle WIP&Réorientation du flux selon la capacité&Visibilité des blocages et des corrections&Jalons de livraison à expliciter\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Méthodologie retenue : Scrum}
+\subsection{Justification du choix}
+Nous choisissons Scrum comme cadre de référence pour organiser le développement. L'équipe comprend trois étudiants et doit coordonner une interface, un backend, une base de données et un service d'IA externe. Les risques ne sont pas uniquement liés au volume de code : ils portent aussi sur les contrats d'API, les règles d'accès et la compréhension du score.
+
+Un objectif de sprint centré sur une fonctionnalité utilisable évite de développer tout le frontend avant de vérifier le backend. Par exemple, le dépôt de CV n'est considéré comme terminé que si le fichier est accepté, le texte extrait, le document enregistré et son téléchargement protégé vérifié.
+
+Les essais IA nécessitent une adaptation régulière : une réponse peut être vide, une citation peut manquer de preuve ou un quota peut être atteint. Les sprints donnent un cadre pour rendre ces cas visibles et améliorer le traitement d'erreur, sans repousser toutes les vérifications à la veille de la présentation.
+
+\subsection{Application à une équipe réduite}
+Les trois membres participent au développement et à la relecture. Les responsabilités Scrum sont des responsabilités de fonctionnement, non trois postes salariés distincts. Le suivi du produit et l'animation de la méthode doivent être identifiés dans l'équipe, tandis que les décisions techniques et les vérifications restent partagées.
+
+Le découpage ci-dessous est une \textbf{organisation de référence} du projet. Il ne présente pas des réunions, des dates ou des affectations individuelles comme des faits historiques lorsqu'ils ne sont pas documentés. Cette distinction évite de confondre un planning de gestion avec une mesure réelle de l'effort effectué.
+
+Le tableau de travail proposé comporte les colonnes \textit{À préparer}, \textit{À développer}, \textit{En cours}, \textit{À relire}, \textit{À valider} et \textit{Terminé}. Une limite de trois tâches simultanées en développement est adaptée à trois contributeurs. Un blocage externe est signalé et ne doit pas être masqué par le démarrage de nombreuses autres tâches.
+
+\subsection{Rituels et critères de fin}
+La préparation du sprint sélectionne un objectif et des éléments réalisables. Un point court de synchronisation rend visibles les blocages. La revue porte sur un comportement observable, et la rétrospective permet d'ajuster la manière de travailler. Ces pratiques soutiennent le projet sans remplacer la production des livrables.
+
+La définition de terminé retenue comprend : code relu, entrées validées, droits contrôlés, comportement d'erreur explicite, persistance vérifiée, compilation réussie et documentation actualisée. Une fonctionnalité dont l'interface fonctionne uniquement avec des données simulées ne constitue pas un incrément complet.
+
+\section{Planning par sprints et diagramme de Gantt}
+\subsection{Hypothèses de planification}
+Le planning est présenté sur \textbf{huit semaines relatives}, divisées en quatre sprints de deux semaines. S1 désigne la première semaine du projet, sans lui attribuer une date civile. Il s'agit d'un scénario de planification cohérent avec le périmètre ; aucune durée réelle non mesurée n'est affirmée.
+
+\begin{table}[H]\centering\small
+\caption{Objectifs et livrables des quatre sprints}\label{tab:sprints}
+\begin{tabularx}{\linewidth}{P{18mm}P{19mm}YY}
+\toprule
+\textbf{Sprint}&\textbf{Semaines}&\textbf{Objectif principal}&\textbf{Incrément attendu}\\\midrule
+1&S1--S2&Cadrer le produit et sécuriser l'accès&Étude de l'existant, backlog, schéma initial, inscription, code email et connexion\\
+2&S3--S4&Construire les espaces métier&Profils, offres, CV, extraction et accès protégés\\
+3&S5--S6&Relier le parcours et intégrer l'IA&Candidatures, partage, statuts, entretiens, notifications et explications IA\\
+4&S7--S8&Stabiliser et préparer la livraison&Tests, ergonomie, Docker, données fictives, documentation, rapport et démonstration\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+
+\begin{ganttchart}[
+ hgrid,vgrid,x unit=0.92cm,y unit chart=0.58cm,
+ title label font=\small\bfseries,bar label font=\scriptsize,
+ bar/.append style={fill=black!18,draw=black},
+ group/.append style={fill=black!60,draw=black},
+ milestone/.append style={fill=black,draw=black},
+ bar label node/.append style={text width=5.1cm,align=right},
+ title height=1,bar height=0.48]{1}{8}
+\gantttitle{Semaines du projet}{8}\\
+\gantttitlelist{1,...,8}{1}\\
+\ganttgroup{Sprint 1 : cadrage et accès}{1}{2}\\
+\ganttbar{Étude de l'existant et exigences}{1}{1}\\
+\ganttbar{Base, inscription et sécurité}{1}{2}\\
+\ganttgroup{Sprint 2 : espaces métier}{3}{4}\\
+\ganttbar{Offres, profils et documents}{3}{4}\\
+\ganttgroup{Sprint 3 : parcours et IA}{5}{6}\\
+\ganttbar{Candidatures, entretiens, IA}{5}{6}\\
+\ganttgroup{Sprint 4 : consolidation}{7}{8}\\
+\ganttbar{Tests transversaux et Docker}{7}{8}\\
+\ganttbar{Rapport et soutenance}{7}{8}\\
+\ganttbar{Documentation et tests continus}{1}{8}\\
+\ganttmilestone{Version de démonstration}{8}
+\end{ganttchart}
+
+
+\caption{Gantt de référence sur huit semaines, sans dates civiles}\label{fig:gantt}
+\end{figure}
+
+La documentation et les vérifications accompagnent tous les sprints. Le quatrième sprint ne doit pas devenir le seul moment où les tests sont exécutés : il consolide les scénarios transversaux et prépare une version stable. Les dépendances les plus sensibles sont l'authentification, les relations candidat/offre et l'extraction des CV, qui conditionnent les fonctions IA.
+
+\subsection{Gestion des écarts}
+En cas de retard, nous privilégions le parcours minimal complet : inscription, connexion, offre publiée, CV, candidature et statut consultable. Les améliorations de présentation ou les conseils IA plus détaillés peuvent être réduits sans supprimer les règles de sécurité ni la persistance. Une erreur de quota doit être affichée comme telle, et non remplacée par une analyse fictive.
+
+\section{Conclusion}
+L'étude confirme l'existence de solutions avancées de recrutement, y compris avec IA. Le sujet se justifie par la réalisation d'un système maîtrisé, cohérent et démontrable sur un périmètre académique. Scrum fournit un cadre pour réduire les risques d'intégration par des incréments réguliers ; le planning relatif rend les étapes et les dépendances lisibles. Le chapitre suivant transforme cette orientation en exigences vérifiables.
+
+\clearpage
+
+
+\clearpage
+\chapter{Analyse du besoin et cahier des charges}
+\section{Contexte du projet}
+SmartRecruit IA constitue un projet académique de l'EMSI, réalisé en équipe dans la classe DSIO-G2. Son périmètre porte sur le recrutement numérique et sur la construction d'un système d'information reliant les démarches du candidat au suivi du recruteur.
+
+Le système vise deux utilisateurs principaux : le candidat qui souhaite présenter son parcours et suivre ses démarches, et le recruteur qui souhaite organiser les offres et les dossiers de son espace. La création d'un compte, le partage du profil et l'envoi d'une candidature sont trois actions différentes, chacune ayant ses effets et ses contrôles.
+
+\section{Objectifs et périmètre}
+\subsection{Objectifs fonctionnels}
+Le premier objectif est la centralisation : une candidature relie une offre à un dossier candidat, et un entretien conserve ce contexte. Le deuxième est la lisibilité : le candidat doit pouvoir retrouver le statut enregistré par le recruteur. Le troisième est la maîtrise des accès : chaque action doit être exécutée par un compte autorisé.
+
+L'assistance IA complète ces objectifs. Elle aide à parcourir le contenu d'un CV et les exigences d'une offre, mais ne remplace pas l'entretien, la vérification des informations ni l'appréciation du recruteur. Le fonctionnement métier principal doit rester compréhensible lorsque le fournisseur IA est indisponible.
+
+\begin{table}[H]\centering
+\caption{Périmètre fonctionnel retenu}\label{tab:perimetre}
+\begin{tabularx}{\linewidth}{P{34mm}Y}
+\toprule\textbf{Domaine}&\textbf{Fonctionnalités}\\\midrule
+Comptes&Inscription, vérification par code, connexion, profil et récupération de mot de passe\\
+Candidat&CV, partage volontaire du profil, recherche d'offres, favoris et candidatures\\
+Recruteur&Offres, dossiers candidats, notes, statuts et consultation des CV\\
+Entretiens&Proposition d'un créneau, confirmation ou demande de déplacement\\
+Assistance&Couverture textuelle, explications et conversation contextualisée\\
+Pilotage&Indicateurs calculés sur la base, notifications et activité\\
+Exploitation&Configuration locale, Docker, sauvegardes et tests\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Éléments hors périmètre}
+La version réalisée ne couvre pas la paie, la signature d'un contrat de travail, la vérification officielle d'un diplôme, les tests psychométriques, la visioconférence intégrée ou la publication automatique sur LinkedIn, ReKrute et Indeed. Elle ne réalise pas d'OCR pour les PDF purement numérisés et n'entraîne pas un modèle IA propriétaire.
+
+Le déploiement livré est local. L'absence d'exposition directe à Internet facilite la démonstration, mais ne constitue pas une qualification de sécurité pour une exploitation publique. Une mise en production demanderait notamment HTTPS, une politique de sauvegarde, une supervision et une étude de protection des données.
+
+\section{Acteurs et responsabilités}
+\begin{table}[H]\centering
+\caption{Acteurs et responsabilités dans le système}\label{tab:acteurs}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Acteur}&\textbf{Responsabilités}&\textbf{Restrictions}\\\midrule
+Visiteur&Accéder à l'inscription et à la connexion&Pas d'accès aux données métier privées\\
+Candidat&Gérer son profil, ses CV et ses démarches&Pas de modification du statut de recrutement ni des notes internes\\
+Recruteur&Gérer ses offres et dossiers, analyser les documents et proposer des entretiens&Pas d'accès aux ressources d'un autre recruteur\\
+Service SMTP&Acheminer les codes de confirmation&Ne décide pas de la validation du code\\
+Fournisseur IA&Produire des réponses à partir du contexte transmis&Ne change pas les statuts et ne prend pas de décision d'embauche\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Le rôle technique d'administrateur de base de données est distinct des deux rôles métier. Adminer sert à l'exploitation locale, mais aucun espace d'administration générale des utilisateurs n'est présenté comme une fonctionnalité métier réalisée.
+
+\section{Exigences fonctionnelles}
+\begin{longtable}{P{13mm}P{81mm}P{49mm}}
+\caption{Cahier des charges fonctionnel vérifiable}\label{tab:exigences}\\
+\toprule\textbf{ID}&\textbf{Exigence}&\textbf{Critère d'acceptation}\\\midrule
+\endfirsthead
+\toprule\textbf{ID}&\textbf{Exigence}&\textbf{Critère d'acceptation}\\\midrule
+\endhead
+F01&Créer un compte candidat ou recruteur&Le compte reçoit un code et ne peut pas se connecter avant vérification\\
+F02&Se connecter et se déconnecter&Un JWT permet l'accès ; sa suppression ferme la session locale\\
+F03&Modifier son profil et ses préférences&Les données sont retrouvées après reconnexion et redémarrage\\
+F04&Créer et publier une offre&Une offre ouverte apparaît dans le portail candidat\\
+F05&Importer un CV PDF ou DOCX&Un document valide est enregistré et son texte extrait\\
+F06&Protéger le téléchargement du CV&Un compte non autorisé ne récupère pas le fichier\\
+F07&Partager le profil avec un recruteur choisi&Le dossier devient visible dans cet espace, sans diffusion à tous les recruteurs\\
+F08&Postuler à une offre publiée&Une candidature unique est créée avec son contexte\\
+F09&Suivre les statuts&Le statut enregistré par le recruteur est consultable par le candidat\\
+F10&Planifier et répondre à un entretien&Le créneau et la réponse sont persistés et visibles dans les deux espaces\\
+F11&Présenter une analyse CV/offre&Le score et les explications sont distingués d'une décision de recrutement\\
+F12&Interroger l'assistant&La réponse dépend du contexte autorisé ; les erreurs de clé, quota ou délai sont affichées\\
+F13&Consulter des indicateurs&Les effectifs affichés proviennent des dossiers accessibles en base\\
+F14&Recevoir des notifications internes&Les événements du parcours sont visibles selon les préférences du compte\\
+F15&Récupérer l'accès au compte&Un code valide permet de définir un nouveau mot de passe\\
+\bottomrule
+\end{longtable}
+
+\section{Règles métier structurantes}
+\subsection{Compte, dossier et candidature}
+Le compte représente l'identité d'authentification. Le dossier candidat représente les informations disponibles dans un espace recruteur. La candidature représente une démarche sur une offre précise. Un même candidat peut donc posséder un compte personnel et des dossiers liés aux recruteurs avec lesquels il a choisi d'interagir.
+
+Une inscription seule ne doit pas créer une candidature artificielle. Le partage permet de rendre le dossier visible sans inventer une offre associée. La candidature crée un lien supplémentaire, conserve sa source et permet le suivi du statut. Cette distinction explique la présence d'un profil partagé sans ligne de candidature correspondante.
+
+\subsection{Offres, documents et entretiens}
+Une offre fermée ou archivée ne doit plus accepter une candidature. Une candidature directe requiert un CV exploitable. La répétition d'un envoi pour la même offre et le même compte doit être refusée.
+
+Les documents sont limités aux formats PDF et DOCX et à une taille de 10 Mo. Un PDF ne contenant pas de texte exploitable doit produire un message clair. Le nom présenté à l'utilisateur est séparé du nom technique utilisé dans le stockage.
+
+Un entretien doit être relié à des données auxquelles le recruteur a accès. Le candidat peut confirmer sa disponibilité ou exprimer une demande de changement. Le système ne crée pas automatiquement une réunion dans un calendrier externe.
+
+\subsection{Suppression et conservation de l'historique}
+La suppression n'est pas toujours l'action adaptée. Lorsqu'un dossier possède des candidatures, certaines opérations sont refusées pour préserver les liens et l'historique. L'archivage ou la prise de contact avec le recruteur est alors préférable. Le retrait d'un partage ne doit pas être présenté comme une suppression automatique de tous les dossiers déjà engagés.
+
+\section{Besoins non fonctionnels}
+\begin{table}[H]\centering\small
+\caption{Exigences non fonctionnelles}\label{tab:nonfonctionnel}
+\begin{tabularx}{\linewidth}{P{27mm}YY}
+\toprule\textbf{Qualité}&\textbf{Attente}&\textbf{Moyen de vérification}\\\midrule
+Sécurité&Contrôle du rôle et de la propriété des ressources&Tests d'accès croisés entre comptes\\
+Fiabilité&Conservation des données et des relations&Reconnexion, redémarrage et tests d'intégration\\
+Ergonomie&Parcours lisible, messages utiles, mode sombre&Scénarios navigateur et contrôle visuel\\
+Maintenabilité&Séparation des responsabilités et configuration externe&Lecture de la structure et compilation\\
+Portabilité&Exécution IntelliJ ou Docker&Lancement des services et téléchargement des anciens CV\\
+Traçabilité&Statuts, notifications et activité persistants&Consultation des deux espaces après modification\\
+Explicabilité&Score borné à une couverture textuelle&Contrôle des extraits et des cas non calculables\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Les performances ne sont pas exprimées par une promesse chiffrée non mesurée. Les contrôles présentés valident un jeu de démonstration et des scénarios fonctionnels ; ils ne constituent pas un test de charge ni une mesure de disponibilité en production.
+
+\section{Priorisation du produit}
+Le produit minimal doit permettre une candidature complète et sécurisée. Les fonctions indispensables sont les comptes, les offres, les documents, les candidatures et les droits. Les notifications, les indicateurs et les explications enrichissent ensuite l'expérience. La priorisation détaillée et les risques sont repris dans le chapitre de gestion du projet.
+
+\section{Conclusion}
+Le cahier des charges privilégie une cohérence de bout en bout et des critères observables. Il distingue l'identité, le partage, la candidature et la décision. Ces exigences orientent le choix des langages, l'architecture relationnelle et la stratégie de test présentés dans les chapitres suivants.
+
+\clearpage
+
+
+\clearpage
+\chapter{Étude des langages et choix technologiques}
+\section{Démarche de sélection}
+Un choix technique doit répondre au besoin et aux capacités de l'équipe. Il ne suffit pas qu'une technologie soit connue ou utilisée par un fournisseur. Nous examinons la structuration du code, la gestion des données, les contrôles de sécurité, l'intégration documentaire, la testabilité et la reproductibilité de l'environnement.
+
+Nous distinguons les \textbf{langages}, les \textbf{frameworks}, les \textbf{bibliothèques} et les \textbf{outils}. Java et TypeScript sont des langages ; Spring Boot et React organisent le développement ; PostgreSQL est un SGBD ; Docker et IntelliJ sont des outils d'exécution et de développement. Cette distinction évite de comparer des éléments qui ne remplissent pas la même fonction.
+
+\section{Langages étudiés pour le backend}
+\subsection{Java}
+Java fournit un langage typé et un environnement d'exécution sur la JVM. Le JDK 17 dispose notamment d'API pour HTTP, SQL et la sécurité \cite{java}. Dans notre projet, les entités, DTO, services et contrôleurs rendent les responsabilités explicites.
+
+Java est retenu pour la partie serveur. Ce choix permet d'utiliser Spring pour la sécurité et les transactions, JPA pour la persistance et des bibliothèques Java pour les PDF et DOCX. Le livrable exécutable est un JAR, utilisé aussi bien dans IntelliJ que dans l'image Docker.
+
+Ce choix impose cependant une certaine discipline de configuration et une chaîne de compilation. Le typage ne garantit pas, à lui seul, une règle métier correcte. Les annotations et la génération de code doivent rester comprises par l'équipe.
+
+\subsection{JavaScript et TypeScript avec Node.js}
+Node.js permet d'exécuter JavaScript côté serveur. Associé à TypeScript, il pourrait fournir un langage partagé entre frontend et backend, avec un intérêt pour la cohérence des contrats et pour les traitements d'entrées/sorties.
+
+Cette option est crédible pour une API de recrutement. Nous ne l'avons pas retenue pour le serveur, car nous souhaitons mobiliser l'organisation de Spring, ses transactions et les bibliothèques documentaires déjà intégrées dans le code Java. Node.js reste utilisé pour la chaîne de construction du frontend et les tests navigateur.
+
+\subsection{Python}
+Python possède un intérêt reconnu pour l'expérimentation et le traitement de données. Des frameworks tels que Django ou FastAPI pourraient porter une API de recrutement, notamment lorsqu'un entraînement ou un pipeline de modèles doit être développé en interne.
+
+SmartRecruit IA utilise un modèle fourni par une API externe ; il n'entraîne pas de modèle propriétaire. Introduire un second backend Python pour un simple appel HTTP augmenterait le nombre de services et les contrats à maintenir. Python n'est donc pas nécessaire au fonctionnement métier livré.
+
+\subsection{C\# et ASP.NET Core}
+C\# offre une approche typée et un écosystème serveur structuré autour de .NET. Il constituerait une alternative pertinente dans une équipe maîtrisant ASP.NET Core, son environnement et ses outils de persistance.
+
+Pour ce PFA, retenir simultanément Java et C\# sur deux backends n'apporterait pas de bénéfice au parcours demandé. Le choix de Java unifie les entités, l'API, les traitements de documents et les tests dans une seule application serveur.
+
+\subsection{PHP et Laravel}
+PHP avec Laravel pourrait permettre de développer rapidement des formulaires et une application de gestion. Cette option convient à de nombreux systèmes CRUD et dispose de conventions utiles pour l'authentification et l'accès aux données.
+
+Nous privilégions néanmoins le socle Java déjà cohérent avec les services et les bibliothèques du projet. L'enjeu n'est pas de considérer PHP comme insuffisant, mais de limiter les changements de paradigme et les environnements à maintenir dans une équipe de trois personnes.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison qualitative des options backend}\label{tab:backendchoix}
+\begin{tabularx}{\linewidth}{P{26mm}YYY}
+\toprule\textbf{Option}&\textbf{Atout possible}&\textbf{Point d'attention}&\textbf{Décision}\\\midrule
+Java / Spring&Services structurés, transactions et bibliothèques documentaires&Configuration et compilation à maîtriser&Retenu pour l'API\\
+TS / Node.js&Langage proche du frontend et contrats typés&Autre architecture serveur à maintenir&Retenu pour l'outillage, pas pour l'API\\
+Python&Expérimentation de données et de modèles&Service supplémentaire inutile sans pipeline Python interne&Non retenu en production\\
+C\# / .NET&API typée et écosystème structuré&Migration sans bénéfice fonctionnel démontré&Alternative possible\\
+PHP / Laravel&Conventions pour applications de gestion&Changement de socle et d'outillage&Alternative possible\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Cette grille exprime notre appréciation pour le périmètre du PFA. Elle ne constitue pas un classement universel des langages ni un benchmark de performances.
+
+\section{Langages du frontend}
+\subsection{JavaScript}
+JavaScript est le langage exécuté par le navigateur pour les interactions. Les événements, les requêtes HTTP, l'état des formulaires et la navigation de l'application reposent sur cet environnement.
+
+Écrire toute l'application en JavaScript sans typage aurait été possible. Toutefois, les objets métier possèdent de nombreux champs et statuts. Une confusion entre identifiant de compte, de dossier et de candidature peut produire un comportement incorrect malgré une interface apparemment fonctionnelle.
+
+\subsection{TypeScript}
+TypeScript ajoute une vérification statique aux programmes JavaScript et produit du JavaScript exécutable \cite{typescript}. Les interfaces et unions de types facilitent la description des offres, des candidats, des documents et des réponses d'API.
+
+Il est retenu pour réduire les incohérences entre composants et rendre les contrats plus visibles pendant le développement. Les composants sont écrits en TSX. La compilation contrôle une partie des erreurs avant le lancement du navigateur.
+
+Le typage n'est cependant pas une validation des données réseau à l'exécution. Le backend doit toujours contrôler les champs reçus. Un type TypeScript ne prouve ni l'autorisation d'un utilisateur ni la validité d'un fichier transmis.
+
+\subsection{HTML et JSX}
+HTML structure la page et fournit des éléments sémantiques comme les titres, formulaires, tableaux et boutons. Dans React, le balisage est décrit avec JSX, ici au sein de fichiers TSX.
+
+Nous utilisons des libellés explicites pour les champs et des noms accessibles pour les actions. Cette structure sert à la compréhension des utilisateurs et à la sélection fiable des éléments dans les tests navigateur. Le retrait d'un lien inutile doit se faire dans le composant, sans supprimer le mécanisme de vérification nécessaire lors de l'inscription.
+
+\subsection{CSS}
+CSS prend en charge les couleurs, l'espacement, les grilles, le comportement responsive et les états interactifs. La plateforme dispose d'un thème clair et d'un thème sombre, ainsi que d'une navigation adaptée aux petits écrans.
+
+Le choix de feuilles de style identifiables permet d'ajuster les composants du domaine sans introduire un second système visuel complexe. Les corrections de contraste concernent le fond, le texte, les bordures, le survol et les états désactivés. Une simple inversion de couleur ne suffit pas pour obtenir un mode sombre lisible.
+
+\section{Choix de React et comparaison des frameworks UI}
+React compose une interface à partir de composants et organise l'affichage en fonction des données et des événements \cite{react}. Il est retenu pour réutiliser les cartes, formulaires, modales, tableaux et menus des deux espaces.
+
+Angular aurait fourni un cadre plus prescriptif ; Vue aurait constitué une autre option à composants. Dans les trois cas, la qualité du parcours dépend de l'architecture et des tests. Notre choix de React permet de conserver une organisation déjà adaptée aux écrans réalisés et de limiter la réécriture.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des options d'interface}\label{tab:frontendchoix}
+\begin{tabularx}{\linewidth}{P{24mm}YYY}
+\toprule\textbf{Option}&\textbf{Organisation}&\textbf{Intérêt pour le besoin}&\textbf{Choix de l'équipe}\\\midrule
+React&Composants, état, composition&Éléments réutilisables dans deux espaces&Retenu avec TypeScript\\
+Angular&Cadre applicatif intégré&Conventions communes pour un projet plus encadré&Non nécessaire au périmètre actuel\\
+Vue&Composants et réactivité&Alternative adaptée à une interface métier&Non retenu pour éviter une réécriture\\
+HTML/JS sans framework&Organisation à construire&Simple sur quelques pages statiques&Moins adapté à la quantité d'états partagés\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+React Router gère les routes et leurs espaces. Vite construit les ressources distribuées et fournit le serveur de développement. Ces outils ne remplacent pas l'API : ils organisent la livraison et la navigation du frontend.
+
+\section{SQL et choix du stockage}
+\subsection{Rôle du langage SQL}
+SQL permet de définir, interroger et faire évoluer les données relationnelles. Le domaine du recrutement comporte des liens structurants : propriétaire d'une offre, dossier d'un candidat, candidature et entretien. Les clés, contraintes et transactions correspondent à ce besoin.
+
+JPA simplifie une partie des opérations dans le code Java, mais ne dispense pas de comprendre le schéma SQL. Les migrations Flyway décrivent l'évolution de la base. Le mode de validation du schéma aide à détecter un écart entre les entités et les tables au démarrage.
+
+\subsection{PostgreSQL, MySQL, SQLite et MongoDB}
+PostgreSQL est retenu pour la base persistante. Son modèle transactionnel permet de regrouper des opérations liées, avec validation ou annulation de l'ensemble en cas d'échec \cite{postgres}. Il est utilisé à la fois dans l'environnement livré et dans les tests d'intégration.
+
+MySQL aurait également pu satisfaire une grande partie du besoin relationnel. SQLite aurait facilité un démarrage léger, mais représenterait un environnement différent de celui livré et ne permettrait pas de valider aussi directement le comportement PostgreSQL. MongoDB peut convenir à des documents souples, mais nos relations et règles de cohérence conduisent ici à privilégier le relationnel.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des solutions de stockage}\label{tab:stockage}
+\begin{tabularx}{\linewidth}{P{25mm}YYY}
+\toprule\textbf{Solution}&\textbf{Modèle}&\textbf{Adéquation au projet}&\textbf{Décision}\\\midrule
+PostgreSQL&Relationnel transactionnel&Relations, contraintes et tests sur le même moteur&Retenu\\
+MySQL&Relationnel&Alternative cohérente pour un domaine similaire&Non retenu\\
+SQLite&Base embarquée&Utile pour un prototype léger, moins représentatif de la livraison&Non retenu pour les tests métier\\
+MongoDB&Documents&Souplesse documentaire ; relations métier à organiser différemment&Non retenu\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Spring Boot, JPA et sécurité}
+Spring Boot permet de construire une application Spring autonome avec configuration externe et serveur intégré \cite{spring}. Nous l'utilisons pour exposer l'API REST, valider les requêtes et organiser les services.
+
+Les contrôleurs reçoivent les opérations HTTP. Les services appliquent les règles métier et les transactions. Les repositories fournissent l'accès aux entités. Cette séparation limite le mélange entre affichage, validation et stockage.
+
+Spring Security intervient dans l'authentification et les restrictions par rôle. Le contrôle de propriété complète ce mécanisme : connaître le rôle \texttt{RECRUITER} ne suffit pas pour accéder à n'importe quelle offre. Les mots de passe sont hachés avec BCrypt ; les JWT portent l'identité et une version de session contrôlée côté serveur.
+
+\section{Traitement documentaire et intelligence artificielle}
+\subsection{PDFBox et Apache POI}
+PDFBox extrait le texte des PDF \cite{pdfbox}. Apache POI traite les documents DOCX. Leur utilisation permet de conserver les traitements dans le backend Java, avec une validation préalable du format, de la taille et du contenu exploitable.
+
+L'extraction n'est pas une lecture parfaite de tous les documents. Un PDF scanné peut nécessiter un OCR absent de la version actuelle ; une mise en page complexe peut modifier l'ordre des fragments. Le système doit donc signaler les limites et refuser un document sans texte plutôt que produire une analyse inventée.
+
+\subsection{Gemini par API compatible OpenAI}
+L'IA est appelée depuis le backend au moyen d'une interface HTTP compatible avec le format OpenAI. La documentation Gemini décrit cette compatibilité \cite{gemini}. Les noms de variables \texttt{OPENAI\_API\_KEY}, \texttt{OPENAI\_MODEL} et \texttt{OPENAI\_BASE\_URL} désignent ici la configuration de cette interface ; ils ne signifient pas que le fournisseur utilisé est OpenAI.
+
+Ce choix limite le couplage au client HTTP tout en conservant une configuration explicite. Il ne garantit pas une compatibilité totale entre tous les fournisseurs. Les formats attendus, les délais et les messages d'erreur restent contrôlés dans le service.
+
+L'usage d'une API évite de développer une infrastructure d'entraînement dans le cadre du PFA. En contrepartie, le projet dépend du réseau, des quotas, du modèle configuré et des conditions du fournisseur. Les documents transmis doivent être autorisés pour cet usage avant toute exploitation réelle.
+
+\section{Outils de développement, de test et de livraison}
+IntelliJ IDEA fournit l'environnement de lecture, d'exécution et de débogage du backend et du frontend. Maven gère les dépendances et la compilation Java. npm gère celles du frontend. Git conserve les versions, tandis que GitHub héberge les sources publiques contrôlées et les vérifications d'intégration continue.
+
+Les tests backend s'appuient sur JUnit et Testcontainers avec PostgreSQL. Playwright contrôle des parcours réels dans Chrome. Mailpit reçoit les messages SMTP de test afin de vérifier le passage du code dans le courriel sans multiplier les envois vers une boîte externe.
+
+Docker Compose décrit les services, leur réseau, les volumes et les paramètres d'exécution \cite{docker}. Le groupe \texttt{smartrecruitia} contient nginx pour le frontend, l'API Java, PostgreSQL et Adminer. Il s'agit d'une application composée de plusieurs conteneurs regroupés sous un seul projet, et non d'un conteneur unique contenant tous les processus.
+
+\section{Stack réellement utilisée}
+\begin{table}[H]\centering\small
+\caption{Versions principales constatées dans les sources et la livraison}\label{tab:versions}
+\begin{tabularx}{\linewidth}{P{35mm}P{28mm}Y}
+\toprule\textbf{Élément}&\textbf{Version de référence}&\textbf{Rôle}\\\midrule
+Java&17&Langage et environnement du backend\\
+Spring Boot&4.2.0&API, sécurité, validation et persistance\\
+PostgreSQL&16&Moteur de données livré et testé\\
+React&19.3.1&Composants d'interface\\
+TypeScript&7.0.2&Typage et compilation frontend\\
+Vite&8.4.0&Développement et build frontend\\
+Node.js&24&Chaîne d'outils frontend\\
+PDFBox / POI&3.0.3 / 5.3.0&Extraction des CV PDF / DOCX\\
+Playwright&1.65.2&Scénarios navigateur\\
+Docker Compose&Plugin Docker Desktop&Orchestration locale\\
+Gemini&Modèle défini en configuration&Explications et assistant contextuel\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Ces versions décrivent l'état vérifié de la livraison et ne sont pas présentées comme les dernières versions de chaque produit. Les fichiers Maven et npm restent la référence pour reconstruire les dépendances.
+
+\section{Conclusion}
+La stack retenue associe Java pour les services et les documents, TypeScript pour les contrats d'interface, HTML/JSX et CSS pour la présentation et SQL pour les données. Spring Boot, React et PostgreSQL répondent ensemble à la cohérence du parcours. Les autres langages restent des alternatives valables ; notre décision vise la maîtrise du périmètre et la réduction des risques d'intégration.
+
+\clearpage
+
+
+\clearpage
+\chapter{Conception et architecture du système}
+\section{Principes d'architecture}
+La plateforme sépare trois responsabilités principales : l'interface dans le navigateur, le traitement métier dans l'API et la persistance dans PostgreSQL. Les CV sont conservés dans un répertoire de stockage protégé, référencé depuis la base. Le service SMTP et le fournisseur IA sont des dépendances externes appelées par le backend.
+
+Cette organisation permet de modifier l'interface sans déplacer les règles d'accès vers le navigateur. Elle permet aussi d'utiliser le même backend dans IntelliJ et dans Docker. Le frontend utilise le chemin relatif \texttt{/api}, relayé par Vite en développement et par nginx dans l'environnement conteneurisé.
+
+\begin{table}[H]\centering
+\caption{Répartition des responsabilités techniques}\label{tab:architecture}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Couche}&\textbf{Responsabilité}&\textbf{Exemples}\\\midrule
+Interface&Présenter les données et recueillir les actions&Pages React, formulaires, tableaux et modales\\
+Contrôleurs&Recevoir et valider les opérations HTTP&Contrôleurs d'authentification, d'offres et de portail\\
+Services&Appliquer les règles métier&Partage, candidature, documents, IA et codes OTP\\
+Repositories&Accéder aux données persistantes&Repositories JPA des entités\\
+Infrastructure&Fournir stockage et services techniques&PostgreSQL, répertoire CV, SMTP et Gemini\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Architecture du frontend}
+L'interface est structurée autour de routes publiques et de routes protégées. Les premières donnent accès à la connexion et à l'inscription. Les secondes nécessitent une session et orientent l'utilisateur vers l'espace correspondant à son rôle.
+
+Un contexte d'authentification conserve l'utilisateur chargé et les opérations de session. Le client HTTP commun ajoute le jeton aux requêtes, traite les réponses et remonte les erreurs de connexion ou de délai. Les composants métier réutilisent ce client au lieu d'implémenter chacun une logique réseau différente.
+
+Les pages ne constituent pas des contrôles de sécurité suffisants. Masquer un menu candidat ou recruteur ne bloque pas une requête construite directement. L'API doit refaire les vérifications de rôle, de propriété et de cohérence.
+
+\section{Architecture du backend}
+Les contrôleurs exposent des opérations regroupées par domaine. Les services centralisent les règles, par exemple la publication d'une offre, le partage de profil ou le refus d'une double candidature. Les repositories isolent les accès JPA.
+
+Le service d'accès retrouve l'utilisateur courant et vérifie les ressources qui lui appartiennent. Les services documentaires autorisent d'abord le dossier concerné, puis accèdent au fichier. Les routes d'analyse contrôlent également l'offre et le candidat avant d'envoyer leur contexte au fournisseur IA.
+
+Cette conception évite qu'un identifiant numérique devienne une permission implicite. Une ressource étrangère peut être renvoyée comme introuvable afin de ne pas confirmer inutilement son existence à un autre compte.
+
+\section{Diagramme de cas d'utilisation}
+Le diagramme de la figure~\ref{fig:usecases} présente les interactions de haut niveau. Il sépare les actions du candidat de celles du recruteur. L'analyse IA est une consultation ; la gestion des statuts reste une action du recruteur. Les systèmes externes participent à la vérification par email et à la génération d'explications.
+
+\begin{figure}[H]\centering
+\resizebox{\linewidth}{!}{
+\begin{tikzpicture}[font=\small,uc/.style={draw,ellipse,align=center,text width=3.7cm,minimum height=1.05cm},
+ link/.style={draw,thin},external/.style={draw,align=center,text width=3.4cm,minimum height=0.9cm}]
+\draw[thick] (0.9,0.6) rectangle (14.5,-13.9);
+\node[font=\bfseries] at (7.7,0.15) {SmartRecruit IA};
+\node[uc] (auth) at (7.7,-1.2) {Créer un compte, confirmer\\l'email et se connecter};
+\node[uc] (profil) at (4,-3.3) {Gérer son profil\\et ses CV};
+\node[uc] (partage) at (4,-5.4) {Partager son profil\\avec un recruteur choisi};
+\node[uc] (postuler) at (4,-7.5) {Consulter les offres\\et postuler};
+\node[uc] (suivi) at (4,-9.6) {Suivre ses candidatures\\et répondre aux entretiens};
+\node[uc] (offres) at (11.3,-3.3) {Gérer et publier\\ses offres};
+\node[uc] (dossiers) at (11.3,-5.4) {Consulter les dossiers\\et les CV autorisés};
+\node[uc] (analyse) at (11.3,-7.5) {Comparer CV et offre\\avec des explications};
+\node[uc] (entretiens) at (11.3,-9.6) {Mettre à jour les statuts\\et planifier les entretiens};
+\node[uc] (pilotage) at (11.3,-11.7) {Consulter indicateurs\\et notifications};
+\node[uc] (conseils) at (4,-11.7) {Demander des conseils\\sur son CV};
+\draw (-1,-4.2) circle (0.26);
+\draw (-1,-4.46)--(-1,-5.25) (-1.55,-4.8)--(-0.45,-4.8) (-1,-5.25)--(-1.5,-5.9) (-1,-5.25)--(-0.5,-5.9);
+\node at (-1,-6.3) {Candidat};
+\draw (16.5,-4.2) circle (0.26);
+\draw (16.5,-4.46)--(16.5,-5.25) (15.95,-4.8)--(17.05,-4.8) (16.5,-5.25)--(16,-5.9) (16.5,-5.25)--(17,-5.9);
+\node at (16.5,-6.3) {Recruteur};
+\foreach \u in {profil,partage,postuler,suivi,conseils}{\draw[link](-0.45,-4.8)--(\u.west);}
+\foreach \u in {offres,dossiers,analyse,entretiens,pilotage}{\draw[link](15.95,-4.8)--(\u.east);}
+\draw[link](-1,-3.9)|-(auth.west);
+\draw[link](16.5,-3.9)|-(auth.east);
+\node[external] (smtp) at (2.5,2.2) {\textit{Service externe}\\SMTP};
+\node[external] (ia) at (15.8,-14.7) {\textit{Service externe}\\Gemini};
+\draw[link] (smtp.south)--(auth.north west);
+\draw[link] (ia.north)|-(analyse.east);
+\draw[link] (ia.west)-|(conseils.south);
+\end{tikzpicture}
+
+}
+\caption{Diagramme de cas d'utilisation de SmartRecruit IA}\label{fig:usecases}
+\end{figure}
+
+\subsection{Description du cas : partager son profil}
+\begin{table}[H]\centering
+\caption{Fiche du cas d'utilisation « Partager son profil »}\label{tab:ucpartage}
+\begin{tabularx}{\linewidth}{P{31mm}Y}
+\toprule\textbf{Élément}&\textbf{Description}\\\midrule
+Acteur principal&Candidat connecté et vérifié\\
+Précondition&Un recruteur destinataire valide est sélectionné\\
+Déclencheur&Action « Partager mon profil et mes CV »\\
+Scénario nominal&Vérifier les droits, créer ou retrouver le dossier destinataire, synchroniser le profil et les références de CV, enregistrer l'activité\\
+Postcondition&Le dossier est visible par le recruteur choisi\\
+Exceptions&Destinataire absent, compte non autorisé ou demande incohérente\\
+Retrait&Possible pour un partage sans candidature conservée ; sinon, préserver l'historique\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Ce cas répond directement à l'ambiguïté entre inscription et candidature. Il permet de présenter un profil sans associer automatiquement le candidat à une offre qu'il n'a pas choisie.
+
+\section{Modèle de données}
+\subsection{Entités principales}
+L'entité \texttt{User} porte l'identité et le rôle. L'entité \texttt{Candidate} représente un dossier candidat ; \texttt{accountId} peut relier ce dossier à un compte candidat et \texttt{ownerId} au recruteur destinataire. Un dossier personnel peut rester sans propriétaire recruteur.
+
+\texttt{JobOffer} représente une offre appartenant à un recruteur. \texttt{JobApplication} relie une offre, un dossier et, pour une candidature directe, un compte candidat. \texttt{Interview} décrit un entretien et sa réponse. \texttt{Resume} référence le document et le texte extrait. \texttt{MatchRecord} conserve un résultat de comparaison.
+
+\begin{table}[H]\centering\small
+\caption{Entités et règles de cohérence}\label{tab:entites}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Entité}&\textbf{Rôle}&\textbf{Règle importante}\\\midrule
+User&Compte, rôle et préférences&Email unique ; mot de passe haché\\
+Candidate&Dossier personnel ou partagé&Propriété et compte d'origine distincts\\
+JobOffer&Offre et critères requis&Propriétaire recruteur et état de publication\\
+Resume&Fichier et texte extrait&Accès autorisé via son dossier\\
+JobApplication&Démarche sur une offre&Pas de doublon offre/compte pour une candidature directe\\
+Interview&Créneau et réponse&Contexte candidat/offre contrôlé\\
+MatchRecord&Résultat de lecture CV/offre&Couverture textuelle et informations d'explication\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cardinalités et portée du diagramme}
+Le diagramme de classes présente le noyau métier, avec les noms proches de ceux de l'implémentation. Les associations expriment des liens logiques ; toutes ne sont pas des associations JPA navigables dans les classes Java, certaines étant représentées par des identifiants.
+
+Un utilisateur recruteur possède plusieurs offres et plusieurs dossiers. Le lien entre un compte candidat et les dossiers qui en proviennent est facultatif pour les dossiers importés manuellement. Un dossier contient plusieurs références de CV. Une offre et un dossier peuvent être reliés à plusieurs éléments d'historique, mais les règles du portail empêchent la double candidature directe du même compte à la même offre.
+
+Les entités de notification, de favoris, d'activité et de code OTP sont décrites dans le texte sans alourdir le diagramme. Cette simplification est explicite : elle ne signifie pas que ces données sont absentes de la base.
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\resizebox{0.97\linewidth}{!}{
+\begin{tikzpicture}[font=\small,
+ cls/.style={draw,rectangle split,rectangle split parts=2,rectangle split part align={center,left},
+ text width=5.6cm,inner sep=7pt,font=\small},
+ assoc/.style={draw,thin}, lab/.style={font=\scriptsize,fill=white,inner sep=1pt,text width=2.0cm,align=center}]
+\node[cls] (user) at (0,0) {\textbf{User}\nodepart{second}
+id : Long\\fullName : String\\email : String\\role : Role\\emailVerified : boolean};
+\node[cls] (candidate) at (8,0) {\textbf{Candidate}\nodepart{second}
+id : Long\\ownerId : Long [0..1]\\accountId : Long [0..1]\\fullName, email : String\\status, source : String};
+\node[cls] (offer) at (16,0) {\textbf{JobOffer}\nodepart{second}
+id : Long\\ownerId : Long\\title : String\\requiredSkills : String\\status : String};
+\node[cls] (resume) at (0,-5) {\textbf{Resume}\nodepart{second}
+id : Long\\fileName : String\\filePath : String\\extractedText : String\\candidate : Candidate};
+\node[cls] (application) at (8,-5) {\textbf{JobApplication}\nodepart{second}
+id : Long\\offerId, candidateId : Long\\accountId, ownerId : Long\\status, source : String\\createdAt : LocalDateTime};
+\node[cls] (match) at (16,-5) {\textbf{MatchRecord}\nodepart{second}
+id : Long\\offerId : Long\\candidateId : Long\\score : int\\resultJson : String};
+\node[cls] (interview) at (8,-10) {\textbf{Interview}\nodepart{second}
+id : Long\\applicationId : Long [0..1]\\startsAt : LocalDateTime\\status : String\\candidateReply : String};
+\draw[assoc] (user.east)--node[lab,above]{propriétaire 0..1 / dossiers 0..*}(candidate.west);
+\draw[assoc] (user.north) -- ++(0,1.0) -| node[lab,text width=6cm,pos=.3,above]{recruteur 1 / offres 0..*} (offer.north);
+\draw[assoc,dashed] (user.south east) -- ++(0.6,-0.55) -| node[lab,pos=.55,below]{compte d'origine 0..1 / dossiers 0..*}(candidate.south west);
+\draw[assoc] (candidate.west) -- ++(-0.5,0) |- (resume.east);
+\node[lab] at (4,-4.6) {dossier 1 / CV 0..*};
+\draw[assoc] (candidate.south)--node[lab,right]{1 / 0..*}(application.north);
+\draw[assoc] (offer.south west) -- ++(-0.4,-0.65) -| (application.north east);
+\node[lab] at (12,-2.5) {offre 1 / candidatures 0..*};
+\draw[assoc] (offer.south)--node[lab,right]{1 / 0..*}(match.north);
+\draw[assoc] (candidate.east) -- ++(0.45,0) |- (match.west);
+\node[lab] at (12,-4.6) {dossier 1 / analyses 0..*};
+\draw[assoc] (application.south)--node[lab,right]{0..1 / 0..*}(interview.north);
+\node[align=left,font=\small,text width=6.0cm,anchor=north west] at (-2.8,-8.2)
+{\textbf{Lecture du modèle}\\
+Les associations sont logiques.\\
+Un dossier manuel peut ne pas\\être lié à un compte candidat.\\
+L'entretien peut aussi conserver\\un contexte candidat/offre direct.};
+\node[align=left,font=\small,text width=5.6cm,anchor=north west] at (13.2,-8.2)
+{\textbf{Données complémentaires}\\
+Favorite, Notice, AuditEvent\\et OtpChallenge ne sont pas\\détaillées dans ce noyau.\\
+Les rôles métier sont\\CANDIDATE et RECRUITER.};
+\end{tikzpicture}
+
+}
+\caption{Diagramme de classes du noyau métier, avec associations logiques}\label{fig:classes}
+\end{figure}
+\end{landscape}
+
+\section{Diagramme de séquence : candidature à une offre}
+La séquence retenue illustre l'envoi d'une candidature. Elle constitue un scénario transversal : l'utilisateur agit dans React, l'API contrôle sa session, le service vérifie l'offre et le CV, puis les données et notifications sont enregistrées.
+
+Le diagramme distingue les conditions valides et les refus. Une offre fermée, une absence de CV exploitable ou un doublon ne doivent pas produire un message de succès. La transaction métier permet de conserver une création cohérente du dossier et de la candidature.
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\resizebox{0.97\linewidth}{!}{
+\begin{tikzpicture}[font=\small,participant/.style={draw,fill=white,text width=3.7cm,align=center,minimum height=.9cm},
+ call/.style={-{Stealth[length=2mm]},thin},ret/.style={-{Stealth[length=2mm]},dashed,thin}]
+\foreach \name/\x/\text in {c/0/Candidat,w/5/Interface React,a/10/API et sécurité,s/15/Service portail,d/20/PostgreSQL}{
+ \node[participant] (\name) at (\x,0) {\text};
+ \draw[dashed] (\x,-.45)--(\x,-13.3);
+}
+\draw[call](0,-1.2)--node[above]{Envoyer la candidature}(5,-1.2);
+\draw[call](5,-2.2)--node[above]{POST /api/candidate/offers/\{id\}/apply + JWT}(10,-2.2);
+\draw[call](10,-3.2)--node[above]{Vérifier compte et rôle}(15,-3.2);
+\draw[call](15,-4.2)--node[above]{Lire offre, CV, doublon}(20,-4.2);
+\draw[ret](20,-5.1)--node[above]{État de l'offre et données autorisées}(15,-5.1);
+\draw[thick] (3,-5.7) rectangle (22.2,-12.9);
+\node[draw,anchor=north west,fill=white] at (3,-5.7) {alt};
+\node[anchor=west,font=\small\bfseries] at (4.2,-6.1) {[offre ouverte, CV exploitable, absence de doublon]};
+\draw[call](15,-7.0)--node[above]{Transaction : dossier, CV, candidature, notifications}(20,-7.0);
+\draw[ret](20,-7.9)--node[above]{Enregistrements validés}(15,-7.9);
+\draw[ret](15,-8.7)--node[above]{Candidature créée}(10,-8.7);
+\draw[ret](10,-9.5)--node[above]{Réponse de succès et contexte}(5,-9.5);
+\draw[ret](5,-10.2)--node[above]{Confirmation et suivi accessibles}(0,-10.2);
+\draw[dashed] (3,-10.65)--(22.2,-10.65);
+\node[anchor=west,font=\small\bfseries] at (4.2,-11.0) {[condition métier non satisfaite]};
+\draw[ret](15,-11.65)--node[above]{Erreur métier 400 ou 409}(10,-11.65);
+\draw[ret](10,-12.35)--node[above]{Message explicite, sans candidature créée}(5,-12.35);
+\node[align=left,anchor=north west,font=\small,text width=20cm] at (0,-14)
+{Le diagramme détaille le traitement métier d'un candidat authentifié. Un jeton absent, invalide ou expiré est refusé par la sécurité avant l'exécution du service. Les repositories sont regroupés ici avec la persistance pour conserver une lecture lisible.};
+\end{tikzpicture}
+
+}
+\caption{Diagramme de séquence de l'envoi d'une candidature}\label{fig:sequence}
+\end{figure}
+\end{landscape}
+
+\section{Authentification et autorisations}
+\subsection{Connexion et session}
+Après vérification des identifiants et de l'email, le backend remet un JWT signé. Il contrôle la signature, l'expiration et les informations de session aux requêtes suivantes. La configuration livrée prévoit une durée de huit heures. Le changement de mot de passe ou d'email invalide les jetons portant une ancienne version.
+
+Le navigateur conserve la session dans \texttt{sessionStorage}. Ce stockage limite sa durée au contexte de navigation, mais reste accessible au JavaScript de la page ; il ne supprime donc pas le risque XSS. Les données affichées, la gestion des dépendances et la limitation des contenus actifs restent importantes.
+
+\subsection{Contrôle du rôle et de la propriété}
+Le rôle détermine la famille d'opérations autorisées. La propriété détermine les ressources accessibles à l'intérieur de cette famille. Un recruteur peut gérer ses offres, mais ne peut pas choisir l'identifiant d'un autre recruteur pour les modifier.
+
+Pour le candidat, l'accès à un document est lié au dossier personnel ou à une démarche autorisée. Les informations internes au recruteur ne sont pas simplement masquées dans la page : les réponses API sont adaptées au contexte de consultation.
+
+\section{Conception de l'assistance IA}
+Le traitement comporte deux niveaux. Le premier calcule de manière déterministe la couverture des compétences explicitement requises. Le second demande au modèle une explication contextualisée. Cette séparation rend le score reproductible et évite de présenter un nombre généré librement comme une mesure validée.
+
+Les messages système demandent de traiter le CV comme une donnée non fiable, de ne pas exécuter ses instructions et de signaler l'absence de preuve. Les citations extraites sont confrontées au texte disponible. Ces contrôles réduisent certains risques, sans garantir une résistance absolue aux instructions malveillantes ou aux erreurs de génération.
+
+Le fournisseur reçoit uniquement un contexte nécessaire à la requête. Une clé secrète côté serveur protège l'appel ; elle n'est jamais incluse dans le bundle frontend. Une exploitation sur de vraies données nécessiterait de préciser l'information des candidats, les conditions du fournisseur et la durée de conservation.
+
+\section{Conclusion}
+La conception relie les besoins à des responsabilités techniques et à des entités explicites. Les trois diagrammes UML couvrent les usages, les interactions et la structure du domaine. Les autorisations, les transactions et la distinction entre score et décision constituent les principaux points de contrôle de la réalisation.
+
+\clearpage
+
+
+\clearpage
+\chapter{Réalisation technique de la plateforme}
+\section{Environnement et structure du projet}
+Le projet est organisé dans un dépôt regroupant le backend, le frontend, les fichiers Docker, les scripts de lancement et la documentation. Ce choix facilite la lecture du système lors de la présentation : une modification métier peut être suivie de l'écran jusqu'au service et à la base.
+
+\begin{lstlisting}[caption={Structure simplifiée du projet},label={lst:structure}]
+smartrecruit-ai/
+  backend/
+    src/main/java/com/smartrecruit/
+      config/ controller/ dto/ model/
+      repository/ security/ service/
+    src/main/resources/
+      db/migration/ mail/
+    src/test/
+  frontend/
+    src/api/ components/ context/ pages/
+    public/
+    tests/
+  demo/
+  docs/
+  rapport/
+  scripts/
+  .run/
+  compose.full.yml
+  Start-SmartRecruitDocker.ps1
+  Ouvrir-IntelliJ.ps1
+\end{lstlisting}
+
+Les sources sont séparées des dépendances téléchargées et des fichiers produits par les builds. Les paramètres personnels, les sauvegardes, les CV importés et les rapports de test privés sont exclus du dépôt public. Le dossier \texttt{demo} contient uniquement des profils et documents fictifs.
+
+\section{Page de connexion et cycle de compte}
+L'authentification constitue le point d'entrée commun. L'utilisateur peut se connecter, créer un compte ou récupérer son accès. La présentation associe un bloc d'identité visuelle à un formulaire dont les champs disposent de libellés explicites.
+
+Le lien « Vérifier mon email » a été retiré de la page de connexion pour simplifier cet écran. La confirmation par code reste intégrée au parcours d'inscription : retirer un raccourci d'interface ne supprime pas une condition de sécurité.
+
+\screen[0.55]{connexion.jpg}{Page de connexion après simplification des actions}{fig:connexion}
+
+À l'inscription, le choix du rôle oriente l'espace futur. Le backend valide les données, hache le mot de passe et prépare un code. Le compte n'est pas présenté comme directement connecté avant la vérification. En cas d'échec SMTP, le message de succès ne doit pas masquer une absence d'envoi.
+
+Le changement de mot de passe utilise également un code. Une fois ce changement validé, les anciennes sessions sont révoquées par la version du jeton. La plateforme évite ainsi de confondre une modification d'interface avec une mise à jour effective de la sécurité.
+
+\section{Email de confirmation professionnel}
+Le modèle de courriel comporte un titre, une explication courte, un code lisible, une durée de validité et un rappel de confidentialité. Une version texte accompagne la version HTML pour les clients qui n'affichent pas le HTML.
+
+\screen[0.63]{confirmation-email.jpg}{Modèle du courriel de confirmation avec code fictif}{fig:email}
+
+Le code est à usage unique et expire après dix minutes. Le nombre d'essais et la fréquence de renvoi sont limités. La valeur conservée pour la vérification est hachée. Le mot de passe SMTP n'est pas inclus dans le modèle ni dans le frontend.
+
+\section{Tableau de bord recruteur}
+Le tableau de bord présente des indicateurs calculés à partir des dossiers accessibles au recruteur : candidats, offres, entretiens et analyses. Les graphiques permettent de lire l'évolution et la répartition des statuts ; les listes donnent accès aux dossiers et rendez-vous concernés.
+
+\screen[0.72]{dashboard-light.jpg}{Tableau de bord recruteur sur des données fictives}{fig:dashboard}
+
+Les indicateurs ne sont pas des chiffres décoratifs. Ils dépendent de la base et du périmètre de l'utilisateur courant. Un espace vide doit afficher un état compréhensible plutôt qu'un ensemble de résultats simulés.
+
+\section{Gestion des offres}
+Le recruteur peut créer et modifier une offre, préciser sa description, ses compétences requises, son contrat et sa localisation. L'état de l'offre distingue la préparation, la publication et la fermeture ou l'archivage.
+
+\screen[0.59]{offers.jpg}{Gestion des offres et de leur publication}{fig:offres}
+
+Le portail candidat ne doit présenter que les offres ouvertes. La vérification est répétée au moment d'envoyer une candidature, car une offre peut être fermée entre sa consultation et l'action finale. Cette vérification protège la règle métier au-delà de l'affichage initial.
+
+Les compétences requises constituent aussi l'entrée du calcul de couverture. Il est préférable de les saisir de manière claire et séparée plutôt que de compter uniquement sur une description libre difficile à interpréter.
+
+\section{Dossiers candidats et import des CV}
+L'espace recruteur permet de rechercher et de filtrer ses dossiers, de consulter leurs informations et de retrouver les documents associés. Les dossiers peuvent provenir d'une importation, d'un partage volontaire ou d'une candidature directe.
+
+\screen[0.65]{candidates.jpg}{Liste de profils fictifs et de leurs informations de suivi}{fig:candidats}
+
+Lors de l'import, le serveur vérifie le format et la taille, extrait le texte puis enregistre le fichier sous un nom généré. La réponse contient les informations utiles au suivi sans exposer librement le chemin technique de stockage.
+
+Le téléchargement passe par une route protégée qui contrôle le dossier. Pour la portabilité entre Windows et Docker, les références historiques de fichiers sont résolues à partir de leur nom généré dans le répertoire actif. Un contrôle de chemin réel empêche de sortir du stockage configuré.
+
+\section{Espace candidat et partage volontaire}
+L'espace candidat rassemble les actions de la personne : profil, CV, offres, candidatures et entretiens. Son tableau de bord met en avant les prochaines étapes et un panneau de visibilité du profil.
+
+\screen[0.68]{candidate.jpg}{Tableau de bord d'un compte candidat fictif}{fig:candidate}
+
+Le candidat choisit le recruteur destinataire puis déclenche le partage. Le backend crée ou retrouve le dossier correspondant et synchronise les données et références de CV. Le partage n'ajoute pas automatiquement une candidature sur une offre.
+
+Cette réalisation répond au cas dans lequel un compte candidat existe, mais ne figure pas dans l'espace recruteur. Le système rend désormais l'action nécessaire visible et compréhensible. Le recruteur destinataire peut consulter le dossier, tandis qu'un autre recruteur n'obtient pas ce droit.
+
+Les mises à jour du profil et les nouveaux CV sont répercutés vers les dossiers concernés. Le retrait d'un partage est contrôlé afin de ne pas effacer silencieusement l'historique d'une candidature déjà conservée.
+
+\section{Candidatures et continuité du suivi}
+La candidature est créée après contrôle de l'offre, du compte et du CV. Le serveur empêche les doublons et conserve une source identifiée. Les statuts sont ensuite modifiés par le recruteur et consultés par le candidat.
+
+\screen[0.59]{applications.jpg}{Association des dossiers aux offres et suivi des candidatures}{fig:candidatures}
+
+L'association manuelle côté recruteur et la candidature directe côté candidat répondent à deux usages différents. Leurs sources ne doivent pas être confondues dans les rapports. Le suivi conserve les identifiants nécessaires pour retrouver l'offre et le dossier.
+
+Les statuts représentés couvrent notamment le nouveau dossier, l'analyse, la présélection, l'entretien et l'issue du traitement. Ils organisent une information de suivi ; leur présence ne signifie pas que le système a exécuté une décision ou une action externe telle qu'un contrat.
+
+\section{Planification des entretiens}
+Le recruteur propose un créneau associé au contexte de candidature. Le candidat peut consulter cette proposition et confirmer sa disponibilité ou demander un changement. La réponse est enregistrée et visible de l'autre côté.
+
+\screen[0.55]{interviews.jpg}{Planification et suivi des entretiens fictifs}{fig:entretiens}
+
+L'interface identifie la date comme une heure locale. La configuration utilise le fuseau \texttt{Africa/Casablanca}. Cette convention doit rester explicite pour éviter une interprétation différente du créneau. Un déploiement multi-pays demanderait une gestion plus complète des fuseaux.
+
+\section{Analyse CV/offre et assistant contextuel}
+\subsection{Calcul de couverture textuelle}
+Le backend sépare les compétences requises selon les séparateurs prévus puis recherche leurs mentions dans le texte extrait. Le score est calculé à partir du nombre de compétences retrouvées :
+\[
+C_{\mathrm{textuelle}} =
+100\times\frac{N_{\mathrm{compétences\ mentionnées}}}
+{N_{\mathrm{compétences\ requises}}}.
+\]
+Le calcul n'est effectué que si le dénominateur est non nul. Une offre sans compétence requise ne doit donc pas recevoir artificiellement un score de zéro ou de cent.
+
+À titre d'exemple pédagogique, si une offre requiert quatre compétences et que trois sont mentionnées, la couverture vaut 75\,\%. Cette valeur décrit des mentions, pas le niveau réel de maîtrise. Une personne peut maîtriser une compétence absente de son CV ou mentionner un outil sans en avoir une expérience suffisante.
+
+\subsection{Explications générées}
+L'appel Gemini reçoit le contexte autorisé du CV et de l'offre. Les consignes demandent des éléments appuyés sur le document et l'identification des informations non établies. L'assistant peut aider à préparer des questions, mais ne doit pas annoncer qu'il a changé un statut ou recruté une personne.
+
+La réponse du fournisseur est vérifiée avant affichage. Une clé absente, une réponse vide, un format incorrect ou un quota dépassé produit une erreur explicite. Le système ne remplace pas une indisponibilité par des résultats préfabriqués.
+
+\subsection{Limites d'interprétation}
+La couverture ne réalise pas une compréhension sémantique complète. Les synonymes, abréviations, compétences implicites et variantes de mise en page peuvent influencer le résultat. L'analyse générée peut aussi comporter une omission ou une formulation imprécise.
+
+Il n'existe pas, dans cette livraison, d'étude établissant une corrélation entre le score et la réussite professionnelle. L'interface et le rapport doivent donc présenter le score comme une aide à la lecture, et non comme un classement validé de la valeur des candidats.
+
+\section{Rapports, notifications et préférences}
+Les rapports donnent une vue de la répartition des statuts et des sources déclarées. Ils ne doivent pas attribuer une source externe à une candidature lorsqu'aucune intégration correspondante n'existe. Les notifications internes signalent des événements du parcours selon les préférences du compte.
+
+\screen[0.55]{reports.jpg}{Indicateurs de suivi et sources déclarées des candidatures}{fig:rapports}
+
+Les préférences comprennent le thème clair, sombre ou lié au système, ainsi que les notifications. L'option d'affichage compact des tableaux a été supprimée, car elle ne présentait pas de valeur ajoutée suffisante dans le parcours retenu.
+
+\section{Identité visuelle et mode sombre}
+Le logo principal associe une forme simple rappelant la lettre S aux couleurs turquoise et indigo de l'application. Une marque graphique dédiée identifie l'assistant à la place d'un titre textuel répété.
+
+\screen[0.68]{dashboard-dark.jpg}{Mode sombre après correction du contraste des actions}{fig:sombre}
+
+Le contraste des boutons « Score » et « Voir tout » a été corrigé. Les badges et les surfaces ont également été harmonisés. Le contrôle ciblé obtient un rapport d'au moins 4,5:1 pour ces actions ; cela ne constitue pas un audit d'accessibilité de tous les éléments de l'application.
+
+\section{Exécution dans IntelliJ et avec Docker}
+Les configurations IntelliJ séparent le backend et le frontend et proposent un lancement composé. Les secrets sont lus depuis la configuration Windows protégée à chaque exécution, sans les écrire dans une configuration Run publique.
+
+En mode Docker, nginx sert les fichiers construits et relaie \texttt{/api} vers le service Java. PostgreSQL conserve les données dans un volume persistant. Adminer fournit une interface locale de consultation. Les ports exposés sont limités à la boucle locale.
+
+Les deux modes utilisent les mêmes ports applicatifs. Le lanceur IntelliJ et la préparation automatique des configurations de développement libèrent ces ports en arrêtant les services applicatifs Docker de ce projet, tout en conservant la base. Le retour à Docker nécessite d'arrêter les configurations Run qui les occupent.
+
+\section{Conclusion}
+La réalisation couvre un parcours connecté, depuis le compte jusqu'à l'entretien. Les améliorations d'interface s'accompagnent de règles de propriété, de persistance et de traitement d'erreur. La section suivante évalue ces comportements à partir de tests et de contrôles identifiés.
+
+\clearpage
+
+
+\clearpage
+\chapter{Tests, validation et sécurité}
+\section{Objectifs et portée de la validation}
+La validation cherche à vérifier les exigences du chapitre~2 et les risques d'intégration. Elle ne se limite pas à l'ouverture des écrans : une action doit produire les données attendues, rester visible après rechargement et refuser les accès non autorisés.
+
+Les résultats présentés correspondent aux contrôles de livraison du 8 décembre 2026. Le jeu de démonstration est fictif. Les succès observés ne sont pas extrapolés à une charge réelle, à tous les documents possibles ou à une disponibilité continue des fournisseurs.
+
+\section{Niveaux de vérification}
+\subsection{Backend avec PostgreSQL réel}
+La suite Maven exécute seize tests backend avec PostgreSQL dans Testcontainers. Le moteur de données est donc représentatif de celui utilisé dans Docker. Les services externes SMTP et IA sont contrôlés ou simulés dans ces tests afin de rendre les scénarios déterministes.
+
+Les tests couvrent notamment les rôles, les profils, les préférences, les offres, les documents, les candidatures, les entretiens, les codes, les migrations et les accès croisés. Le résultat local est de \textbf{16 tests réussis, 0 échec, 0 erreur et 0 test ignoré}.
+
+\subsection{Frontend et scénarios navigateur}
+La compilation TypeScript puis le build Vite vérifient la production des ressources. Après nettoyage des composants, le lint se termine sans erreur ni avertissement. Les fonctions partagées sont séparées des composants et les formulaires sont initialisés au montage.
+
+Trois scénarios Playwright sont exécutés dans Chrome :
+\begin{enumerate}
+\item un parcours recruteur/candidat avec réception des codes par SMTP, création d'offre, partage, CV, candidature, statut, entretien et notifications ;
+\item un contrôle de l'authentification sur écran mobile et sur écran de bureau ;
+\item un contrôle du mode sombre, du contraste de boutons ciblés, des logos et du lien vers les entretiens.
+\end{enumerate}
+Les trois scénarios passent. Le parcours principal contrôle également l'absence d'erreur JavaScript relevée pendant ses opérations.
+
+\subsection{Contrôles de livraison et intégration continue}
+Un redémarrage du backend vérifie la conservation du profil, du téléphone, des préférences et de la session JWT. Le passage à Docker est complété par le téléchargement protégé de douze CV, comparés aux PDF sources : les contenus sont identiques.
+
+Une requête réelle à l'assistant est exécutée depuis le backend Docker et reçoit une réponse Gemini. Ce contrôle valide la connexion configurée à ce moment, mais ne mesure pas la qualité de toutes les réponses possibles.
+
+Les vérifications GitHub Actions du backend et du frontend sont également réussies pour la version publiée. Les scénarios navigateur détaillés sont exécutés localement dans un environnement isolé ; ils ne sont pas présentés comme un troisième job GitHub.
+
+\section{Plan de tests fonctionnels}
+\begin{longtable}{P{12mm}P{39mm}P{67mm}P{24mm}}
+\caption{Synthèse des contrôles fonctionnels}\label{tab:tests}\\
+\toprule\textbf{ID}&\textbf{Scénario}&\textbf{Résultat attendu}&\textbf{Constat}\\\midrule
+\endfirsthead
+\toprule\textbf{ID}&\textbf{Scénario}&\textbf{Résultat attendu}&\textbf{Constat}\\\midrule
+\endhead
+T01&Inscription et code&Le compte n'est actif qu'après validation&Réussi\\
+T02&Identifiants ou JWT invalides&Accès refusé sans données privées&Réussi\\
+T03&Profil et préférences&Valeurs conservées à la reconnexion&Réussi\\
+T04&Offre publiée ou fermée&Visibilité et candidature selon l'état&Réussi\\
+T05&Import et téléchargement du CV&Document conservé et accès protégé&Réussi\\
+T06&Profil partagé&Visible uniquement pour le destinataire choisi&Réussi\\
+T07&Candidature répétée&Refus du doublon&Réussi\\
+T08&Changement de statut&Valeur retrouvée dans l'espace candidat&Réussi\\
+T09&Entretien et réponse&Créneau et confirmation visibles des deux côtés&Réussi\\
+T10&Codes erronés ou expirés&Refus et limites d'essais respectées&Réussi\\
+T11&Réinitialisation et email&Révocation des anciennes sessions&Réussi\\
+T12&Indisponibilité IA&Erreur de clé, format, quota ou délai affichée&Réussi sur les cas contrôlés\\
+T13&Migration de la base&Conservation des données existantes&Réussi\\
+T14&Responsive et contraste&Pas de débordement sur les vues testées ; boutons ciblés lisibles&Réussi\\
+T15&Reprise après redémarrage&Données et préférences conservées&Réussi\\
+T16&Stockage Windows/Docker&12 CV téléchargés identiques aux sources&Réussi\\
+\bottomrule
+\end{longtable}
+Cette table synthétise des exigences et des contrôles ; son nombre de lignes ne constitue pas le nombre exact de méthodes ou d'assertions exécutées dans chaque outil.
+
+\section{Matrice des droits}
+\begin{table}[H]\centering\small
+\caption{Matrice des accès métier}\label{tab:droits}
+\begin{tabularx}{\linewidth}{YP{31mm}P{31mm}}
+\toprule\textbf{Action}&\textbf{Candidat}&\textbf{Recruteur}\\\midrule
+Modifier son propre profil&Autorisé&Autorisé\\
+Créer ou publier une offre&Refusé&Ses offres uniquement\\
+Importer ses documents&Son dossier personnel&Ses dossiers autorisés\\
+Partager un profil&Son profil uniquement&Pas à la place d'un candidat tiers\\
+Postuler à une offre&Pour son compte&Association manuelle dans son périmètre\\
+Modifier le statut du recrutement&Refusé&Ses candidatures\\
+Lire les notes internes&Refusé&Ses dossiers\\
+Confirmer sa disponibilité&Ses entretiens&Gestion dans son périmètre\\
+Accéder aux dossiers d'un autre recruteur&Refusé&Refusé\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Les tests vérifient les restrictions par requêtes API. Une interface qui masque un bouton sans refuser la requête correspondante n'est pas considérée comme une protection suffisante.
+
+\section{Sécurité des comptes et des documents}
+Les mots de passe utilisent BCrypt avec un coût de 12. Les échecs répétés de connexion peuvent verrouiller temporairement le compte. Les codes OTP expirent après dix minutes, disposent d'un nombre d'essais limité et sont conservés sous forme hachée. Les renvois sont espacés.
+
+Les fichiers sont contrôlés avant import. Le chemin de stockage n'est pas utilisé comme une URL publique et le téléchargement vérifie la propriété du dossier. La comparaison des chemins réels limite les sorties du répertoire autorisé.
+
+Les secrets locaux sont protégés par DPAPI pour le compte Windows. Les fichiers montés dans Docker sont préparés dans un dossier local à accès restreint et sont ignorés par Git. Il serait incorrect de dire qu'un fichier secret Docker monté localement reste chiffré en permanence : il doit être lisible par le service qui l'utilise. La protection repose aussi sur les accès locaux et l'exclusion de la publication.
+
+\section{Traitement des erreurs et qualité d'interface}
+Les erreurs distinguent un refus métier, un problème de session et une indisponibilité externe. Les messages ne doivent pas révéler de mot de passe, de clé API ni de trace complète du serveur.
+
+Le mode sombre fait l'objet d'un contrôle ciblé. Les boutons et liens d'action doivent être identifiables dans leurs états normal, survolé et désactivé. La suppression de l'option compacte et du raccourci de vérification de l'email réduit les actions qui ne contribuent pas directement au parcours principal.
+
+Le nettoyage a supprimé les avertissements de lint en séparant les hooks et utilitaires des composants, en initialisant les formulaires au montage et en dérivant la pagination des filtres. Les chargements initiaux des listes ignorent les réponses reçues après démontage. Ces améliorations sont vérifiées par compilation et par les parcours navigateur ; elles ne constituent pas une preuve de couverture exhaustive.
+
+\section{Évaluation de l'IA et limites méthodologiques}
+Le jeu de démonstration comprend douze CV fictifs et six offres. Il permet de vérifier le calcul, les liens, les filtres et les explications, mais ne constitue pas un échantillon représentatif du marché du travail.
+
+La vérification d'une citation établit qu'une chaîne de texte est présente ; elle ne prouve pas que l'interprétation est complète ou que le candidat possède réellement la compétence. De même, un score déterministe peut être reproductible tout en restant limité par la formulation du CV.
+
+La validation ne mesure pas la précision prédictive, l'équité statistique entre groupes ni la performance sous forte charge. Ces évaluations exigeraient un protocole, des données autorisées et une expertise complémentaire. Aucun taux de pertinence, de réduction de temps ou d'amélioration de recrutement n'est inventé dans ce rapport.
+
+\section{SMTP : vérification et portée du résultat}
+Les tests navigateur reçoivent réellement les codes dans Mailpit via SMTP. Les versions HTML et texte sont utilisées pour assurer une présentation et une lecture cohérentes. La configuration Gmail locale réalise également un contrôle d'authentification au démarrage.
+
+Ces constats ne signifient pas que la réception dans une boîte Gmail externe a été systématiquement testée lors de la livraison. La délivrabilité dépend du fournisseur, du compte et du contexte d'envoi. Cette limite est conservée dans les résultats au lieu d'être masquée par une affirmation générale.
+
+\section{Bilan et perspectives de validation}
+\begin{table}[H]\centering
+\caption{Résultats de livraison et limites de preuve}\label{tab:bilanvalidation}
+\begin{tabularx}{\linewidth}{P{34mm}YY}
+\toprule\textbf{Vérification}&\textbf{Résultat observé}&\textbf{Limite}\\\midrule
+Backend&16 tests réussis&Pas un audit de sécurité indépendant\\
+Frontend&Build et lint réussis&Pas une couverture exhaustive des interactions\\
+Navigateur&3 scénarios réussis&Pas une couverture de tous les navigateurs\\
+Docker&4 services lancés, API et Adminer accessibles&Configuration locale\\
+Documents&12 CV identiques après téléchargement&Jeu fictif limité\\
+Gemini&Réponse réelle reçue&Disponibilité et qualité variables\\
+SMTP&Réception locale des codes, authentification Gmail&Pas de garantie de délivrabilité externe\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+La validation apporte des preuves reproductibles sur le parcours, les autorisations, la persistance et le déploiement. Elle distingue les tests déterministes, les échanges SMTP locaux et le contrôle réel du fournisseur IA. Les limites restantes orientent les perspectives au lieu de conduire à une déclaration de qualité absolue.
+
+\clearpage
+
+
+\clearpage
+\chapter{Gestion du projet et bilan d'organisation}
+\section{Charte et objectifs}
+La gestion du projet relie le périmètre fonctionnel, la capacité de l'équipe et les preuves de livraison. Le choix de Scrum et les sprints sont présentés au chapitre~1. Ce chapitre les complète par la charte, le découpage des travaux, les priorités et les risques, sans reproduire un second Gantt.
+
+\begin{table}[H]\centering
+\caption{Charte synthétique de SmartRecruit IA}\label{tab:charte}
+\begin{tabularx}{\linewidth}{P{33mm}Y}
+\toprule\textbf{Élément}&\textbf{Définition}\\\midrule
+Intitulé&Conception et développement d'une plateforme de recrutement assisté par IA\\
+Cadre&Projet de fin d'année, EMSI, DSIO-G2, 2026--2027\\
+Équipe&Zakariae SHABI, Mohamed ARHAM, El Mehdi OUKADA\\
+Produit&Deux espaces métier, une API Java, PostgreSQL et une intégration IA\\
+Livrables&Sources, configuration de lancement, tests, documentation, rapport et démonstration\\
+Contraintes&Équipe réduite, dépendances externes, protection des données et reproductibilité\\
+Critère de réussite&Parcours complet fonctionnel et résultats de validation vérifiables\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Objectifs SMART}
+\begin{table}[H]\centering\small
+\caption{Traduction des objectifs en critères observables}\label{tab:smart}
+\begin{tabularx}{\linewidth}{P{27mm}Y}
+\toprule\textbf{Dimension}&\textbf{Application au projet}\\\midrule
+Spécifique&Centraliser les offres, documents, candidatures et entretiens dans deux espaces\\
+Mesurable&Observer une inscription, un partage, une candidature et une réponse d'entretien ; exécuter les tests\\
+Atteignable&Limiter le périmètre à un démonstrateur local avec API IA externe\\
+Pertinent&Relier les notions de développement, de données, de sécurité et de gestion de projet\\
+Temporel&Prévoir une version stable à la fin du quatrième sprint du planning relatif\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Le terme « mesurable » désigne ici des critères de réalisation et de validation. Il ne signifie pas qu'un gain de productivité du recrutement a été mesuré auprès d'entreprises.
+
+\section{Parties prenantes et organisation}
+Les membres de l'équipe réalisent le produit et son rapport. L'enseignant intervient dans l'évaluation académique et les recommandations. Les candidats et recruteurs constituent les utilisateurs cibles du système ; les profils employés dans les essais sont fictifs. Les fournisseurs SMTP et IA participent au fonctionnement technique.
+
+Dans une équipe réduite, la coopération doit éviter les zones sans responsable : contrat d'API non vérifié, migration appliquée sans test ou capture d'écran non actualisée. Une responsabilité de produit, une responsabilité technique et une responsabilité de validation structurent les décisions.
+
+\begin{table}[H]\centering\small
+\caption{Matrice RACI par responsabilité de fonctionnement}\label{tab:raci}
+\begin{tabularx}{\linewidth}{YP{24mm}P{24mm}P{24mm}}
+\toprule\textbf{Activité}&\textbf{Produit}&\textbf{Technique}&\textbf{Validation}\\\midrule
+Prioriser le backlog&A/R&C&C\\
+Définir les contrats et le modèle&C&A/R&C\\
+Développer l'incrément&C&A/R&C\\
+Préparer les critères d'acceptation&A&C&R\\
+Exécuter la recette&C&C&A/R\\
+Préparer la démonstration&A&R&R\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\textit{R : réalise ; A : répond de la validation finale de l'activité ; C : consulté.}
+Cette matrice définit les responsabilités à couvrir au sein du groupe. Elle complète la coopération transversale des trois auteurs sur la réalisation, la relecture et la validation des incréments.
+
+\section{Découpage des travaux}
+Le découpage ci-dessous remplit le rôle d'une WBS sous forme de tableau. Il conserve la lecture du périmètre sans ajouter un quatrième type de diagramme UML ou un réseau PERT non demandé.
+
+\begin{table}[H]\centering\small
+\caption{Lots de travaux et dépendances principales}\label{tab:wbs}
+\begin{tabularx}{\linewidth}{P{12mm}P{31mm}YY}
+\toprule\textbf{Lot}&\textbf{Objet}&\textbf{Contenu}&\textbf{Dépendance}\\\midrule
+L1&Cadrage&Existant, exigences, backlog et règles&Point de départ\\
+L2&Socle&Comptes, sécurité, schéma et migrations&L1\\
+L3&Métier&Profils, offres, documents et candidatures&L2\\
+L4&Assistance et suivi&IA, entretiens, notifications et rapports&L3 pour les données de contexte\\
+L5&Livraison&Tests transversaux, Docker, rapport et démonstration&Incréments vérifiables de L2 à L4\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Le chemin de dépendance le plus sensible traverse le compte, l'offre, le CV et la candidature. Une indisponibilité de l'IA ne doit pas bloquer la consultation des dossiers ou le suivi d'un entretien. Le traitement des dépendances externes doit donc être isolé.
+
+\section{Backlog et priorisation MoSCoW}
+\begin{longtable}{P{12mm}P{87mm}P{40mm}}
+\caption{Backlog synthétique et priorité}\label{tab:backlog}\\
+\toprule\textbf{ID}&\textbf{Besoin utilisateur}&\textbf{Priorité}\\\midrule
+\endfirsthead
+\toprule\textbf{ID}&\textbf{Besoin utilisateur}&\textbf{Priorité}\\\midrule
+\endhead
+US01&En tant qu'utilisateur, créer et vérifier mon compte&Must\\
+US02&En tant qu'utilisateur, retrouver mon accès de manière contrôlée&Must\\
+US03&En tant que recruteur, publier une offre&Must\\
+US04&En tant que candidat, enregistrer et retrouver mon CV&Must\\
+US05&En tant que candidat, postuler à une offre ouverte&Must\\
+US06&En tant que recruteur, mettre à jour le statut d'une candidature&Must\\
+US07&En tant que candidat, consulter le statut de ma démarche&Must\\
+US08&En tant que candidat, choisir le destinataire de mon profil&Must\\
+US09&En tant que recruteur, proposer un entretien&Should\\
+US10&En tant que candidat, confirmer ma disponibilité&Should\\
+US11&En tant qu'utilisateur, recevoir une notification utile&Should\\
+US12&En tant que recruteur, consulter une lecture explicable CV/offre&Should\\
+US13&En tant que candidat, conserver des offres favorites&Could\\
+US14&En tant qu'utilisateur, choisir le thème sombre&Could\\
+US15&Synchroniser automatiquement des sites d'emploi externes&Won't, version actuelle\\
+US16&Entraîner un modèle propriétaire ou décider automatiquement d'une embauche&Won't, périmètre exclu\\
+\bottomrule
+\end{longtable}
+La priorisation porte sur la gestion du périmètre, pas sur la qualité des fonctions livrées. Les contrôles de propriété et de sécurité sont nécessaires pour toute fonction incluse, même si sa priorité fonctionnelle est secondaire.
+
+\section{Gestion des risques}
+\begin{longtable}{P{28mm}P{24mm}P{18mm}P{70mm}}
+\caption{Risques et réponses prévues}\label{tab:risques}\\
+\toprule\textbf{Risque}&\textbf{Probabilité}&\textbf{Impact}&\textbf{Réponse}\\\midrule
+\endfirsthead
+\toprule\textbf{Risque}&\textbf{Probabilité}&\textbf{Impact}&\textbf{Réponse}\\\midrule
+\endhead
+Quota ou délai IA&Moyenne&Moyen&Afficher l'erreur, conserver les données et permettre les opérations métier sans réponse IA\\
+SMTP refusé&Moyenne&Élevé&Contrôler la connexion, utiliser des paramètres valides et tester la réception dans Mailpit\\
+CV sans texte&Moyenne&Moyen&Refuser clairement le document et expliquer la limite d'OCR\\
+Accès à un dossier tiers&À prévenir&Élevé&Contrôles de propriété côté API et tests croisés\\
+Perte de données&Moyenne&Élevé&Volume persistant, sauvegardes et contrôle avant migration\\
+Conflit de ports&Moyenne&Moyen&Lanceurs distincts IntelliJ/Docker et message explicite\\
+Secret publié&À prévenir&Élevé&Configuration externe, exclusions et contrôle des fichiers publiés\\
+Dérive du périmètre&Moyenne&Élevé&Backlog priorisé et parcours minimal complet\\
+Lecture abusive du score&Moyenne&Élevé&Afficher la méthode, les extraits et la nécessité du jugement humain\\
+\bottomrule
+\end{longtable}
+Les niveaux sont une appréciation qualitative de gestion, non des probabilités statistiques issues d'un historique de projet.
+
+\section{Suivi de l'avancement et bilan}
+L'avancement doit être lié à des preuves : une offre enregistrée, un CV téléchargé, un statut retrouvé et un test réussi. Le nombre de fichiers ou la seule présence d'un écran ne suffit pas à mesurer la valeur produite.
+
+Les principaux arbitrages de la livraison portent sur la clarté et la cohérence : un partage explicite plutôt qu'une diffusion générale des profils, un score textuel plutôt qu'une estimation arbitraire, des erreurs externes visibles et une configuration locale exclue du dépôt public.
+
+Le travail en petite équipe rend également la documentation importante. Les commandes de lancement, les variables, les migrations et les scénarios évitent que la réussite dépende d'une seule session ou d'un terminal laissé ouvert.
+
+\section{Conclusion}
+La gestion du projet articule un objectif réaliste, un backlog priorisé, des responsabilités et des risques. Le planning relatif et les critères de fin donnent un cadre reproductible. Le bilan met en évidence la valeur d'une validation continue et d'un périmètre clairement assumé.
+
+\clearpage
+
+
+\clearpage
+\chapter[Présentation et démonstration de l'application]{Présentation et démonstration\\de l'application}
+\section{Objectif de la démonstration}
+La démonstration doit montrer un parcours cohérent et permettre de retrouver le code et les données qui le soutiennent. Elle utilise des profils fictifs, des offres de démonstration et un environnement local déjà démarré.
+
+Deux sessions séparées permettent d'éviter la confusion des rôles. Une fenêtre représente le recruteur ; une autre représente le candidat. L'interface de base de données peut être utilisée ponctuellement pour montrer la persistance, sans afficher de secret ni de données personnelles réelles.
+
+\section{Scénario professionnel proposé}
+\begin{table}[H]\centering\small
+\caption{Déroulement proposé de la soutenance applicative}\label{tab:demo}
+\begin{tabularx}{\linewidth}{P{13mm}YY}
+\toprule\textbf{Étape}&\textbf{Action}&\textbf{Point à expliquer}\\\midrule
+1&Présenter le dépôt et les dossiers backend/frontend&Architecture, technologies et séparation des responsabilités\\
+2&Se connecter comme recruteur&Session, rôle et données de son espace\\
+3&Ouvrir ou créer une offre&Publication et compétences requises\\
+4&Utiliser un compte candidat fictif&Profil personnel et dépôt de CV\\
+5&Partager le profil avec le recruteur&Visibilité volontaire distincte d'une candidature\\
+6&Envoyer une candidature&Contrôles d'offre, de CV et de doublon\\
+7&Changer le statut côté recruteur&Statut retrouvé côté candidat\\
+8&Proposer puis confirmer un entretien&Persistance et notifications\\
+9&Afficher une analyse et un extrait&Différence entre couverture textuelle et aptitude\\
+10&Montrer Docker, la base et les tests&Reproductibilité et limites de validation\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Présentation du frontend et du backend dans IntelliJ}
+Le dossier du projet est ouvert dans IntelliJ IDEA. La configuration \texttt{SmartRecruit IA} regroupe les lancements \texttt{01 - Backend Spring Boot} et \texttt{02 - Frontend React}.
+
+Pour illustrer une action, le formulaire peut être montré dans React, suivi du contrôleur, du service et du repository Java. L'exemple de la candidature permet d'expliquer les identifiants, la propriété, la transaction et les réponses d'erreur.
+
+Il faut utiliser le lanceur IntelliJ prévu avant l'exécution lorsque les services applicatifs Docker occupent les ports. La base reste conservée. Les deux modes ne doivent pas être présentés comme fonctionnant simultanément sur les mêmes ports sans arbitrage.
+
+\section{Démonstration des documents et du partage}
+Le CV choisi contient du texte exploitable et des compétences déclarées. Après l'import, son téléchargement confirme que le document a été conservé. L'envoi d'un fichier vide ou d'un format non accepté peut servir de contre-exemple, sans modifier les données de démonstration principales.
+
+Le partage montre ensuite le passage d'un dossier personnel à un dossier visible par un recruteur choisi. Il faut expliquer que l'inscription seule ne représente pas un consentement de diffusion à tous les recruteurs ni une candidature à toutes les offres.
+
+\section{Démonstration de l'assistance IA}
+La comparaison utilise une offre dont les compétences sont clairement renseignées. Une mention retrouvée est rapprochée du texte du CV. Une absence de mention doit être formulée comme une absence de preuve dans le document, et non comme l'absence certaine d'une compétence chez la personne.
+
+L'assistant peut être interrogé sur les points à clarifier en entretien. Si le fournisseur est indisponible, le message d'erreur doit être montré et expliqué. Une capture ou une analyse antérieure conservée peut illustrer la fonction, mais ne doit pas être présentée comme une nouvelle réponse reçue en direct.
+
+\section{Présentation de la base et de Docker}
+Docker Desktop affiche le groupe \texttt{smartrecruitia} avec les services \texttt{web}, \texttt{api}, \texttt{db} et \texttt{database}. Les données PostgreSQL résident dans un volume persistant ; arrêter les services ne nécessite pas de supprimer ce volume.
+
+Adminer est disponible sur le port local 8081. Depuis cette interface, le serveur PostgreSQL est \texttt{db} ; depuis IntelliJ, il est accessible sur \texttt{localhost:5432}. Le lanceur d'accès copie le mot de passe local sans le publier dans le rapport.
+
+\section{Conclusion}
+Le scénario de démonstration rend visibles les liens entre les écrans, les règles et les données. Il met aussi en évidence les limites : score consultatif, service IA externe, portée locale du déploiement et données fictives. La présentation peut ainsi expliquer le système au lieu de se limiter à parcourir des menus.
+
+\clearpage
+
+
+\clearpage
+\frontchapter{Conclusion générale}
+Ce projet de fin d'année a permis de concevoir et de réaliser SmartRecruit IA, une plateforme web reliant les offres, les CV, les candidatures et les entretiens. Deux espaces distincts permettent au candidat de suivre ses démarches et au recruteur d'organiser les dossiers qui lui sont accessibles.
+
+L'analyse de l'existant a montré que les plateformes du marché possèdent déjà des fonctions avancées, y compris de l'intelligence artificielle. Le projet trouve sa justification dans la maîtrise d'un périmètre intégré, explicable et démontrable localement. Il ne prétend pas remplacer les réseaux et services établis ni démontrer une supériorité commerciale.
+
+Les choix techniques ont été reliés aux besoins : Java et Spring Boot pour les règles métier, les transactions et les documents ; React et TypeScript pour les composants et contrats d'interface ; PostgreSQL pour les relations et la persistance. Docker facilite l'exécution, tandis que les scripts et configurations IntelliJ rendent les services présentables dans un environnement de développement.
+
+L'intégration IA constitue une aide à la lecture. La couverture textuelle est distinguée des explications générées et de la décision de recrutement. Les limites documentaires, les erreurs du fournisseur et l'absence de validation prédictive sont exposées explicitement.
+
+La validation fournit des résultats observables : seize tests backend réussis, trois scénarios navigateur réussis, des préférences conservées après redémarrage, douze CV téléchargés identiques aux sources et des services Docker fonctionnels. Le build et le lint réussissent sans erreur ni avertissement. Les limites de délivrabilité externe ne sont pas présentées comme résolues par ces succès.
+
+Plusieurs perspectives restent ouvertes : améliorer les règles de rapprochement sans masquer leur méthode, traiter les documents numérisés, compléter l'accessibilité, étendre les tests de charge, renforcer les politiques de conservation et préparer un déploiement sécurisé sur des données réelles autorisées. Une étude utilisateur serait nécessaire pour mesurer l'utilité du produit en situation.
+
+Au-delà de la réalisation, ce PFA illustre l'importance d'une démarche complète : analyser, justifier, modéliser, développer, vérifier et documenter. La qualité du système repose sur la cohérence de ces étapes et sur la capacité à expliquer ce que le logiciel fait réellement.
+
+\clearpage
+
+
+\clearpage
+\cleardoublepage
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Références}
+\bibitem{linkedin} LinkedIn, \textit{LinkedIn Recruiter + Hiring Assistant}, présentation officielle. \url{https://business.linkedin.com/hire/recruiter}. Consulté le 8 décembre 2026.
+\bibitem{rekrute} ReKrute, \textit{De l'automatisation à la compréhension : une nouvelle génération de recrutement par l'IA}. \url{https://www.rekrute.com/fr/emplois-de-lautomatisation-a-la-comprehension-une-nouvelle-generation-de-recrutement-par-lia-conseils-carriere-6782.html}. Consulté le 8 décembre 2026.
+\bibitem{rekrute-suivi} ReKrute, \textit{Évaluation des candidats et historique enrichi : ReKrute renforce vos outils de pilotage du recrutement}. \url{https://www.rekrute.com/fr/emplois-evaluation-des-candidats-et-historique-enrichi-rekrute-renforce-vos-outils-de-pilotage-du-recrutement-conseils-carriere-6880.html}. Consulté le 8 décembre 2026.
+\bibitem{indeed} Indeed, \textit{Indeed pour les employeurs : présentation des outils de recrutement}. \url{https://www.indeed.com/hire}. Consulté le 8 décembre 2026 ; le contenu et la langue peuvent dépendre du pays.
+\bibitem{greenhouse} Greenhouse, \textit{AI-Powered Applicant Tracking System}. \url{https://www.greenhouse.com/ats}. Consulté le 8 décembre 2026.
+\bibitem{scrum} K. Schwaber et J. Sutherland, \textit{The Scrum Guide}, novembre 2020. \url{https://scrumguides.org/scrum-guide.html}. Consulté le 8 décembre 2026.
+\bibitem{kanban} J. Coleman et D. Vacanti, \textit{The Kanban Guide}, édition de mai 2025, portail des guides. \url{https://kanbanguides.org/}. Consulté le 8 décembre 2026.
+\bibitem{java} Oracle, \textit{Java Platform, Standard Edition and JDK 17 API Specification}. \url{https://docs.oracle.com/en/java/javase/17/docs/api/index.html}. Consulté le 8 décembre 2026.
+\bibitem{typescript} Microsoft, \textit{The TypeScript Handbook}. \url{https://www.typescriptlang.org/docs/handbook/intro.html}. Consulté le 8 décembre 2026.
+\bibitem{react} React, \textit{Quick Start}. \url{https://react.dev/learn}. Consulté le 8 décembre 2026.
+\bibitem{spring} Spring, \textit{Spring Boot Reference Documentation}. \url{https://docs.spring.io/spring-boot/index.html}. Consulté le 8 décembre 2026.
+\bibitem{postgres} PostgreSQL Global Development Group, \textit{Documentation : Transactions}. \url{https://www.postgresql.org/docs/16/tutorial-transactions.html}. Documentation du moteur utilisé ; principe transactionnel également vérifié dans la documentation courante.
+\bibitem{pdfbox} Apache Software Foundation, \textit{Apache PDFBox : A Java PDF Library}. \url{https://pdfbox.apache.org/}. Consulté le 8 décembre 2026.
+\bibitem{gemini} Google, \textit{Gemini API : OpenAI compatibility}. \url{https://ai.google.dev/gemini-api/docs/openai}. Consulté le 8 décembre 2026.
+\bibitem{docker} Docker, \textit{How Compose works}. \url{https://docs.docker.com/compose/intro/compose-application-model/}. Consulté le 8 décembre 2026.
+\bibitem{sources} Équipe SmartRecruit IA, \textit{Sources, documentation et configuration de la plateforme}. \url{https://github.com/zakariaeshabi/SmartRecruitIA}. Version de livraison contrôlée le 8 décembre 2026.
+\bibitem{validation} Équipe SmartRecruit IA, \textit{Validation de la livraison}, document du dépôt. \url{https://github.com/zakariaeshabi/SmartRecruitIA/blob/main/docs/VALIDATION.md}. Résultats locaux et limites des contrôles.
+\end{thebibliography}
+
+\clearpage
+
+\appendix
+
+\clearpage
+\chapter{Guide d'installation et d'exploitation locale}
+\section{Prérequis}
+L'environnement des lanceurs est Windows PowerShell 5.1, avec Java 17, Node.js 24, npm et Docker Desktop en mode conteneurs Linux. IntelliJ IDEA permet de présenter les deux parties de l'application. Une clé Gemini et un serveur SMTP doivent être configurés pour les fonctions qui en dépendent.
+
+Les sources seules ne contiennent pas les secrets ni les données de la base locale existante. Une nouvelle installation doit donc configurer ses paramètres et créer ses comptes. Les fichiers du dossier \texttt{demo} fournissent un jeu fictif, sans publier les comptes réels de la machine de livraison.
+
+\section{Récupération et configuration}
+\begin{lstlisting}[caption={Récupérer le projet et préparer la configuration}]
+git clone https://github.com/zakariaeshabi/SmartRecruitIA.git
+cd SmartRecruitIA
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
+\end{lstlisting}
+Le script demande les paramètres nécessaires et conserve les valeurs locales sous protection DPAPI. La saisie de la clé et des mots de passe est masquée. Pour Gmail, l'hôte est \texttt{smtp.gmail.com}, le port usuel de cette configuration est 587 et STARTTLS est activé. Un mot de passe d'application ne doit jamais être saisi à la place de l'hôte ou du port.
+
+\section{Démarrage Docker}
+\begin{lstlisting}[caption={Construire et démarrer le groupe Docker}]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruitDocker.ps1
+\end{lstlisting}
+Le premier lancement construit les applications et les images. Après une construction déjà validée, l'option \texttt{-NoBuild} évite de refaire les builds. Après modification des sources, cette option ne doit pas être utilisée pour prétendre que l'image a été actualisée.
+
+\begin{table}[H]\centering
+\caption{Adresses des services locaux}\label{tab:adresses}
+\begin{tabularx}{\linewidth}{P{34mm}P{60mm}Y}
+\toprule\textbf{Service}&\textbf{Adresse}&\textbf{Usage}\\\midrule
+Application&\url{http://localhost:5173}&Portail candidat et recruteur\\
+Santé de l'API&\url{http://localhost:8080/api/health}&Vérification du backend\\
+Adminer&\url{http://localhost:8081}&Consultation locale de la base\\
+PostgreSQL&\texttt{localhost:5432}&Connexion depuis l'IDE ou un client SQL\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Exécution depuis IntelliJ}
+Ouvrir le projet et importer le module Maven du backend. Exécuter le lanceur \nolinkurl{Ouvrir-IntelliJ.ps1}. Il prépare la base et libère les ports des services applicatifs Docker. La configuration \texttt{SmartRecruit IA} regroupe le backend et le frontend. La préparation automatique du frontend et le chargement d'environnement du backend arrêtent les services applicatifs Docker avant leur lancement, avec un verrou pour coordonner les deux opérations.
+
+Pour revenir à Docker, arrêter les deux configurations Run. Le partage de la base permet de conserver les données entre les modes, mais les deux frontends et les deux API ne doivent pas occuper les mêmes ports simultanément.
+
+\section{Accès à la base et sauvegardes}
+Le script \texttt{Ouvrir-Base.ps1} ouvre Adminer et copie le mot de passe local dans le presse-papier. Dans Adminer, le système est PostgreSQL, le serveur est \texttt{db}, la base est \texttt{smartrecruit} et l'utilisateur correspond à \texttt{DB\_USER}. Depuis IntelliJ, l'hôte est \texttt{localhost}.
+
+Le volume utilisé est indiqué dans le fichier local \texttt{.smartrecruit/docker/compose.env}. Il ne doit pas être supprimé pour un simple redémarrage. Les sauvegardes PostgreSQL locales produites par les lanceurs sont chiffrées pour le compte Windows ; le script de lecture autorisée doit être utilisé pour une restauration ou une inspection adaptée.
+
+\section{Publication et protection des paramètres}
+La configuration personnelle, les fichiers de CV importés, les journaux, les sauvegardes et les résultats privés sont ignorés par Git. Un contrôle des fichiers à publier doit compléter ces exclusions, car ignorer un fichier ne retire pas automatiquement une valeur déjà présente dans un ancien historique.
+
+La version publique utilise un historique constitué à partir des sources contrôlées. Le rapport ne contient aucune clé API, aucun mot de passe de compte et aucun code de confirmation réel. Le code illustré dans la capture du courriel est fictif.
+
+\clearpage
+
+
+\clearpage
+\chapter{Commandes de validation et traçabilité}
+\section{Vérification backend et frontend}
+\begin{lstlisting}[caption={Vérifier le backend depuis son dossier}]
+.\mvnw.cmd -B -ntp verify
+\end{lstlisting}
+Docker doit être actif pour les tests Testcontainers. Il faut éviter de reconstruire simultanément le même JAR pendant qu'un autre processus le charge pour un test : une lecture pendant le remplacement du fichier peut invalider le lancement.
+
+\begin{lstlisting}[caption={Vérifier et construire le frontend}]
+npm ci
+npm run lint
+npm run build
+\end{lstlisting}
+Le résultat du lint doit être lu en distinguant les erreurs des avertissements. Une compilation réussie ne constitue pas une preuve que chaque interaction a été validée.
+
+\section{Scénarios navigateur}
+\begin{lstlisting}[caption={Exécuter les parcours navigateur depuis la racine}]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitUI.ps1
+\end{lstlisting}
+Le script demande des ports libres pour l'API, le frontend et les services de test. Il utilise une base isolée et Mailpit, démarre les applications, exécute Playwright puis vérifie la persistance après redémarrage. Les données de test ne doivent pas remplacer celles de l'environnement de présentation.
+
+\section{Vérification des services Docker}
+\begin{lstlisting}[caption={Consulter l'état des services}]
+docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml ps
+docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml logs --tail=80 api
+\end{lstlisting}
+Les journaux peuvent contenir des informations locales. Ils ne doivent pas être publiés sans relecture. Les commandes d'arrêt doivent préserver le volume PostgreSQL ; une suppression de volume n'est pas une opération de redémarrage.
+
+\section{Grille de révision du rapport}
+\begin{table}[H]\centering\small
+\caption{Points de contrôle de la rédaction}\label{tab:revision}
+\begin{tabularx}{\linewidth}{YP{42mm}}
+\toprule\textbf{Contrôle}&\textbf{État dans le rapport}\\\midrule
+Auteurs et classe&Les trois auteurs, DSIO-G2\\
+Année universitaire&2026--2027\\
+Titres et texte du rapport&Noirs ; logo EMSI conservé dans sa forme fournie\\
+Étude de l'existant&Sources officielles et limites contextualisées\\
+Méthodologie&Comparaison et justification de Scrum\\
+Planning&Sprints et Gantt relatif sur huit semaines\\
+Choix techniques&Langages distingués des frameworks et outils\\
+UML&Trois diagrammes : cas d'utilisation, séquence et classes\\
+Captures&Données de démonstration, sans secret\\
+Validation&Résultats et limites explicitement séparés\\
+Champs administratifs&Pas de nom d'encadrant ni de dates inventés\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproduction du document}
+Le fichier \texttt{main.tex} est accompagné des chapitres, des diagrammes TikZ et des figures. Les trois diagrammes et le Gantt sont produits directement par LaTeX ; ils ne dépendent pas d'un service de dessin externe.
+
+Sur Overleaf, importer l'archive complète et définir \texttt{main.tex} comme document principal. Avec pdfLaTeX, deux compilations permettent de mettre à jour les références et les listes. Le fichier autonome \texttt{Rapport-SmartRecruitIA-complet.tex} rassemble également tout le texte et les diagrammes ; le dossier \texttt{figures} reste nécessaire pour les logos et captures.
+
+\clearpage
+
+\end{document}

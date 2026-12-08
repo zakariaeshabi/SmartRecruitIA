@@ -1,0 +1,112 @@
+% SmartRecruit IA - rapport PFA autonome.
+% Compiler main.tex avec pdfLaTeX (deux fois), XeLaTeX ou Tectonic.
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,french]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,left=25mm,right=22mm,top=23mm,bottom=23mm,headheight=14pt]{geometry}
+\usepackage{graphicx,booktabs,tabularx,longtable,array,multirow,amsmath}
+\usepackage{tikz,pgfgantt,titlesec,fancyhdr,pdflscape,enumitem,xurl,hyperref,caption,float,listings}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric,shapes.multipart,backgrounds,babel}
+\selectlanguage{french}
+\hypersetup{colorlinks=true,allcolors=black,breaklinks=true,
+ pdftitle={SmartRecruit IA - Rapport de projet de fin d'année},
+ pdfauthor={Zakariae SHABI, Mohamed ARHAM, El Mehdi OUKADA},
+ pdfsubject={DSIO-G2 - Année universitaire 2026-2027}}
+\urlstyle{same}
+\renewcommand{\baselinestretch}{1.12}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2.2em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+\setlist[itemize]{leftmargin=*,topsep=3pt,itemsep=2pt}
+\setlist[enumerate]{leftmargin=*,topsep=3pt,itemsep=2pt}
+\captionsetup{font=small,labelfont=bf,textfont=normalfont}
+\titleformat{\chapter}[hang]{\huge\bfseries\color{black}}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{8pt}{22pt}
+\titleformat{\section}{\Large\bfseries\color{black}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{black}}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rapport PFA -- SmartRecruit IA}
+\fancyhead[R]{\small DSIO-G2}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+ keepspaces=true,frame=single,rulecolor=\color{black},showstringspaces=false,
+ keywordstyle=\bfseries\color{black},commentstyle=\itshape\color{black},
+ stringstyle=\color{black},tabsize=2}
+\newcommand{\frontchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}}
+\newcommand{\screen}[4][0.68]{%
+ \begin{figure}[H]\centering
+ \includegraphics[width=\linewidth,height=#1\textheight,keepaspectratio]{figures/#2}
+ \caption{#3}\label{#4}\end{figure}}
+\newcommand{\sourceinterne}{\textit{Source : conception et application SmartRecruit IA, données de démonstration fictives.}}
+\begin{document}
+\selectlanguage{french}
+\color{black}
+\begin{titlepage}
+\centering
+\vspace*{4mm}
+\includegraphics[width=0.88\textwidth]{figures/logo-emsi.png}
+\vspace{16mm}
+
+{\large\bfseries RAPPORT DE PROJET DE FIN D'ANNÉE\par}
+\vspace{4mm}
+{\normalsize Cycle ingénieur -- Développement des systèmes d'information\par}
+{\normalsize DSIO-G2\par}
+\vspace{13mm}
+\rule{\textwidth}{0.6pt}
+\vspace{8mm}
+
+{\Huge\bfseries SmartRecruit IA\par}
+\vspace{6mm}
+{\LARGE\bfseries Conception et développement d'une plateforme de recrutement assisté par intelligence artificielle\par}
+\vspace{6mm}
+{\large Gestion des offres, des CV, des candidatures et des entretiens\par}
+\vspace{8mm}
+\rule{\textwidth}{0.6pt}
+\vspace{13mm}
+
+{\large\bfseries Réalisé par\par}
+\vspace{4mm}
+{\large Zakariae SHABI\par}
+{\large Mohamed ARHAM\par}
+{\large El Mehdi OUKADA\par}
+\vfill
+{\large\bfseries Année universitaire 2026--2027\par}
+\end{titlepage}
+\pagenumbering{roman}
+\include{chapitres/00-preliminaires}
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\include{chapitres/01-introduction}
+\include{chapitres/02-existant-methodologie}
+\include{chapitres/03-besoins}
+\include{chapitres/04-technologies}
+\include{chapitres/05-conception}
+\include{chapitres/06-realisation}
+\include{chapitres/07-validation}
+\include{chapitres/08-gestion}
+\include{chapitres/09-demonstration}
+\include{chapitres/10-conclusion}
+\include{chapitres/11-references}
+\appendix
+\include{chapitres/12-installation}
+\include{chapitres/13-validation-commandes}
+\end{document}

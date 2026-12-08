@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Modal from "../Modal";
 import {
   CONTRACTS,
@@ -57,7 +57,7 @@ interface OfferFormDialogProps {
   onSubmit: (payload: OfferPayload, id: number | null) => Promise<void>;
 }
 
-export default function OfferFormDialog({
+function OfferFormDialogContent({
   open,
   offer,
   departments,
@@ -65,17 +65,10 @@ export default function OfferFormDialog({
   onClose,
   onSubmit,
 }: OfferFormDialogProps) {
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(() => fromOffer(offer));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const isEdit = offer !== null;
-
-  useEffect(() => {
-    if (open) {
-      setForm(fromOffer(offer));
-      setErrors({});
-    }
-  }, [open, offer]);
 
   const set =
     (key: keyof FormState) =>
@@ -260,4 +253,8 @@ export default function OfferFormDialog({
       </form>
     </Modal>
   );
+}
+
+export default function OfferFormDialog(props: OfferFormDialogProps) {
+  return props.open ? <OfferFormDialogContent key={props.offer?.id ?? "new"} {...props} /> : null;
 }

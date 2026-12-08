@@ -25,3 +25,13 @@ LIVRAISON.txt
 demo/import-resultat.json
 .env.docker
 !**/.env.example
+
+# Generated report files (LaTeX sources and figures remain versioned)
+rapport/*.pdf
+rapport/**/*.aux
+rapport/*.aux
+rapport/*.toc
+rapport/*.lof
+rapport/*.lot
+rapport/*.out
+rapport/*.synctex.gz

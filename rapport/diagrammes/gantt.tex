@@ -1,0 +1,23 @@
+\begin{ganttchart}[
+ hgrid,vgrid,x unit=0.92cm,y unit chart=0.58cm,
+ title label font=\small\bfseries,bar label font=\scriptsize,
+ bar/.append style={fill=black!18,draw=black},
+ group/.append style={fill=black!60,draw=black},
+ milestone/.append style={fill=black,draw=black},
+ bar label node/.append style={text width=5.1cm,align=right},
+ title height=1,bar height=0.48]{1}{8}
+\gantttitle{Semaines du projet}{8}\\
+\gantttitlelist{1,...,8}{1}\\
+\ganttgroup{Sprint 1 : cadrage et accès}{1}{2}\\
+\ganttbar{Étude de l'existant et exigences}{1}{1}\\
+\ganttbar{Base, inscription et sécurité}{1}{2}\\
+\ganttgroup{Sprint 2 : espaces métier}{3}{4}\\
+\ganttbar{Offres, profils et documents}{3}{4}\\
+\ganttgroup{Sprint 3 : parcours et IA}{5}{6}\\
+\ganttbar{Candidatures, entretiens, IA}{5}{6}\\
+\ganttgroup{Sprint 4 : consolidation}{7}{8}\\
+\ganttbar{Tests transversaux et Docker}{7}{8}\\
+\ganttbar{Rapport et soutenance}{7}{8}\\
+\ganttbar{Documentation et tests continus}{1}{8}\\
+\ganttmilestone{Version de démonstration}{8}
+\end{ganttchart}

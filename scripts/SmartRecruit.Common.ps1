@@ -140,10 +140,17 @@ function Start-DockerEngine {
 
 function Start-Database {
     param([string]$Root)
-    $fullId=([string](& docker.exe ps -q --filter 'name=^/smartrecruitia-db$')).Trim()
+    $fullId=([string](& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')).Trim()
     if($fullId){
-      $label=(& docker.exe inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' $fullId).Trim()
-      if($label -eq 'smartrecruitia'){return $fullId}
+      $container=(@(& docker.exe inspect $fullId | ConvertFrom-Json))[0]
+      if($container.Config.Labels.'com.docker.compose.project' -eq 'smartrecruitia'){
+        if(-not $container.State.Running){Invoke-Checked docker.exe @('start',$fullId)}
+        for($attempt=0;$attempt -lt 30;$attempt++){
+          if(Test-NativeCommand docker.exe @('exec',$fullId,'pg_isready','-U',$env:DB_USER,'-d','smartrecruit')){return $fullId}
+          Start-Sleep -Seconds 2
+        }
+        throw 'PostgreSQL ne répond pas dans le groupe smartrecruitia.'
+      }
     }
     Push-Location $Root
     try {

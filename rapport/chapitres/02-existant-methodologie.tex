@@ -1,0 +1,145 @@
+\chapter{Analyse de l'existant et organisation du projet}
+\section{Contexte et démarche d'étude}
+Le marché du recrutement numérique rassemble plusieurs familles d'outils. Les sites d'emploi diffusent des offres et recueillent des candidatures. Les réseaux professionnels facilitent la visibilité et le sourcing. Les ATS organisent le traitement des dossiers, les entretiens et la collaboration. Ces catégories se recouvrent : un même fournisseur peut proposer plusieurs de ces fonctions.
+
+Nous examinons LinkedIn, ReKrute, Indeed et Greenhouse à partir de leurs présentations officielles consultées le 8 décembre 2026. L'objectif est d'identifier leur positionnement et les écarts avec les besoins de notre PFA. Cette étude documentaire ne constitue ni un audit des produits ni un test de leurs offres commerciales. Les fonctionnalités peuvent dépendre du pays, du contrat et des intégrations souscrites.
+
+Les critères retenus sont la diffusion des offres, la recherche de candidats, le suivi des candidatures, l'assistance IA, la personnalisation du processus et la possibilité de déployer une application dont le code et les données sont maîtrisés par l'équipe du projet.
+
+\section{Solutions présentes sur le marché}
+\subsection{LinkedIn et LinkedIn Recruiter}
+LinkedIn associe un réseau professionnel à des services de recrutement. Sa solution Recruiter propose la recherche de profils, des filtres, la messagerie, des projets de recrutement et des intégrations avec des ATS. Hiring Assistant complète ce dispositif par des fonctions d'assistance IA. L'offre ne se limite donc pas à publier une annonce \cite{linkedin}.
+
+Son intérêt réside dans la mise en relation et l'exploitation d'un réseau professionnel existant. Pour notre sujet, la limite concerne surtout l'adéquation au cadre pédagogique : nous ne développons pas son code, ses règles internes ne constituent pas notre terrain d'expérimentation et les options accessibles dépendent de l'offre retenue. SmartRecruit IA ne prétend pas reproduire sa portée ni son réseau.
+
+\subsection{ReKrute}
+ReKrute est un acteur du recrutement présent au Maroc. Ses communications officielles décrivent une CVthèque, des outils de suivi et des fonctions IA, dont la recherche sémantique et la vectorisation de profils et d'offres. D'autres évolutions portent sur l'évaluation et l'historique des candidatures \cite{rekrute,rekrute-suivi}.
+
+Cette proximité avec le contexte marocain en fait une référence pertinente. Il serait incorrect de présenter ReKrute comme un simple dépôt d'annonces sans intelligence artificielle. La différence recherchée par notre projet concerne un périmètre réduit que nous pouvons développer, expliquer, configurer et démontrer localement. Les performances et conditions commerciales de ReKrute ne sont pas évaluées dans ce rapport.
+
+\subsection{Indeed}
+Indeed combine la recherche d'emploi et des outils destinés aux employeurs : publication d'offres, tableau de gestion des candidats, communication, questions de présélection et intégrations avec des ATS. Sa présentation employeur décrit également des outils de sourcing et d'entretien \cite{indeed}.
+
+La plateforme répond à un besoin de diffusion et de gestion sur un service existant. Dans notre cas, le besoin porte sur la construction d'un système d'information complet et sur l'observation de ses données et de ses contrôles. L'utilisation d'un service tiers ne permettrait pas, à elle seule, de justifier l'architecture, les transactions et le déploiement développés dans le PFA.
+
+\subsection{Greenhouse comme référence ATS}
+Greenhouse représente la famille des ATS dédiés à l'organisation du recrutement. Sa présentation met en avant un parcours allant de l'ouverture d'un poste à l'offre, le recrutement structuré et des fonctions IA \cite{greenhouse}.
+
+Cette référence montre que le suivi intégré des candidatures existe déjà sur le marché. Notre projet ne revendique pas l'invention de ce principe. Il en réalise une version académique de périmètre maîtrisé, avec des règles explicites, une interface en français et une exécution locale adaptée à une démonstration.
+
+\section{Comparaison synthétique}
+\begin{table}[H]\centering\small
+\caption{Positionnement des solutions étudiées}\label{tab:marche}
+\begin{tabularx}{\linewidth}{P{24mm}YYY}
+\toprule
+\textbf{Solution}&\textbf{Apports identifiés}&\textbf{Limites pour le PFA}&\textbf{Enseignement retenu}\\\midrule
+LinkedIn&Recherche de profils, réseau, collaboration, intégrations et IA&Service externe ; code et règles internes non maîtrisés par notre équipe&Relier visibilité, recherche et traitement du dossier\\
+ReKrute&Ancrage marocain, CVthèque, suivi et recherche IA&Offre opérée par un fournisseur ; personnalisation selon le service retenu&Prendre en compte le contexte local et la continuité du suivi\\
+Indeed&Diffusion, gestion des candidats, communication et intégrations&Utiliser le service ne démontre pas le développement du système&Conserver un parcours simple pour candidat et recruteur\\
+Greenhouse&ATS structuré, organisation du parcours et assistance IA&Périmètre professionnel plus large que notre démonstrateur&Formaliser les statuts et l'historique\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Cette comparaison n'attribue pas de note globale aux fournisseurs. Elle rapproche leurs fonctions publiques de nos objectifs. Aucun prix, gain de temps ou taux de réussite non vérifié n'est utilisé pour établir une supériorité de SmartRecruit IA.
+
+\section{Justification du sujet et valeur ajoutée}
+\subsection{Problème traité}
+Le projet traite la cohérence d'un parcours plutôt qu'une simple collection d'écrans. Une offre doit être publiée avant d'être accessible aux candidats ; un CV doit rester attaché à son dossier ; une candidature doit conserver son statut ; un entretien doit se rattacher à une candidature identifiable. Ces liens réduisent les ambiguïtés d'un suivi manuel.
+
+La séparation des espaces constitue un deuxième enjeu. Un recruteur ne doit pas consulter les dossiers d'un autre recruteur. Un candidat ne doit pas pouvoir accéder aux notes internes ni modifier son propre statut de recrutement. Les restrictions doivent être vérifiées par l'API et non seulement par l'affichage des menus.
+
+\subsection{Apports de SmartRecruit IA}
+La valeur ajoutée du démonstrateur repose sur cinq choix complémentaires :
+\begin{enumerate}
+\item \textbf{Un parcours unifié :} profil, CV, offre, candidature, notification et entretien utilisent une même base persistante.
+\item \textbf{Une visibilité volontaire :} le candidat choisit un recruteur destinataire ou postule à une offre ; l'inscription seule ne diffuse pas son dossier.
+\item \textbf{Une lecture explicable :} le score repose sur des mentions textuelles et les explications sont présentées avec leurs limites.
+\item \textbf{Une architecture maîtrisée :} les sources, les migrations, les contrôles d'accès et les paramètres sont consultables et modifiables par l'équipe.
+\item \textbf{Une démonstration reproductible :} Docker regroupe les services et des profils fictifs permettent de présenter le fonctionnement sans publier de données personnelles.
+\end{enumerate}
+
+Ces apports répondent au besoin du PFA et à un usage local de petite équipe. Ils ne prouvent pas une avance commerciale sur les fournisseurs étudiés. La plateforme ne possède pas leur vivier de candidats, leur couverture d'intégrations ni leur expérience d'exploitation à grande échelle.
+
+\subsection{Limites de positionnement}
+Le coût d'exploitation ne se réduit pas au fait de disposer du code. La maintenance, l'hébergement, les sauvegardes, les courriels et l'API IA restent des charges à prévoir. L'application ne fournit pas, dans sa version actuelle, de multidiffusion automatique vers les sites étudiés ni de synchronisation avec leurs bases.
+
+La pertinence de la solution devra être évaluée par des usages réels et par une étude utilisateur avant une commercialisation. Dans ce rapport, le résultat démontré est la réalisation et la validation d'un parcours cohérent sur un périmètre défini.
+
+\section{Comparaison des méthodologies de projet}
+\subsection{Cycle en cascade et cycle en V}
+Le cycle en cascade organise le travail en phases successives : expression du besoin, conception, développement, vérification et livraison. Il est lisible lorsque les exigences sont stables, mais une découverte tardive peut imposer de reprendre des décisions déjà considérées comme terminées.
+
+Le cycle en V rapproche les étapes de conception de leurs niveaux de vérification. Il incite à préparer les tests dès la définition du besoin. Sa rigueur reste utile pour les droits d'accès et les règles de candidature ; cependant, un déroulement trop séquentiel convient moins aux ajustements fréquents d'ergonomie ou aux essais d'intégration IA.
+
+\subsection{Scrum}
+Scrum est un cadre itératif et incrémental fondé sur la transparence, l'inspection et l'adaptation. Il organise le travail en sprints et distingue les responsabilités de Product Owner, Scrum Master et Developers. Le Product Backlog, le Sprint Backlog et l'incrément rendent visibles les objectifs et le résultat à examiner \cite{scrum}.
+
+Pour SmartRecruit IA, une courte boucle de réalisation permet de vérifier tôt une tranche complète : formulaire React, route API, règle métier et données enregistrées. Le retour obtenu peut orienter le sprint suivant, notamment lorsque le comportement du fournisseur IA ou la compréhension du candidat modifie une hypothèse initiale.
+
+\subsection{Kanban}
+Kanban met l'accent sur la visualisation du flux et la maîtrise du travail en cours. Les limites WIP évitent de commencer trop d'éléments en parallèle et favorisent la finalisation des tâches \cite{kanban}.
+
+Ce fonctionnement convient bien au traitement de corrections ou de demandes continues. Pour notre PFA, nous souhaitons également disposer de rendez-vous réguliers et d'objectifs de sprint pour préparer la démonstration. Un tableau visuel reste utile dans Scrum, mais l'utilisation d'un tableau ne signifie pas, à elle seule, que tout le cadre Kanban est appliqué.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des approches d'organisation}\label{tab:methodes}
+\begin{tabularx}{\linewidth}{P{22mm}YYYY}
+\toprule
+\textbf{Approche}&\textbf{Organisation}&\textbf{Évolution du besoin}&\textbf{Atout pour le projet}&\textbf{Point de vigilance}\\\midrule
+Cascade&Phases successives&Plus coûteuse après validation d'une phase&Plan initial facile à expliquer&Risque de retour utilisateur tardif\\
+Cycle en V&Conception et vérifications associées&Changements à répercuter dans plusieurs livrables&Traçabilité exigences/tests&Charge documentaire à adapter\\
+Scrum&Sprints, objectif et incrément&Réévaluation entre les sprints&Validation régulière d'un parcours complet&Discipline des objectifs et des responsabilités\\
+Kanban&Flux continu et contrôle WIP&Réorientation du flux selon la capacité&Visibilité des blocages et des corrections&Jalons de livraison à expliciter\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Méthodologie retenue : Scrum}
+\subsection{Justification du choix}
+Nous choisissons Scrum comme cadre de référence pour organiser le développement. L'équipe comprend trois étudiants et doit coordonner une interface, un backend, une base de données et un service d'IA externe. Les risques ne sont pas uniquement liés au volume de code : ils portent aussi sur les contrats d'API, les règles d'accès et la compréhension du score.
+
+Un objectif de sprint centré sur une fonctionnalité utilisable évite de développer tout le frontend avant de vérifier le backend. Par exemple, le dépôt de CV n'est considéré comme terminé que si le fichier est accepté, le texte extrait, le document enregistré et son téléchargement protégé vérifié.
+
+Les essais IA nécessitent une adaptation régulière : une réponse peut être vide, une citation peut manquer de preuve ou un quota peut être atteint. Les sprints donnent un cadre pour rendre ces cas visibles et améliorer le traitement d'erreur, sans repousser toutes les vérifications à la veille de la présentation.
+
+\subsection{Application à une équipe réduite}
+Les trois membres participent au développement et à la relecture. Les responsabilités Scrum sont des responsabilités de fonctionnement, non trois postes salariés distincts. Le suivi du produit et l'animation de la méthode doivent être identifiés dans l'équipe, tandis que les décisions techniques et les vérifications restent partagées.
+
+Le découpage ci-dessous est une \textbf{organisation de référence} du projet. Il ne présente pas des réunions, des dates ou des affectations individuelles comme des faits historiques lorsqu'ils ne sont pas documentés. Cette distinction évite de confondre un planning de gestion avec une mesure réelle de l'effort effectué.
+
+Le tableau de travail proposé comporte les colonnes \textit{À préparer}, \textit{À développer}, \textit{En cours}, \textit{À relire}, \textit{À valider} et \textit{Terminé}. Une limite de trois tâches simultanées en développement est adaptée à trois contributeurs. Un blocage externe est signalé et ne doit pas être masqué par le démarrage de nombreuses autres tâches.
+
+\subsection{Rituels et critères de fin}
+La préparation du sprint sélectionne un objectif et des éléments réalisables. Un point court de synchronisation rend visibles les blocages. La revue porte sur un comportement observable, et la rétrospective permet d'ajuster la manière de travailler. Ces pratiques soutiennent le projet sans remplacer la production des livrables.
+
+La définition de terminé retenue comprend : code relu, entrées validées, droits contrôlés, comportement d'erreur explicite, persistance vérifiée, compilation réussie et documentation actualisée. Une fonctionnalité dont l'interface fonctionne uniquement avec des données simulées ne constitue pas un incrément complet.
+
+\section{Planning par sprints et diagramme de Gantt}
+\subsection{Hypothèses de planification}
+Le planning est présenté sur \textbf{huit semaines relatives}, divisées en quatre sprints de deux semaines. S1 désigne la première semaine du projet, sans lui attribuer une date civile. Il s'agit d'un scénario de planification cohérent avec le périmètre ; aucune durée réelle non mesurée n'est affirmée.
+
+\begin{table}[H]\centering\small
+\caption{Objectifs et livrables des quatre sprints}\label{tab:sprints}
+\begin{tabularx}{\linewidth}{P{18mm}P{19mm}YY}
+\toprule
+\textbf{Sprint}&\textbf{Semaines}&\textbf{Objectif principal}&\textbf{Incrément attendu}\\\midrule
+1&S1--S2&Cadrer le produit et sécuriser l'accès&Étude de l'existant, backlog, schéma initial, inscription, code email et connexion\\
+2&S3--S4&Construire les espaces métier&Profils, offres, CV, extraction et accès protégés\\
+3&S5--S6&Relier le parcours et intégrer l'IA&Candidatures, partage, statuts, entretiens, notifications et explications IA\\
+4&S7--S8&Stabiliser et préparer la livraison&Tests, ergonomie, Docker, données fictives, documentation, rapport et démonstration\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\input{diagrammes/gantt}
+\caption{Gantt de référence sur huit semaines, sans dates civiles}\label{fig:gantt}
+\end{figure}
+
+La documentation et les vérifications accompagnent tous les sprints. Le quatrième sprint ne doit pas devenir le seul moment où les tests sont exécutés : il consolide les scénarios transversaux et prépare une version stable. Les dépendances les plus sensibles sont l'authentification, les relations candidat/offre et l'extraction des CV, qui conditionnent les fonctions IA.
+
+\subsection{Gestion des écarts}
+En cas de retard, nous privilégions le parcours minimal complet : inscription, connexion, offre publiée, CV, candidature et statut consultable. Les améliorations de présentation ou les conseils IA plus détaillés peuvent être réduits sans supprimer les règles de sécurité ni la persistance. Une erreur de quota doit être affichée comme telle, et non remplacée par une analyse fictive.
+
+\section{Conclusion}
+L'étude confirme l'existence de solutions avancées de recrutement, y compris avec IA. Le sujet se justifie par la réalisation d'un système maîtrisé, cohérent et démontrable sur un périmètre académique. Scrum fournit un cadre pour réduire les risques d'intégration par des incréments réguliers ; le planning relatif rend les étapes et les dépendances lisibles. Le chapitre suivant transforme cette orientation en exigences vérifiables.

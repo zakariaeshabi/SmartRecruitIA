@@ -1,0 +1,163 @@
+\chapter{Étude des langages et choix technologiques}
+\section{Démarche de sélection}
+Un choix technique doit répondre au besoin et aux capacités de l'équipe. Il ne suffit pas qu'une technologie soit connue ou utilisée par un fournisseur. Nous examinons la structuration du code, la gestion des données, les contrôles de sécurité, l'intégration documentaire, la testabilité et la reproductibilité de l'environnement.
+
+Nous distinguons les \textbf{langages}, les \textbf{frameworks}, les \textbf{bibliothèques} et les \textbf{outils}. Java et TypeScript sont des langages ; Spring Boot et React organisent le développement ; PostgreSQL est un SGBD ; Docker et IntelliJ sont des outils d'exécution et de développement. Cette distinction évite de comparer des éléments qui ne remplissent pas la même fonction.
+
+\section{Langages étudiés pour le backend}
+\subsection{Java}
+Java fournit un langage typé et un environnement d'exécution sur la JVM. Le JDK 17 dispose notamment d'API pour HTTP, SQL et la sécurité \cite{java}. Dans notre projet, les entités, DTO, services et contrôleurs rendent les responsabilités explicites.
+
+Java est retenu pour la partie serveur. Ce choix permet d'utiliser Spring pour la sécurité et les transactions, JPA pour la persistance et des bibliothèques Java pour les PDF et DOCX. Le livrable exécutable est un JAR, utilisé aussi bien dans IntelliJ que dans l'image Docker.
+
+Ce choix impose cependant une certaine discipline de configuration et une chaîne de compilation. Le typage ne garantit pas, à lui seul, une règle métier correcte. Les annotations et la génération de code doivent rester comprises par l'équipe.
+
+\subsection{JavaScript et TypeScript avec Node.js}
+Node.js permet d'exécuter JavaScript côté serveur. Associé à TypeScript, il pourrait fournir un langage partagé entre frontend et backend, avec un intérêt pour la cohérence des contrats et pour les traitements d'entrées/sorties.
+
+Cette option est crédible pour une API de recrutement. Nous ne l'avons pas retenue pour le serveur, car nous souhaitons mobiliser l'organisation de Spring, ses transactions et les bibliothèques documentaires déjà intégrées dans le code Java. Node.js reste utilisé pour la chaîne de construction du frontend et les tests navigateur.
+
+\subsection{Python}
+Python possède un intérêt reconnu pour l'expérimentation et le traitement de données. Des frameworks tels que Django ou FastAPI pourraient porter une API de recrutement, notamment lorsqu'un entraînement ou un pipeline de modèles doit être développé en interne.
+
+SmartRecruit IA utilise un modèle fourni par une API externe ; il n'entraîne pas de modèle propriétaire. Introduire un second backend Python pour un simple appel HTTP augmenterait le nombre de services et les contrats à maintenir. Python n'est donc pas nécessaire au fonctionnement métier livré.
+
+\subsection{C\# et ASP.NET Core}
+C\# offre une approche typée et un écosystème serveur structuré autour de .NET. Il constituerait une alternative pertinente dans une équipe maîtrisant ASP.NET Core, son environnement et ses outils de persistance.
+
+Pour ce PFA, retenir simultanément Java et C\# sur deux backends n'apporterait pas de bénéfice au parcours demandé. Le choix de Java unifie les entités, l'API, les traitements de documents et les tests dans une seule application serveur.
+
+\subsection{PHP et Laravel}
+PHP avec Laravel pourrait permettre de développer rapidement des formulaires et une application de gestion. Cette option convient à de nombreux systèmes CRUD et dispose de conventions utiles pour l'authentification et l'accès aux données.
+
+Nous privilégions néanmoins le socle Java déjà cohérent avec les services et les bibliothèques du projet. L'enjeu n'est pas de considérer PHP comme insuffisant, mais de limiter les changements de paradigme et les environnements à maintenir dans une équipe de trois personnes.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison qualitative des options backend}\label{tab:backendchoix}
+\begin{tabularx}{\linewidth}{P{26mm}YYY}
+\toprule\textbf{Option}&\textbf{Atout possible}&\textbf{Point d'attention}&\textbf{Décision}\\\midrule
+Java / Spring&Services structurés, transactions et bibliothèques documentaires&Configuration et compilation à maîtriser&Retenu pour l'API\\
+TS / Node.js&Langage proche du frontend et contrats typés&Autre architecture serveur à maintenir&Retenu pour l'outillage, pas pour l'API\\
+Python&Expérimentation de données et de modèles&Service supplémentaire inutile sans pipeline Python interne&Non retenu en production\\
+C\# / .NET&API typée et écosystème structuré&Migration sans bénéfice fonctionnel démontré&Alternative possible\\
+PHP / Laravel&Conventions pour applications de gestion&Changement de socle et d'outillage&Alternative possible\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Cette grille exprime notre appréciation pour le périmètre du PFA. Elle ne constitue pas un classement universel des langages ni un benchmark de performances.
+
+\section{Langages du frontend}
+\subsection{JavaScript}
+JavaScript est le langage exécuté par le navigateur pour les interactions. Les événements, les requêtes HTTP, l'état des formulaires et la navigation de l'application reposent sur cet environnement.
+
+Écrire toute l'application en JavaScript sans typage aurait été possible. Toutefois, les objets métier possèdent de nombreux champs et statuts. Une confusion entre identifiant de compte, de dossier et de candidature peut produire un comportement incorrect malgré une interface apparemment fonctionnelle.
+
+\subsection{TypeScript}
+TypeScript ajoute une vérification statique aux programmes JavaScript et produit du JavaScript exécutable \cite{typescript}. Les interfaces et unions de types facilitent la description des offres, des candidats, des documents et des réponses d'API.
+
+Il est retenu pour réduire les incohérences entre composants et rendre les contrats plus visibles pendant le développement. Les composants sont écrits en TSX. La compilation contrôle une partie des erreurs avant le lancement du navigateur.
+
+Le typage n'est cependant pas une validation des données réseau à l'exécution. Le backend doit toujours contrôler les champs reçus. Un type TypeScript ne prouve ni l'autorisation d'un utilisateur ni la validité d'un fichier transmis.
+
+\subsection{HTML et JSX}
+HTML structure la page et fournit des éléments sémantiques comme les titres, formulaires, tableaux et boutons. Dans React, le balisage est décrit avec JSX, ici au sein de fichiers TSX.
+
+Nous utilisons des libellés explicites pour les champs et des noms accessibles pour les actions. Cette structure sert à la compréhension des utilisateurs et à la sélection fiable des éléments dans les tests navigateur. Le retrait d'un lien inutile doit se faire dans le composant, sans supprimer le mécanisme de vérification nécessaire lors de l'inscription.
+
+\subsection{CSS}
+CSS prend en charge les couleurs, l'espacement, les grilles, le comportement responsive et les états interactifs. La plateforme dispose d'un thème clair et d'un thème sombre, ainsi que d'une navigation adaptée aux petits écrans.
+
+Le choix de feuilles de style identifiables permet d'ajuster les composants du domaine sans introduire un second système visuel complexe. Les corrections de contraste concernent le fond, le texte, les bordures, le survol et les états désactivés. Une simple inversion de couleur ne suffit pas pour obtenir un mode sombre lisible.
+
+\section{Choix de React et comparaison des frameworks UI}
+React compose une interface à partir de composants et organise l'affichage en fonction des données et des événements \cite{react}. Il est retenu pour réutiliser les cartes, formulaires, modales, tableaux et menus des deux espaces.
+
+Angular aurait fourni un cadre plus prescriptif ; Vue aurait constitué une autre option à composants. Dans les trois cas, la qualité du parcours dépend de l'architecture et des tests. Notre choix de React permet de conserver une organisation déjà adaptée aux écrans réalisés et de limiter la réécriture.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des options d'interface}\label{tab:frontendchoix}
+\begin{tabularx}{\linewidth}{P{24mm}YYY}
+\toprule\textbf{Option}&\textbf{Organisation}&\textbf{Intérêt pour le besoin}&\textbf{Choix de l'équipe}\\\midrule
+React&Composants, état, composition&Éléments réutilisables dans deux espaces&Retenu avec TypeScript\\
+Angular&Cadre applicatif intégré&Conventions communes pour un projet plus encadré&Non nécessaire au périmètre actuel\\
+Vue&Composants et réactivité&Alternative adaptée à une interface métier&Non retenu pour éviter une réécriture\\
+HTML/JS sans framework&Organisation à construire&Simple sur quelques pages statiques&Moins adapté à la quantité d'états partagés\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+React Router gère les routes et leurs espaces. Vite construit les ressources distribuées et fournit le serveur de développement. Ces outils ne remplacent pas l'API : ils organisent la livraison et la navigation du frontend.
+
+\section{SQL et choix du stockage}
+\subsection{Rôle du langage SQL}
+SQL permet de définir, interroger et faire évoluer les données relationnelles. Le domaine du recrutement comporte des liens structurants : propriétaire d'une offre, dossier d'un candidat, candidature et entretien. Les clés, contraintes et transactions correspondent à ce besoin.
+
+JPA simplifie une partie des opérations dans le code Java, mais ne dispense pas de comprendre le schéma SQL. Les migrations Flyway décrivent l'évolution de la base. Le mode de validation du schéma aide à détecter un écart entre les entités et les tables au démarrage.
+
+\subsection{PostgreSQL, MySQL, SQLite et MongoDB}
+PostgreSQL est retenu pour la base persistante. Son modèle transactionnel permet de regrouper des opérations liées, avec validation ou annulation de l'ensemble en cas d'échec \cite{postgres}. Il est utilisé à la fois dans l'environnement livré et dans les tests d'intégration.
+
+MySQL aurait également pu satisfaire une grande partie du besoin relationnel. SQLite aurait facilité un démarrage léger, mais représenterait un environnement différent de celui livré et ne permettrait pas de valider aussi directement le comportement PostgreSQL. MongoDB peut convenir à des documents souples, mais nos relations et règles de cohérence conduisent ici à privilégier le relationnel.
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des solutions de stockage}\label{tab:stockage}
+\begin{tabularx}{\linewidth}{P{25mm}YYY}
+\toprule\textbf{Solution}&\textbf{Modèle}&\textbf{Adéquation au projet}&\textbf{Décision}\\\midrule
+PostgreSQL&Relationnel transactionnel&Relations, contraintes et tests sur le même moteur&Retenu\\
+MySQL&Relationnel&Alternative cohérente pour un domaine similaire&Non retenu\\
+SQLite&Base embarquée&Utile pour un prototype léger, moins représentatif de la livraison&Non retenu pour les tests métier\\
+MongoDB&Documents&Souplesse documentaire ; relations métier à organiser différemment&Non retenu\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Spring Boot, JPA et sécurité}
+Spring Boot permet de construire une application Spring autonome avec configuration externe et serveur intégré \cite{spring}. Nous l'utilisons pour exposer l'API REST, valider les requêtes et organiser les services.
+
+Les contrôleurs reçoivent les opérations HTTP. Les services appliquent les règles métier et les transactions. Les repositories fournissent l'accès aux entités. Cette séparation limite le mélange entre affichage, validation et stockage.
+
+Spring Security intervient dans l'authentification et les restrictions par rôle. Le contrôle de propriété complète ce mécanisme : connaître le rôle \texttt{RECRUITER} ne suffit pas pour accéder à n'importe quelle offre. Les mots de passe sont hachés avec BCrypt ; les JWT portent l'identité et une version de session contrôlée côté serveur.
+
+\section{Traitement documentaire et intelligence artificielle}
+\subsection{PDFBox et Apache POI}
+PDFBox extrait le texte des PDF \cite{pdfbox}. Apache POI traite les documents DOCX. Leur utilisation permet de conserver les traitements dans le backend Java, avec une validation préalable du format, de la taille et du contenu exploitable.
+
+L'extraction n'est pas une lecture parfaite de tous les documents. Un PDF scanné peut nécessiter un OCR absent de la version actuelle ; une mise en page complexe peut modifier l'ordre des fragments. Le système doit donc signaler les limites et refuser un document sans texte plutôt que produire une analyse inventée.
+
+\subsection{Gemini par API compatible OpenAI}
+L'IA est appelée depuis le backend au moyen d'une interface HTTP compatible avec le format OpenAI. La documentation Gemini décrit cette compatibilité \cite{gemini}. Les noms de variables \texttt{OPENAI\_API\_KEY}, \texttt{OPENAI\_MODEL} et \texttt{OPENAI\_BASE\_URL} désignent ici la configuration de cette interface ; ils ne signifient pas que le fournisseur utilisé est OpenAI.
+
+Ce choix limite le couplage au client HTTP tout en conservant une configuration explicite. Il ne garantit pas une compatibilité totale entre tous les fournisseurs. Les formats attendus, les délais et les messages d'erreur restent contrôlés dans le service.
+
+L'usage d'une API évite de développer une infrastructure d'entraînement dans le cadre du PFA. En contrepartie, le projet dépend du réseau, des quotas, du modèle configuré et des conditions du fournisseur. Les documents transmis doivent être autorisés pour cet usage avant toute exploitation réelle.
+
+\section{Outils de développement, de test et de livraison}
+IntelliJ IDEA fournit l'environnement de lecture, d'exécution et de débogage du backend et du frontend. Maven gère les dépendances et la compilation Java. npm gère celles du frontend. Git conserve les versions, tandis que GitHub héberge les sources publiques contrôlées et les vérifications d'intégration continue.
+
+Les tests backend s'appuient sur JUnit et Testcontainers avec PostgreSQL. Playwright contrôle des parcours réels dans Chrome. Mailpit reçoit les messages SMTP de test afin de vérifier le passage du code dans le courriel sans multiplier les envois vers une boîte externe.
+
+Docker Compose décrit les services, leur réseau, les volumes et les paramètres d'exécution \cite{docker}. Le groupe \texttt{smartrecruitia} contient nginx pour le frontend, l'API Java, PostgreSQL et Adminer. Il s'agit d'une application composée de plusieurs conteneurs regroupés sous un seul projet, et non d'un conteneur unique contenant tous les processus.
+
+\section{Stack réellement utilisée}
+\begin{table}[H]\centering\small
+\caption{Versions principales constatées dans les sources et la livraison}\label{tab:versions}
+\begin{tabularx}{\linewidth}{P{35mm}P{28mm}Y}
+\toprule\textbf{Élément}&\textbf{Version de référence}&\textbf{Rôle}\\\midrule
+Java&17&Langage et environnement du backend\\
+Spring Boot&4.2.0&API, sécurité, validation et persistance\\
+PostgreSQL&16&Moteur de données livré et testé\\
+React&19.3.1&Composants d'interface\\
+TypeScript&7.0.2&Typage et compilation frontend\\
+Vite&8.4.0&Développement et build frontend\\
+Node.js&24&Chaîne d'outils frontend\\
+PDFBox / POI&3.0.3 / 5.3.0&Extraction des CV PDF / DOCX\\
+Playwright&1.65.2&Scénarios navigateur\\
+Docker Compose&Plugin Docker Desktop&Orchestration locale\\
+Gemini&Modèle défini en configuration&Explications et assistant contextuel\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Ces versions décrivent l'état vérifié de la livraison et ne sont pas présentées comme les dernières versions de chaque produit. Les fichiers Maven et npm restent la référence pour reconstruire les dépendances.
+
+\section{Conclusion}
+La stack retenue associe Java pour les services et les documents, TypeScript pour les contrats d'interface, HTML/JSX et CSS pour la présentation et SQL pour les données. Spring Boot, React et PostgreSQL répondent ensemble à la cohérence du parcours. Les autres langages restent des alternatives valables ; notre décision vise la maîtrise du périmètre et la réduction des risques d'intégration.

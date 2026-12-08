@@ -68,8 +68,15 @@ export default function Dashboard() {
   }, [months]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    api.get("/api/stats/dashboard?months=" + months)
+      .then((d: DashboardData) => {
+        if (active) { setData(d); setError(""); }
+      })
+      .catch((e: Error) => { if (active) setError(e.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [months]);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();

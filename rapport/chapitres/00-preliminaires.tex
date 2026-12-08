@@ -1,0 +1,85 @@
+\frontchapter{Dédicaces}
+Nous dédions ce travail à nos familles, dont le soutien, la patience et les encouragements nous accompagnent tout au long de notre formation. Leur confiance nous aide à poursuivre nos objectifs et à surmonter les difficultés rencontrées pendant nos études.
+
+Nous le dédions également à nos enseignants, qui nous transmettent les connaissances et les méthodes nécessaires pour concevoir des systèmes d'information utiles et fiables. Leurs exigences nous invitent à aller au-delà d'une interface fonctionnelle pour comprendre les besoins, justifier nos choix et vérifier les résultats obtenus.
+
+Une pensée particulière s'adresse à nos camarades et à toutes les personnes qui contribuent à notre apprentissage par leurs conseils, leurs remarques et leurs échanges. Le travail en équipe nous rappelle que la qualité d'un projet dépend autant de la coopération que des compétences techniques individuelles.
+
+Enfin, nous dédions ce projet aux candidats et aux recruteurs qui souhaitent rendre leurs échanges plus clairs. Nous espérons que ce travail illustre une utilisation de l'intelligence artificielle qui facilite la lecture des informations tout en préservant la place du jugement humain.
+
+\vspace{10mm}
+\begin{flushright}
+\textit{Zakariae SHABI}\\
+\textit{Mohamed ARHAM}\\
+\textit{El Mehdi OUKADA}
+\end{flushright}
+
+\frontchapter{Remerciements}
+Nous adressons nos remerciements à l'École Marocaine des Sciences de l'Ingénieur et à l'ensemble de son corps professoral pour la formation reçue et pour les compétences mobilisées dans ce projet de fin d'année.
+
+Nous remercions particulièrement les enseignants qui nous accompagnent dans l'analyse des besoins, la conduite des projets et le développement des systèmes d'information. Les recommandations relatives à l'étude de l'existant, à la méthodologie et à la justification des technologies ont orienté la construction de ce rapport.
+
+Nous remercions également toutes les personnes qui nous ont apporté des observations sur l'ergonomie, la compréhension des fonctionnalités et la présentation de la plateforme. Ces retours sont utiles pour rapprocher une réalisation technique des attentes de ses utilisateurs.
+
+Ce travail constitue enfin une expérience collective. Il nous a conduits à relier des connaissances de programmation, de conception, de bases de données, de sécurité et d'organisation. Nous exprimons notre reconnaissance à toutes les personnes qui contribuent, directement ou indirectement, à cet apprentissage.
+
+\frontchapter{Résumé}
+SmartRecruit IA est une plateforme web de recrutement conçue dans le cadre d'un projet de fin d'année en développement des systèmes d'information. Elle répond à un besoin de continuité entre la publication d'une offre, le dépôt d'un CV, la candidature, le suivi de son traitement et la préparation d'un entretien.
+
+La solution propose deux espaces distincts. Le candidat gère son profil et ses documents, consulte les offres publiées, partage volontairement son profil avec un recruteur et suit ses candidatures. Le recruteur administre ses offres et ses dossiers, consulte les CV, met à jour les statuts et planifie les entretiens. Des notifications et des indicateurs complètent ce parcours.
+
+L'architecture associe un frontend React et TypeScript, une API REST Java avec Spring Boot et une base PostgreSQL. L'extraction des documents est assurée par Apache PDFBox et Apache POI. Une intégration Gemini, appelée uniquement par le backend, fournit des explications et des conseils contextuels. Le score affiché correspond à une couverture textuelle des compétences requises ; il ne mesure pas l'aptitude professionnelle et ne déclenche aucune décision automatique.
+
+Le rapport présente l'analyse de solutions existantes, le choix d'une organisation fondée sur Scrum, un planning relatif par sprints, l'analyse du besoin, la comparaison des technologies, la conception UML et la réalisation. La validation s'appuie sur seize tests backend et trois scénarios navigateur, complétés par des contrôles de persistance, de stockage des CV et de fonctionnement sous Docker. Les données utilisées pour la démonstration sont fictives.
+
+\textbf{Mots-clés :} recrutement, CV, candidature, intelligence artificielle, Java, Spring Boot, React, TypeScript, PostgreSQL, Scrum, sécurité, Docker.
+
+\frontchapter{Abstract}
+\begin{otherlanguage}{english}
+SmartRecruit IA is a web recruitment platform developed as an academic information systems project. It connects job publication, resume upload, applications, status tracking and interview scheduling through two complementary candidate and recruiter workspaces.
+
+Candidates manage their profiles and documents, browse published positions, voluntarily share their profiles with a selected recruiter and track their applications. Recruiters manage job offers and candidate records, review resumes, update application statuses and schedule interviews. Notifications and database-driven dashboards support both workflows.
+
+The application combines a React and TypeScript frontend, a Java Spring Boot REST API and PostgreSQL. PDFBox and Apache POI extract document text. A backend-only Gemini integration provides contextual explanations and advice. The displayed score measures explicit textual coverage of required skills; it does not measure professional suitability or automate hiring decisions.
+
+This report covers existing recruitment solutions, the rationale for a Scrum-based organization, a relative sprint schedule, requirements, technology choices, three UML diagrams, implementation and validation. Sixteen backend tests and three browser scenarios support the reported results. Docker groups the application services, while fictitious profiles and resumes support the demonstration.
+
+\textbf{Keywords:} recruitment, resume, application tracking, artificial intelligence, Java, Spring Boot, React, TypeScript, PostgreSQL, Scrum, Docker.
+\end{otherlanguage}
+
+\frontchapter{Liste des abréviations}
+\begin{longtable}{P{24mm}P{123mm}}
+\toprule\textbf{Sigle}&\textbf{Signification}\\\midrule
+\endhead
+API&Application Programming Interface, interface de programmation\\
+ATS&Applicant Tracking System, système de suivi des candidatures\\
+CI&Continuous Integration, intégration continue\\
+CRUD&Create, Read, Update, Delete\\
+CSS&Cascading Style Sheets, feuilles de style\\
+CV&Curriculum vitæ\\
+DOM&Document Object Model\\
+DPAPI&Data Protection API de Windows\\
+DTO&Data Transfer Object, objet de transfert de données\\
+EMSI&École Marocaine des Sciences de l'Ingénieur\\
+HTML&HyperText Markup Language\\
+HTTP&HyperText Transfer Protocol\\
+IA&Intelligence artificielle\\
+JDK&Java Development Kit\\
+JPA&Jakarta Persistence API\\
+JSON&JavaScript Object Notation\\
+JWT&JSON Web Token\\
+KPI&Key Performance Indicator, indicateur de suivi\\
+LLM&Large Language Model, grand modèle de langage\\
+MVP&Minimum Viable Product, produit minimal viable\\
+OTP&One-Time Password, code à usage unique\\
+PFA&Projet de fin d'année\\
+RBAC&Role-Based Access Control, contrôle d'accès par rôle\\
+REST&Representational State Transfer\\
+SMTP&Simple Mail Transfer Protocol\\
+SQL&Structured Query Language\\
+TSX&TypeScript avec syntaxe de composants JSX\\
+UI / UX&Interface utilisateur / expérience utilisateur\\
+UML&Unified Modeling Language\\
+WIP&Work In Progress, travail en cours\\
+\bottomrule
+\end{longtable}

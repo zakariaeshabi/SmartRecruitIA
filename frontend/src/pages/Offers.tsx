@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePaginationKey } from "../hooks/usePaginationKey";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   BriefcaseBusiness,
@@ -94,7 +95,7 @@ export default function Offers() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePaginationKey(JSON.stringify([filters, query]));
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<OfferView | null>(null);
   const [toDelete, setToDelete] = useState<OfferView | null>(null);
@@ -117,11 +118,15 @@ export default function Offers() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
-  useEffect(() => {
-    setPage(1);
-  }, [filters, query]);
+    let active = true;
+    Promise.all([api.get("/api/offers/summary"), api.get("/api/stats/dashboard?months=1")])
+      .then(([list, dash]: [OfferView[], { kpi: CandidateKpi }]) => {
+        if (active) {setOffers(list);setKpi(dash.kpi);setError("");}
+      })
+      .catch((e: Error) => {if (active) setError(e.message);})
+      .finally(() => {if (active) setLoading(false);});
+    return () => {active = false;};
+  }, []);
 
   const departments = useMemo(
     () => unique([...DEFAULT_DEPARTMENTS, ...offers.map((o) => o.department)]),

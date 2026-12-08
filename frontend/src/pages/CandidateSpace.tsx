@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRemote } from "../hooks/useRemote";
+import { interviewLabel, downloadInterview } from "../utils/interviews";
+import { useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   Heart,
@@ -14,7 +16,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import { api } from "../api/client";
 import { toast } from "../toast";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import Modal from "../components/Modal";
 import { statusLabel } from "../candidatesTypes";
 import { normalize } from "../offersTypes";
@@ -49,30 +51,6 @@ interface Recommendation {
 }
 function message(e: unknown) {
   return e instanceof Error ? e.message : "Opération impossible";
-}
-export function useRemote<T>(url: string, poll = false) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => {
-    try {
-      setData((await api.get(url)) as T);
-      setError("");
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [url]);
-  useEffect(() => {
-    load();
-    if (!poll) return;
-    const timer = setInterval(() => {
-      if (!document.hidden) load();
-    }, 20000);
-    return () => clearInterval(timer);
-  }, [load, poll]);
-  return { data, error, loading, load };
 }
 export function Feedback({
   error,
@@ -241,18 +219,19 @@ export function CandidateOffers() {
   const [location, setLocation] = useState("");
   const [contract, setContract] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [selected, setSelected] = useState<Offer | null>(null);
+  const [selection, setSelection] = useState<Offer | number | null>(
+    () => Number(new URLSearchParams(window.location.search).get("offer")) || null,
+  );
+  const selected = typeof selection === "number"
+    ? offers.data?.find((o) => o.id === selection) ?? null
+    : selection;
+  const setSelected = (offer: Offer | null) => setSelection(offer);
   const [letter, setLetter] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<
     (Recommendation & { aiAdvice?: string }) | null
   >(null);
-  useEffect(() => {
-    const id = Number(new URLSearchParams(window.location.search).get("offer"));
-    if (id && offers.data)
-      setSelected(offers.data.find((o) => o.id === id) ?? null);
-  }, [offers.data]);
   const filtered = useMemo(
     () =>
       (offers.data ?? []).filter(
@@ -754,46 +733,6 @@ export function CandidateInterviews() {
       )}
     </section>
   );
-}
-export function interviewLabel(s: string) {
-  return (
-    (
-      {
-        PROPOSED: "À confirmer",
-        CONFIRMED: "Confirmé",
-        RESCHEDULE_REQUESTED: "Nouveau créneau demandé",
-        CANCELLED: "Annulé",
-      } as Record<string, string>
-    )[s] ?? s
-  );
-}
-export function downloadInterview(
-  i: { id: number; startsAt: string },
-  title: string,
-) {
-  const date = new Date(i.startsAt);
-  const format = (d: Date) =>
-    d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const safe = title.replace(/[\r\n]/g, " ").replace(/[,;]/g, " ");
-  const text = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//SmartRecruit AI//FR",
-    "BEGIN:VEVENT",
-    "UID:" + i.id + "@smartrecruit",
-    "DTSTAMP:" + format(new Date()),
-    "DTSTART:" + format(date),
-    "DTEND:" + format(new Date(date.getTime() + 3600000)),
-    "SUMMARY:" + safe,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-  const a = document.createElement("a");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));
-  a.href = url;
-  a.download = "entretien-" + i.id + ".ics";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function CandidateAssistant() {
   const [text, setText] = useState("");

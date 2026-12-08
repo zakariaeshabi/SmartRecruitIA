@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Save, UserRound } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { api } from "../api/client";
 import { toast } from "../toast";
 type Form = {
@@ -33,20 +33,9 @@ const blank: Form = {
 };
 export default function Profile() {
   const { user, refresh } = useAuth();
-  const [form, setForm] = useState<Form>(blank);
+  const [form, setForm] = useState<Form>(() => Object.fromEntries(Object.keys(blank).map((k) => [k, user?.[k as keyof typeof user] ?? ""])) as Form);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (user)
-      setForm(
-        Object.fromEntries(
-          Object.keys(blank).map((k) => [
-            k,
-            user[k as keyof typeof user] ?? "",
-          ]),
-        ) as Form,
-      );
-  }, [user]);
   const set =
     (key: keyof Form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>

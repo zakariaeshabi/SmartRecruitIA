@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Send, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { api } from "../api/client";
-import { useRemote, Feedback } from "./CandidateSpace";
+import { useRemote } from "../hooks/useRemote";
+import { Feedback } from "./CandidateSpace";
 import type { Candidate, JobOffer } from "../types";
 interface Message {
   role: "user" | "assistant";
@@ -17,10 +18,6 @@ export default function Agent() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    setMessages([]);
-    setError("");
-  }, [offerId, candidateId]);
   async function send(text: string) {
     if (!text.trim() || busy || !offerId || !candidateId) return;
     const next: Message[] = [
@@ -62,7 +59,7 @@ export default function Agent() {
           <select
             required
             value={offerId}
-            onChange={(e) => setOffer(e.target.value)}
+            onChange={(e) => {setOffer(e.target.value);setMessages([]);setError("");}}
           >
             <option value="">Choisir une offre</option>
             {(offers.data ?? []).map((o) => (
@@ -77,7 +74,7 @@ export default function Agent() {
           <select
             required
             value={candidateId}
-            onChange={(e) => setCandidate(e.target.value)}
+            onChange={(e) => {setCandidate(e.target.value);setMessages([]);setError("");}}
           >
             <option value="">Choisir un candidat</option>
             {(candidates.data ?? []).map((c) => (

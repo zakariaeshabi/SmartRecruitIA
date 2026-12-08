@@ -12,7 +12,8 @@ import {
   Funnel,
   LabelList,
 } from "recharts";
-import { useRemote, Feedback } from "./CandidateSpace";
+import { useRemote } from "../hooks/useRemote";
+import { Feedback } from "./CandidateSpace";
 import { statusLabel } from "../candidatesTypes";
 interface Point {
   name: string;

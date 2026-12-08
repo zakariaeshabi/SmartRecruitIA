@@ -1,0 +1,46 @@
+\chapter{Guide d'installation et d'exploitation locale}
+\section{Prérequis}
+L'environnement des lanceurs est Windows PowerShell 5.1, avec Java 17, Node.js 24, npm et Docker Desktop en mode conteneurs Linux. IntelliJ IDEA permet de présenter les deux parties de l'application. Une clé Gemini et un serveur SMTP doivent être configurés pour les fonctions qui en dépendent.
+
+Les sources seules ne contiennent pas les secrets ni les données de la base locale existante. Une nouvelle installation doit donc configurer ses paramètres et créer ses comptes. Les fichiers du dossier \texttt{demo} fournissent un jeu fictif, sans publier les comptes réels de la machine de livraison.
+
+\section{Récupération et configuration}
+\begin{lstlisting}[caption={Récupérer le projet et préparer la configuration}]
+git clone https://github.com/zakariaeshabi/SmartRecruitIA.git
+cd SmartRecruitIA
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
+\end{lstlisting}
+Le script demande les paramètres nécessaires et conserve les valeurs locales sous protection DPAPI. La saisie de la clé et des mots de passe est masquée. Pour Gmail, l'hôte est \texttt{smtp.gmail.com}, le port usuel de cette configuration est 587 et STARTTLS est activé. Un mot de passe d'application ne doit jamais être saisi à la place de l'hôte ou du port.
+
+\section{Démarrage Docker}
+\begin{lstlisting}[caption={Construire et démarrer le groupe Docker}]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruitDocker.ps1
+\end{lstlisting}
+Le premier lancement construit les applications et les images. Après une construction déjà validée, l'option \texttt{-NoBuild} évite de refaire les builds. Après modification des sources, cette option ne doit pas être utilisée pour prétendre que l'image a été actualisée.
+
+\begin{table}[H]\centering
+\caption{Adresses des services locaux}\label{tab:adresses}
+\begin{tabularx}{\linewidth}{P{34mm}P{60mm}Y}
+\toprule\textbf{Service}&\textbf{Adresse}&\textbf{Usage}\\\midrule
+Application&\url{http://localhost:5173}&Portail candidat et recruteur\\
+Santé de l'API&\url{http://localhost:8080/api/health}&Vérification du backend\\
+Adminer&\url{http://localhost:8081}&Consultation locale de la base\\
+PostgreSQL&\texttt{localhost:5432}&Connexion depuis l'IDE ou un client SQL\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Exécution depuis IntelliJ}
+Ouvrir le projet et importer le module Maven du backend. Exécuter le lanceur \nolinkurl{Ouvrir-IntelliJ.ps1}. Il prépare la base et libère les ports des services applicatifs Docker. La configuration \texttt{SmartRecruit IA} regroupe le backend et le frontend. La préparation automatique du frontend et le chargement d'environnement du backend arrêtent les services applicatifs Docker avant leur lancement, avec un verrou pour coordonner les deux opérations.
+
+Pour revenir à Docker, arrêter les deux configurations Run. Le partage de la base permet de conserver les données entre les modes, mais les deux frontends et les deux API ne doivent pas occuper les mêmes ports simultanément.
+
+\section{Accès à la base et sauvegardes}
+Le script \texttt{Ouvrir-Base.ps1} ouvre Adminer et copie le mot de passe local dans le presse-papier. Dans Adminer, le système est PostgreSQL, le serveur est \texttt{db}, la base est \texttt{smartrecruit} et l'utilisateur correspond à \texttt{DB\_USER}. Depuis IntelliJ, l'hôte est \texttt{localhost}.
+
+Le volume utilisé est indiqué dans le fichier local \texttt{.smartrecruit/docker/compose.env}. Il ne doit pas être supprimé pour un simple redémarrage. Les sauvegardes PostgreSQL locales produites par les lanceurs sont chiffrées pour le compte Windows ; le script de lecture autorisée doit être utilisé pour une restauration ou une inspection adaptée.
+
+\section{Publication et protection des paramètres}
+La configuration personnelle, les fichiers de CV importés, les journaux, les sauvegardes et les résultats privés sont ignorés par Git. Un contrôle des fichiers à publier doit compléter ces exclusions, car ignorer un fichier ne retire pas automatiquement une valeur déjà présente dans un ancien historique.
+
+La version publique utilise un historique constitué à partir des sources contrôlées. Le rapport ne contient aucune clé API, aucun mot de passe de compte et aucun code de confirmation réel. Le code illustré dans la capture du courriel est fictif.

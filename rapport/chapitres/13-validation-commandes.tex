@@ -1,0 +1,51 @@
+\chapter{Commandes de validation et traçabilité}
+\section{Vérification backend et frontend}
+\begin{lstlisting}[caption={Vérifier le backend depuis son dossier}]
+.\mvnw.cmd -B -ntp verify
+\end{lstlisting}
+Docker doit être actif pour les tests Testcontainers. Il faut éviter de reconstruire simultanément le même JAR pendant qu'un autre processus le charge pour un test : une lecture pendant le remplacement du fichier peut invalider le lancement.
+
+\begin{lstlisting}[caption={Vérifier et construire le frontend}]
+npm ci
+npm run lint
+npm run build
+\end{lstlisting}
+Le résultat du lint doit être lu en distinguant les erreurs des avertissements. Une compilation réussie ne constitue pas une preuve que chaque interaction a été validée.
+
+\section{Scénarios navigateur}
+\begin{lstlisting}[caption={Exécuter les parcours navigateur depuis la racine}]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitUI.ps1
+\end{lstlisting}
+Le script demande des ports libres pour l'API, le frontend et les services de test. Il utilise une base isolée et Mailpit, démarre les applications, exécute Playwright puis vérifie la persistance après redémarrage. Les données de test ne doivent pas remplacer celles de l'environnement de présentation.
+
+\section{Vérification des services Docker}
+\begin{lstlisting}[caption={Consulter l'état des services}]
+docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml ps
+docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml logs --tail=80 api
+\end{lstlisting}
+Les journaux peuvent contenir des informations locales. Ils ne doivent pas être publiés sans relecture. Les commandes d'arrêt doivent préserver le volume PostgreSQL ; une suppression de volume n'est pas une opération de redémarrage.
+
+\section{Grille de révision du rapport}
+\begin{table}[H]\centering\small
+\caption{Points de contrôle de la rédaction}\label{tab:revision}
+\begin{tabularx}{\linewidth}{YP{42mm}}
+\toprule\textbf{Contrôle}&\textbf{État dans le rapport}\\\midrule
+Auteurs et classe&Les trois auteurs, DSIO-G2\\
+Année universitaire&2026--2027\\
+Titres et texte du rapport&Noirs ; logo EMSI conservé dans sa forme fournie\\
+Étude de l'existant&Sources officielles et limites contextualisées\\
+Méthodologie&Comparaison et justification de Scrum\\
+Planning&Sprints et Gantt relatif sur huit semaines\\
+Choix techniques&Langages distingués des frameworks et outils\\
+UML&Trois diagrammes : cas d'utilisation, séquence et classes\\
+Captures&Données de démonstration, sans secret\\
+Validation&Résultats et limites explicitement séparés\\
+Champs administratifs&Pas de nom d'encadrant ni de dates inventés\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproduction du document}
+Le fichier \texttt{main.tex} est accompagné des chapitres, des diagrammes TikZ et des figures. Les trois diagrammes et le Gantt sont produits directement par LaTeX ; ils ne dépendent pas d'un service de dessin externe.
+
+Sur Overleaf, importer l'archive complète et définir \texttt{main.tex} comme document principal. Avec pdfLaTeX, deux compilations permettent de mettre à jour les références et les listes. Le fichier autonome \texttt{Rapport-SmartRecruitIA-complet.tex} rassemble également tout le texte et les diagrammes ; le dossier \texttt{figures} reste nécessaire pour les logos et captures.

@@ -1,0 +1,40 @@
+\begin{tikzpicture}[font=\small,
+ cls/.style={draw,rectangle split,rectangle split parts=2,rectangle split part align={center,left},
+ text width=5.6cm,inner sep=7pt,font=\small},
+ assoc/.style={draw,thin}, lab/.style={font=\scriptsize,fill=white,inner sep=1pt,text width=2.0cm,align=center}]
+\node[cls] (user) at (0,0) {\textbf{User}\nodepart{second}
+id : Long\\fullName : String\\email : String\\role : Role\\emailVerified : boolean};
+\node[cls] (candidate) at (8,0) {\textbf{Candidate}\nodepart{second}
+id : Long\\ownerId : Long [0..1]\\accountId : Long [0..1]\\fullName, email : String\\status, source : String};
+\node[cls] (offer) at (16,0) {\textbf{JobOffer}\nodepart{second}
+id : Long\\ownerId : Long\\title : String\\requiredSkills : String\\status : String};
+\node[cls] (resume) at (0,-5) {\textbf{Resume}\nodepart{second}
+id : Long\\fileName : String\\filePath : String\\extractedText : String\\candidate : Candidate};
+\node[cls] (application) at (8,-5) {\textbf{JobApplication}\nodepart{second}
+id : Long\\offerId, candidateId : Long\\accountId, ownerId : Long\\status, source : String\\createdAt : LocalDateTime};
+\node[cls] (match) at (16,-5) {\textbf{MatchRecord}\nodepart{second}
+id : Long\\offerId : Long\\candidateId : Long\\score : int\\resultJson : String};
+\node[cls] (interview) at (8,-10) {\textbf{Interview}\nodepart{second}
+id : Long\\applicationId : Long [0..1]\\startsAt : LocalDateTime\\status : String\\candidateReply : String};
+\draw[assoc] (user.east)--node[lab,above]{propriétaire 0..1 / dossiers 0..*}(candidate.west);
+\draw[assoc] (user.north) -- ++(0,1.0) -| node[lab,text width=6cm,pos=.3,above]{recruteur 1 / offres 0..*} (offer.north);
+\draw[assoc,dashed] (user.south east) -- ++(0.6,-0.55) -| node[lab,pos=.55,below]{compte d'origine 0..1 / dossiers 0..*}(candidate.south west);
+\draw[assoc] (candidate.west) -- ++(-0.5,0) |- (resume.east);
+\node[lab] at (4,-4.6) {dossier 1 / CV 0..*};
+\draw[assoc] (candidate.south)--node[lab,right]{1 / 0..*}(application.north);
+\draw[assoc] (offer.south west) -- ++(-0.4,-0.65) -| (application.north east);
+\node[lab] at (12,-2.5) {offre 1 / candidatures 0..*};
+\draw[assoc] (offer.south)--node[lab,right]{1 / 0..*}(match.north);
+\draw[assoc] (candidate.east) -- ++(0.45,0) |- (match.west);
+\node[lab] at (12,-4.6) {dossier 1 / analyses 0..*};
+\draw[assoc] (application.south)--node[lab,right]{0..1 / 0..*}(interview.north);
+\node[align=left,font=\small,text width=6.0cm,anchor=north west] at (-2.8,-8.2)
+{\textbf{Lecture du modèle}\\
+Les associations sont logiques.\\
+Un dossier manuel peut ne pas\\être lié à un compte candidat.\\
+L'entretien peut aussi conserver\\un contexte candidat/offre direct.};
+\node[align=left,font=\small,text width=5.6cm,anchor=north west] at (13.2,-8.2)
+{\textbf{Données complémentaires}\\
+Favorite, Notice, AuditEvent\\et OtpChallenge ne sont pas\\détaillées dans ce noyau.\\
+Les rôles métier sont\\CANDIDATE et RECRUITER.};
+\end{tikzpicture}

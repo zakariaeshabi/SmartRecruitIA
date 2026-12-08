@@ -1,0 +1,49 @@
+\chapter[Présentation et démonstration de l'application]{Présentation et démonstration\\de l'application}
+\section{Objectif de la démonstration}
+La démonstration doit montrer un parcours cohérent et permettre de retrouver le code et les données qui le soutiennent. Elle utilise des profils fictifs, des offres de démonstration et un environnement local déjà démarré.
+
+Deux sessions séparées permettent d'éviter la confusion des rôles. Une fenêtre représente le recruteur ; une autre représente le candidat. L'interface de base de données peut être utilisée ponctuellement pour montrer la persistance, sans afficher de secret ni de données personnelles réelles.
+
+\section{Scénario professionnel proposé}
+\begin{table}[H]\centering\small
+\caption{Déroulement proposé de la soutenance applicative}\label{tab:demo}
+\begin{tabularx}{\linewidth}{P{13mm}YY}
+\toprule\textbf{Étape}&\textbf{Action}&\textbf{Point à expliquer}\\\midrule
+1&Présenter le dépôt et les dossiers backend/frontend&Architecture, technologies et séparation des responsabilités\\
+2&Se connecter comme recruteur&Session, rôle et données de son espace\\
+3&Ouvrir ou créer une offre&Publication et compétences requises\\
+4&Utiliser un compte candidat fictif&Profil personnel et dépôt de CV\\
+5&Partager le profil avec le recruteur&Visibilité volontaire distincte d'une candidature\\
+6&Envoyer une candidature&Contrôles d'offre, de CV et de doublon\\
+7&Changer le statut côté recruteur&Statut retrouvé côté candidat\\
+8&Proposer puis confirmer un entretien&Persistance et notifications\\
+9&Afficher une analyse et un extrait&Différence entre couverture textuelle et aptitude\\
+10&Montrer Docker, la base et les tests&Reproductibilité et limites de validation\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Présentation du frontend et du backend dans IntelliJ}
+Le dossier du projet est ouvert dans IntelliJ IDEA. La configuration \texttt{SmartRecruit IA} regroupe les lancements \texttt{01 - Backend Spring Boot} et \texttt{02 - Frontend React}.
+
+Pour illustrer une action, le formulaire peut être montré dans React, suivi du contrôleur, du service et du repository Java. L'exemple de la candidature permet d'expliquer les identifiants, la propriété, la transaction et les réponses d'erreur.
+
+Il faut utiliser le lanceur IntelliJ prévu avant l'exécution lorsque les services applicatifs Docker occupent les ports. La base reste conservée. Les deux modes ne doivent pas être présentés comme fonctionnant simultanément sur les mêmes ports sans arbitrage.
+
+\section{Démonstration des documents et du partage}
+Le CV choisi contient du texte exploitable et des compétences déclarées. Après l'import, son téléchargement confirme que le document a été conservé. L'envoi d'un fichier vide ou d'un format non accepté peut servir de contre-exemple, sans modifier les données de démonstration principales.
+
+Le partage montre ensuite le passage d'un dossier personnel à un dossier visible par un recruteur choisi. Il faut expliquer que l'inscription seule ne représente pas un consentement de diffusion à tous les recruteurs ni une candidature à toutes les offres.
+
+\section{Démonstration de l'assistance IA}
+La comparaison utilise une offre dont les compétences sont clairement renseignées. Une mention retrouvée est rapprochée du texte du CV. Une absence de mention doit être formulée comme une absence de preuve dans le document, et non comme l'absence certaine d'une compétence chez la personne.
+
+L'assistant peut être interrogé sur les points à clarifier en entretien. Si le fournisseur est indisponible, le message d'erreur doit être montré et expliqué. Une capture ou une analyse antérieure conservée peut illustrer la fonction, mais ne doit pas être présentée comme une nouvelle réponse reçue en direct.
+
+\section{Présentation de la base et de Docker}
+Docker Desktop affiche le groupe \texttt{smartrecruitia} avec les services \texttt{web}, \texttt{api}, \texttt{db} et \texttt{database}. Les données PostgreSQL résident dans un volume persistant ; arrêter les services ne nécessite pas de supprimer ce volume.
+
+Adminer est disponible sur le port local 8081. Depuis cette interface, le serveur PostgreSQL est \texttt{db} ; depuis IntelliJ, il est accessible sur \texttt{localhost:5432}. Le lanceur d'accès copie le mot de passe local sans le publier dans le rapport.
+
+\section{Conclusion}
+Le scénario de démonstration rend visibles les liens entre les écrans, les règles et les données. Il met aussi en évidence les limites : score consultatif, service IA externe, portée locale du déploiement et données fictives. La présentation peut ainsi expliquer le système au lieu de se limiter à parcourir des menus.

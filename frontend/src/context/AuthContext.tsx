@@ -1,23 +1,11 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
+import { Ctx } from "./auth";
 import { api } from "../api/client";
 import type { User } from "../types";
-interface AuthCtx {
-  user: User | null;
-  token: string | null;
-  loading: boolean;
-  error: string;
-  login: (email: string, password: string) => Promise<void>;
-  acceptSession: (token: string) => Promise<void>;
-  refresh: () => Promise<void>;
-  logout: () => Promise<void>;
-}
-const Ctx = createContext<AuthCtx>({} as AuthCtx);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() =>
     sessionStorage.getItem("token"),
@@ -56,7 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     if (token) {
-      setLoading(true);
       api
         .get("/api/me")
         .then((u: User) => {
@@ -129,4 +116,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     </Ctx.Provider>
   );
 }
-export const useAuth = () => useContext(Ctx);

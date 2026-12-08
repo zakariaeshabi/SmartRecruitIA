@@ -6,7 +6,8 @@ import {
   Navigate,
   Outlet,
 } from "react-router-dom";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { useAuth } from "./context/auth";
 import Layout from "./components/Layout";
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -20,14 +21,7 @@ const Applications = lazy(() => import("./pages/Applications"));
 const Interviews = lazy(() => import("./pages/Interviews"));
 import Notifications, { Activity } from "./pages/Notifications";
 const Reports = lazy(() => import("./pages/Reports"));
-import {
-  CandidateDashboard,
-  CandidateOffers,
-  CandidateApplications,
-  CandidateResumes,
-  CandidateInterviews,
-  CandidateAssistant,
-} from "./pages/CandidateSpace";
+import { CandidateDashboard, CandidateOffers, CandidateApplications, CandidateResumes, CandidateInterviews, CandidateAssistant } from "./pages/CandidateSpace";
 import "./product.css";
 import "./brand.css";
 function Protected({ candidate = false }: { candidate?: boolean }) {

@@ -78,9 +78,9 @@ Pour accéder à la base, lancer **Ouvrir-Base.ps1** : le serveur, l’utilisate
 1. Ouvrir le dossier racine et importer backend/pom.xml comme module Maven.
 2. Choisir un JDK 17 et le Node.js local.
 3. Lancer Ouvrir-IntelliJ.ps1 pour préparer PostgreSQL et libérer les ports de l’application Docker.
-4. Sélectionner **00 - SmartRecruit complet**, puis Run.
+4. Sélectionner **SmartRecruit IA**, puis Run.
 
-Les configurations **01 - Backend Spring Boot** et **02 - Frontend React** peuvent aussi être lancées séparément. Le backend lit les secrets DPAPI à chaque Run. Le frontend Vite et nginx utilisent tous deux le chemin /api.
+Les configurations **01 - Backend Spring Boot** et **02 - Frontend React** peuvent aussi être lancées séparément. La préparation automatique du mode IntelliJ conserve PostgreSQL et libère les ports occupés par le frontend/API Docker, même si le projet est ouvert directement dans l’IDE. Le backend lit les secrets DPAPI à chaque Run. Le frontend Vite et nginx utilisent tous deux le chemin /api.
 
 ## Architecture
 
@@ -199,4 +199,8 @@ Les tests backend utilisent PostgreSQL dans Testcontainers. Les parcours navigat
 
 Le dossier demo contient 12 profils et CV fictifs ainsi que 6 offres pour la présentation. Les comptes réels, données PostgreSQL, uploads personnels, journaux et sauvegardes ne sont pas publiés. Les sauvegardes PostgreSQL locales sont chiffrées ; Read-SmartRecruitBackup.ps1 permet leur lecture autorisée par le même compte Windows.
 
-**Auteur : [Zakariae SHABI](https://github.com/zakariaeshabi)** · Projet de fin d’année.
+**Équipe : [Zakariae SHABI](https://github.com/zakariaeshabi), Mohamed ARHAM et El Mehdi OUKADA** · EMSI, DSIO-G2 · 2026–2027.
+
+## Rapport PFA
+
+Le [rapport LaTeX](rapport/main.tex), sa [version en un seul fichier](rapport/Rapport-SmartRecruitIA-complet.tex) et les figures sont regroupés dans le dossier rapport. Le texte est en noir et présente l’étude de l’existant, Scrum, les sprints et le Gantt, les choix techniques, trois diagrammes UML, la réalisation et les résultats de validation.

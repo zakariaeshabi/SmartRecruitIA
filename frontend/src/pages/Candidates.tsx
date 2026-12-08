@@ -1,3 +1,4 @@
+import { usePaginationKey } from "../hooks/usePaginationKey";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
@@ -98,8 +99,8 @@ export default function Candidates() {
     if (saved === "table" || saved === "cards") return saved;
     return window.innerWidth < 768 ? "cards" : "table";
   });
-  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const {page, setPage} = usePaginationKey(JSON.stringify([filters, query, sort, pageSize]));
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [detailId, setDetailId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -130,11 +131,16 @@ export default function Candidates() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
-  useEffect(() => {
-    setPage(1);
-  }, [filters, query, sort, pageSize]);
+    let active = true;
+    Promise.all([api.get("/api/candidates/summary"), api.get("/api/offers"), api.get("/api/stats/dashboard?months=1")])
+      .then(([list, offerList, dash]: [CandidateView[], OfferOption[], {kpi: DashKpi}]) => {
+        if (!active) return;
+        setCandidates(list);setOffers(offerList.map(o => ({id:o.id,title:o.title})));setKpi(dash.kpi);setError("");
+      })
+      .catch((e: Error) => {if (active) setError(e.message);})
+      .finally(() => {if (active) setLoading(false);});
+    return () => {active = false;};
+  }, []);
   useEffect(() => {
     localStorage.setItem("candidates-view", view);
   }, [view]);

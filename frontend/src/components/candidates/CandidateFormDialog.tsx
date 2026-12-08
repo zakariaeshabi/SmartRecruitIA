@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { validateResumeFile } from "../../utils/resumeFile";
+import { useRef, useState } from "react";
 import Modal from "../Modal";
 import {
   STATUS_ORDER,
@@ -32,7 +33,6 @@ const EMPTY: FormState = {
   experienceYears: "",
   status: "NEW",
 };
-const MAX_SIZE = 10 * 1024 * 1024;
 
 function fromCandidate(c: CandidateView | null): FormState {
   if (!c) return EMPTY;
@@ -48,13 +48,6 @@ function fromCandidate(c: CandidateView | null): FormState {
       c.experienceYears === null ? "" : String(c.experienceYears),
     status: c.status,
   };
-}
-
-export function validateResumeFile(file: File): string | null {
-  if (!/\.(pdf|docx)$/i.test(file.name))
-    return "Format non accepté : utilisez un fichier PDF ou DOCX.";
-  if (file.size > MAX_SIZE) return "Le fichier dépasse 10 Mo.";
-  return null;
 }
 
 function validate(f: FormState, file: File | null): Errors {
@@ -88,27 +81,19 @@ interface Props {
   ) => Promise<void>;
 }
 
-export default function CandidateFormDialog({
+function CandidateFormDialogContent({
   open,
   candidate,
   locations,
   onClose,
   onSubmit,
 }: Props) {
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(() => fromCandidate(candidate));
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const isEdit = candidate !== null;
-
-  useEffect(() => {
-    if (open) {
-      setForm(fromCandidate(candidate));
-      setFile(null);
-      setErrors({});
-    }
-  }, [open, candidate]);
 
   const set =
     (key: keyof FormState) =>
@@ -316,4 +301,8 @@ export default function CandidateFormDialog({
       </form>
     </Modal>
   );
+}
+
+export default function CandidateFormDialog(props: Props) {
+  return props.open ? <CandidateFormDialogContent key={props.candidate?.id ?? "new"} {...props} /> : null;
 }

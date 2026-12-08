@@ -1,0 +1,31 @@
+\begin{tikzpicture}[font=\small,uc/.style={draw,ellipse,align=center,text width=3.7cm,minimum height=1.05cm},
+ link/.style={draw,thin},external/.style={draw,align=center,text width=3.4cm,minimum height=0.9cm}]
+\draw[thick] (0.9,0.6) rectangle (14.5,-13.9);
+\node[font=\bfseries] at (7.7,0.15) {SmartRecruit IA};
+\node[uc] (auth) at (7.7,-1.2) {Créer un compte, confirmer\\l'email et se connecter};
+\node[uc] (profil) at (4,-3.3) {Gérer son profil\\et ses CV};
+\node[uc] (partage) at (4,-5.4) {Partager son profil\\avec un recruteur choisi};
+\node[uc] (postuler) at (4,-7.5) {Consulter les offres\\et postuler};
+\node[uc] (suivi) at (4,-9.6) {Suivre ses candidatures\\et répondre aux entretiens};
+\node[uc] (offres) at (11.3,-3.3) {Gérer et publier\\ses offres};
+\node[uc] (dossiers) at (11.3,-5.4) {Consulter les dossiers\\et les CV autorisés};
+\node[uc] (analyse) at (11.3,-7.5) {Comparer CV et offre\\avec des explications};
+\node[uc] (entretiens) at (11.3,-9.6) {Mettre à jour les statuts\\et planifier les entretiens};
+\node[uc] (pilotage) at (11.3,-11.7) {Consulter indicateurs\\et notifications};
+\node[uc] (conseils) at (4,-11.7) {Demander des conseils\\sur son CV};
+\draw (-1,-4.2) circle (0.26);
+\draw (-1,-4.46)--(-1,-5.25) (-1.55,-4.8)--(-0.45,-4.8) (-1,-5.25)--(-1.5,-5.9) (-1,-5.25)--(-0.5,-5.9);
+\node at (-1,-6.3) {Candidat};
+\draw (16.5,-4.2) circle (0.26);
+\draw (16.5,-4.46)--(16.5,-5.25) (15.95,-4.8)--(17.05,-4.8) (16.5,-5.25)--(16,-5.9) (16.5,-5.25)--(17,-5.9);
+\node at (16.5,-6.3) {Recruteur};
+\foreach \u in {profil,partage,postuler,suivi,conseils}{\draw[link](-0.45,-4.8)--(\u.west);}
+\foreach \u in {offres,dossiers,analyse,entretiens,pilotage}{\draw[link](15.95,-4.8)--(\u.east);}
+\draw[link](-1,-3.9)|-(auth.west);
+\draw[link](16.5,-3.9)|-(auth.east);
+\node[external] (smtp) at (2.5,2.2) {\textit{Service externe}\\SMTP};
+\node[external] (ia) at (15.8,-14.7) {\textit{Service externe}\\Gemini};
+\draw[link] (smtp.south)--(auth.north west);
+\draw[link] (ia.north)|-(analyse.east);
+\draw[link] (ia.west)-|(conseils.south);
+\end{tikzpicture}

@@ -20,7 +20,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { toast } from "../toast";
 import { api } from "../api/client";
 import Avatar from "./Avatar";
@@ -144,21 +144,21 @@ export default function Layout() {
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const closeProfile = useCallback(() => setProfileOpen(false), []);
-  const closeNotif = useCallback(() => setNotifOpen(false), []);
-  const closeAssistant = useCallback(() => setAssistantOpen(false), []);
+  const closeProfile = useCallback(() => setProfileOpen(false), [setProfileOpen]);
+  const closeNotif = useCallback(() => setNotifOpen(false), [setNotifOpen]);
+  const closeAssistant = useCallback(() => setAssistantOpen(false), [setAssistantOpen]);
   useClickOutside(profileRef, closeProfile);
   useClickOutside(notifRef, closeNotif);
 
   const loadNotices = useCallback(async () => {
     try {
-      setNoticeError("");
       const list: {
         id: number;
         message: string;
         createdAt: string;
         read: boolean;
       }[] = await api.get("/api/notifications");
+      setNoticeError("");
       setNotices(
         list
           .filter((n) => !n.read)
@@ -177,15 +177,21 @@ export default function Layout() {
   }, []);
 
   useEffect(() => {
-    loadNotices();
+    let active = true;
+    api.get("/api/notifications")
+      .then((list: {id:number;message:string;createdAt:string;read:boolean}[]) => {
+        if (!active) return;
+        setNoticeError("");
+        setNotices(list.filter(n => !n.read).slice(0,6).map(n => ({
+          id:n.id,text:n.message,when:new Date(n.createdAt).toLocaleString("fr-FR"),
+        })));
+      })
+      .catch((e: Error) => {if (active) setNoticeError(e.message);});
     const timer = setInterval(() => {
       if (!document.hidden) loadNotices();
     }, 20000);
-    return () => clearInterval(timer);
+    return () => {active = false;clearInterval(timer);};
   }, [loadNotices, pathname]);
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   const navTitle = NAV.find((n) => n.to === pathname)?.label;
   const pageTitle = PAGE_TITLES[pathname] ?? {
@@ -226,6 +232,7 @@ export default function Layout() {
             <NavLink
               key={item.to}
               to={item.to}
+              onClick={() => setMenuOpen(false)}
               end={item.end}
               className={({ isActive }) => (isActive ? "active" : "")}
             >

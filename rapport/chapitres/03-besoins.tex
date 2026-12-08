@@ -1,0 +1,110 @@
+\chapter{Analyse du besoin et cahier des charges}
+\section{Contexte du projet}
+SmartRecruit IA constitue un projet académique de l'EMSI, réalisé en équipe dans la classe DSIO-G2. Son périmètre porte sur le recrutement numérique et sur la construction d'un système d'information reliant les démarches du candidat au suivi du recruteur.
+
+Le système vise deux utilisateurs principaux : le candidat qui souhaite présenter son parcours et suivre ses démarches, et le recruteur qui souhaite organiser les offres et les dossiers de son espace. La création d'un compte, le partage du profil et l'envoi d'une candidature sont trois actions différentes, chacune ayant ses effets et ses contrôles.
+
+\section{Objectifs et périmètre}
+\subsection{Objectifs fonctionnels}
+Le premier objectif est la centralisation : une candidature relie une offre à un dossier candidat, et un entretien conserve ce contexte. Le deuxième est la lisibilité : le candidat doit pouvoir retrouver le statut enregistré par le recruteur. Le troisième est la maîtrise des accès : chaque action doit être exécutée par un compte autorisé.
+
+L'assistance IA complète ces objectifs. Elle aide à parcourir le contenu d'un CV et les exigences d'une offre, mais ne remplace pas l'entretien, la vérification des informations ni l'appréciation du recruteur. Le fonctionnement métier principal doit rester compréhensible lorsque le fournisseur IA est indisponible.
+
+\begin{table}[H]\centering
+\caption{Périmètre fonctionnel retenu}\label{tab:perimetre}
+\begin{tabularx}{\linewidth}{P{34mm}Y}
+\toprule\textbf{Domaine}&\textbf{Fonctionnalités}\\\midrule
+Comptes&Inscription, vérification par code, connexion, profil et récupération de mot de passe\\
+Candidat&CV, partage volontaire du profil, recherche d'offres, favoris et candidatures\\
+Recruteur&Offres, dossiers candidats, notes, statuts et consultation des CV\\
+Entretiens&Proposition d'un créneau, confirmation ou demande de déplacement\\
+Assistance&Couverture textuelle, explications et conversation contextualisée\\
+Pilotage&Indicateurs calculés sur la base, notifications et activité\\
+Exploitation&Configuration locale, Docker, sauvegardes et tests\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Éléments hors périmètre}
+La version réalisée ne couvre pas la paie, la signature d'un contrat de travail, la vérification officielle d'un diplôme, les tests psychométriques, la visioconférence intégrée ou la publication automatique sur LinkedIn, ReKrute et Indeed. Elle ne réalise pas d'OCR pour les PDF purement numérisés et n'entraîne pas un modèle IA propriétaire.
+
+Le déploiement livré est local. L'absence d'exposition directe à Internet facilite la démonstration, mais ne constitue pas une qualification de sécurité pour une exploitation publique. Une mise en production demanderait notamment HTTPS, une politique de sauvegarde, une supervision et une étude de protection des données.
+
+\section{Acteurs et responsabilités}
+\begin{table}[H]\centering
+\caption{Acteurs et responsabilités dans le système}\label{tab:acteurs}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Acteur}&\textbf{Responsabilités}&\textbf{Restrictions}\\\midrule
+Visiteur&Accéder à l'inscription et à la connexion&Pas d'accès aux données métier privées\\
+Candidat&Gérer son profil, ses CV et ses démarches&Pas de modification du statut de recrutement ni des notes internes\\
+Recruteur&Gérer ses offres et dossiers, analyser les documents et proposer des entretiens&Pas d'accès aux ressources d'un autre recruteur\\
+Service SMTP&Acheminer les codes de confirmation&Ne décide pas de la validation du code\\
+Fournisseur IA&Produire des réponses à partir du contexte transmis&Ne change pas les statuts et ne prend pas de décision d'embauche\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Le rôle technique d'administrateur de base de données est distinct des deux rôles métier. Adminer sert à l'exploitation locale, mais aucun espace d'administration générale des utilisateurs n'est présenté comme une fonctionnalité métier réalisée.
+
+\section{Exigences fonctionnelles}
+\begin{longtable}{P{13mm}P{81mm}P{49mm}}
+\caption{Cahier des charges fonctionnel vérifiable}\label{tab:exigences}\\
+\toprule\textbf{ID}&\textbf{Exigence}&\textbf{Critère d'acceptation}\\\midrule
+\endfirsthead
+\toprule\textbf{ID}&\textbf{Exigence}&\textbf{Critère d'acceptation}\\\midrule
+\endhead
+F01&Créer un compte candidat ou recruteur&Le compte reçoit un code et ne peut pas se connecter avant vérification\\
+F02&Se connecter et se déconnecter&Un JWT permet l'accès ; sa suppression ferme la session locale\\
+F03&Modifier son profil et ses préférences&Les données sont retrouvées après reconnexion et redémarrage\\
+F04&Créer et publier une offre&Une offre ouverte apparaît dans le portail candidat\\
+F05&Importer un CV PDF ou DOCX&Un document valide est enregistré et son texte extrait\\
+F06&Protéger le téléchargement du CV&Un compte non autorisé ne récupère pas le fichier\\
+F07&Partager le profil avec un recruteur choisi&Le dossier devient visible dans cet espace, sans diffusion à tous les recruteurs\\
+F08&Postuler à une offre publiée&Une candidature unique est créée avec son contexte\\
+F09&Suivre les statuts&Le statut enregistré par le recruteur est consultable par le candidat\\
+F10&Planifier et répondre à un entretien&Le créneau et la réponse sont persistés et visibles dans les deux espaces\\
+F11&Présenter une analyse CV/offre&Le score et les explications sont distingués d'une décision de recrutement\\
+F12&Interroger l'assistant&La réponse dépend du contexte autorisé ; les erreurs de clé, quota ou délai sont affichées\\
+F13&Consulter des indicateurs&Les effectifs affichés proviennent des dossiers accessibles en base\\
+F14&Recevoir des notifications internes&Les événements du parcours sont visibles selon les préférences du compte\\
+F15&Récupérer l'accès au compte&Un code valide permet de définir un nouveau mot de passe\\
+\bottomrule
+\end{longtable}
+
+\section{Règles métier structurantes}
+\subsection{Compte, dossier et candidature}
+Le compte représente l'identité d'authentification. Le dossier candidat représente les informations disponibles dans un espace recruteur. La candidature représente une démarche sur une offre précise. Un même candidat peut donc posséder un compte personnel et des dossiers liés aux recruteurs avec lesquels il a choisi d'interagir.
+
+Une inscription seule ne doit pas créer une candidature artificielle. Le partage permet de rendre le dossier visible sans inventer une offre associée. La candidature crée un lien supplémentaire, conserve sa source et permet le suivi du statut. Cette distinction explique la présence d'un profil partagé sans ligne de candidature correspondante.
+
+\subsection{Offres, documents et entretiens}
+Une offre fermée ou archivée ne doit plus accepter une candidature. Une candidature directe requiert un CV exploitable. La répétition d'un envoi pour la même offre et le même compte doit être refusée.
+
+Les documents sont limités aux formats PDF et DOCX et à une taille de 10 Mo. Un PDF ne contenant pas de texte exploitable doit produire un message clair. Le nom présenté à l'utilisateur est séparé du nom technique utilisé dans le stockage.
+
+Un entretien doit être relié à des données auxquelles le recruteur a accès. Le candidat peut confirmer sa disponibilité ou exprimer une demande de changement. Le système ne crée pas automatiquement une réunion dans un calendrier externe.
+
+\subsection{Suppression et conservation de l'historique}
+La suppression n'est pas toujours l'action adaptée. Lorsqu'un dossier possède des candidatures, certaines opérations sont refusées pour préserver les liens et l'historique. L'archivage ou la prise de contact avec le recruteur est alors préférable. Le retrait d'un partage ne doit pas être présenté comme une suppression automatique de tous les dossiers déjà engagés.
+
+\section{Besoins non fonctionnels}
+\begin{table}[H]\centering\small
+\caption{Exigences non fonctionnelles}\label{tab:nonfonctionnel}
+\begin{tabularx}{\linewidth}{P{27mm}YY}
+\toprule\textbf{Qualité}&\textbf{Attente}&\textbf{Moyen de vérification}\\\midrule
+Sécurité&Contrôle du rôle et de la propriété des ressources&Tests d'accès croisés entre comptes\\
+Fiabilité&Conservation des données et des relations&Reconnexion, redémarrage et tests d'intégration\\
+Ergonomie&Parcours lisible, messages utiles, mode sombre&Scénarios navigateur et contrôle visuel\\
+Maintenabilité&Séparation des responsabilités et configuration externe&Lecture de la structure et compilation\\
+Portabilité&Exécution IntelliJ ou Docker&Lancement des services et téléchargement des anciens CV\\
+Traçabilité&Statuts, notifications et activité persistants&Consultation des deux espaces après modification\\
+Explicabilité&Score borné à une couverture textuelle&Contrôle des extraits et des cas non calculables\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Les performances ne sont pas exprimées par une promesse chiffrée non mesurée. Les contrôles présentés valident un jeu de démonstration et des scénarios fonctionnels ; ils ne constituent pas un test de charge ni une mesure de disponibilité en production.
+
+\section{Priorisation du produit}
+Le produit minimal doit permettre une candidature complète et sécurisée. Les fonctions indispensables sont les comptes, les offres, les documents, les candidatures et les droits. Les notifications, les indicateurs et les explications enrichissent ensuite l'expérience. La priorisation détaillée et les risques sont repris dans le chapitre de gestion du projet.
+
+\section{Conclusion}
+Le cahier des charges privilégie une cohérence de bout en bout et des critères observables. Il distingue l'identité, le partage, la candidature et la décision. Ces exigences orientent le choix des langages, l'architecture relationnelle et la stratégie de test présentés dans les chapitres suivants.

@@ -1,0 +1,120 @@
+\chapter{Tests, validation et sécurité}
+\section{Objectifs et portée de la validation}
+La validation cherche à vérifier les exigences du chapitre~2 et les risques d'intégration. Elle ne se limite pas à l'ouverture des écrans : une action doit produire les données attendues, rester visible après rechargement et refuser les accès non autorisés.
+
+Les résultats présentés correspondent aux contrôles de livraison du 8 décembre 2026. Le jeu de démonstration est fictif. Les succès observés ne sont pas extrapolés à une charge réelle, à tous les documents possibles ou à une disponibilité continue des fournisseurs.
+
+\section{Niveaux de vérification}
+\subsection{Backend avec PostgreSQL réel}
+La suite Maven exécute seize tests backend avec PostgreSQL dans Testcontainers. Le moteur de données est donc représentatif de celui utilisé dans Docker. Les services externes SMTP et IA sont contrôlés ou simulés dans ces tests afin de rendre les scénarios déterministes.
+
+Les tests couvrent notamment les rôles, les profils, les préférences, les offres, les documents, les candidatures, les entretiens, les codes, les migrations et les accès croisés. Le résultat local est de \textbf{16 tests réussis, 0 échec, 0 erreur et 0 test ignoré}.
+
+\subsection{Frontend et scénarios navigateur}
+La compilation TypeScript puis le build Vite vérifient la production des ressources. Après nettoyage des composants, le lint se termine sans erreur ni avertissement. Les fonctions partagées sont séparées des composants et les formulaires sont initialisés au montage.
+
+Trois scénarios Playwright sont exécutés dans Chrome :
+\begin{enumerate}
+\item un parcours recruteur/candidat avec réception des codes par SMTP, création d'offre, partage, CV, candidature, statut, entretien et notifications ;
+\item un contrôle de l'authentification sur écran mobile et sur écran de bureau ;
+\item un contrôle du mode sombre, du contraste de boutons ciblés, des logos et du lien vers les entretiens.
+\end{enumerate}
+Les trois scénarios passent. Le parcours principal contrôle également l'absence d'erreur JavaScript relevée pendant ses opérations.
+
+\subsection{Contrôles de livraison et intégration continue}
+Un redémarrage du backend vérifie la conservation du profil, du téléphone, des préférences et de la session JWT. Le passage à Docker est complété par le téléchargement protégé de douze CV, comparés aux PDF sources : les contenus sont identiques.
+
+Une requête réelle à l'assistant est exécutée depuis le backend Docker et reçoit une réponse Gemini. Ce contrôle valide la connexion configurée à ce moment, mais ne mesure pas la qualité de toutes les réponses possibles.
+
+Les vérifications GitHub Actions du backend et du frontend sont également réussies pour la version publiée. Les scénarios navigateur détaillés sont exécutés localement dans un environnement isolé ; ils ne sont pas présentés comme un troisième job GitHub.
+
+\section{Plan de tests fonctionnels}
+\begin{longtable}{P{12mm}P{39mm}P{67mm}P{24mm}}
+\caption{Synthèse des contrôles fonctionnels}\label{tab:tests}\\
+\toprule\textbf{ID}&\textbf{Scénario}&\textbf{Résultat attendu}&\textbf{Constat}\\\midrule
+\endfirsthead
+\toprule\textbf{ID}&\textbf{Scénario}&\textbf{Résultat attendu}&\textbf{Constat}\\\midrule
+\endhead
+T01&Inscription et code&Le compte n'est actif qu'après validation&Réussi\\
+T02&Identifiants ou JWT invalides&Accès refusé sans données privées&Réussi\\
+T03&Profil et préférences&Valeurs conservées à la reconnexion&Réussi\\
+T04&Offre publiée ou fermée&Visibilité et candidature selon l'état&Réussi\\
+T05&Import et téléchargement du CV&Document conservé et accès protégé&Réussi\\
+T06&Profil partagé&Visible uniquement pour le destinataire choisi&Réussi\\
+T07&Candidature répétée&Refus du doublon&Réussi\\
+T08&Changement de statut&Valeur retrouvée dans l'espace candidat&Réussi\\
+T09&Entretien et réponse&Créneau et confirmation visibles des deux côtés&Réussi\\
+T10&Codes erronés ou expirés&Refus et limites d'essais respectées&Réussi\\
+T11&Réinitialisation et email&Révocation des anciennes sessions&Réussi\\
+T12&Indisponibilité IA&Erreur de clé, format, quota ou délai affichée&Réussi sur les cas contrôlés\\
+T13&Migration de la base&Conservation des données existantes&Réussi\\
+T14&Responsive et contraste&Pas de débordement sur les vues testées ; boutons ciblés lisibles&Réussi\\
+T15&Reprise après redémarrage&Données et préférences conservées&Réussi\\
+T16&Stockage Windows/Docker&12 CV téléchargés identiques aux sources&Réussi\\
+\bottomrule
+\end{longtable}
+Cette table synthétise des exigences et des contrôles ; son nombre de lignes ne constitue pas le nombre exact de méthodes ou d'assertions exécutées dans chaque outil.
+
+\section{Matrice des droits}
+\begin{table}[H]\centering\small
+\caption{Matrice des accès métier}\label{tab:droits}
+\begin{tabularx}{\linewidth}{YP{31mm}P{31mm}}
+\toprule\textbf{Action}&\textbf{Candidat}&\textbf{Recruteur}\\\midrule
+Modifier son propre profil&Autorisé&Autorisé\\
+Créer ou publier une offre&Refusé&Ses offres uniquement\\
+Importer ses documents&Son dossier personnel&Ses dossiers autorisés\\
+Partager un profil&Son profil uniquement&Pas à la place d'un candidat tiers\\
+Postuler à une offre&Pour son compte&Association manuelle dans son périmètre\\
+Modifier le statut du recrutement&Refusé&Ses candidatures\\
+Lire les notes internes&Refusé&Ses dossiers\\
+Confirmer sa disponibilité&Ses entretiens&Gestion dans son périmètre\\
+Accéder aux dossiers d'un autre recruteur&Refusé&Refusé\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Les tests vérifient les restrictions par requêtes API. Une interface qui masque un bouton sans refuser la requête correspondante n'est pas considérée comme une protection suffisante.
+
+\section{Sécurité des comptes et des documents}
+Les mots de passe utilisent BCrypt avec un coût de 12. Les échecs répétés de connexion peuvent verrouiller temporairement le compte. Les codes OTP expirent après dix minutes, disposent d'un nombre d'essais limité et sont conservés sous forme hachée. Les renvois sont espacés.
+
+Les fichiers sont contrôlés avant import. Le chemin de stockage n'est pas utilisé comme une URL publique et le téléchargement vérifie la propriété du dossier. La comparaison des chemins réels limite les sorties du répertoire autorisé.
+
+Les secrets locaux sont protégés par DPAPI pour le compte Windows. Les fichiers montés dans Docker sont préparés dans un dossier local à accès restreint et sont ignorés par Git. Il serait incorrect de dire qu'un fichier secret Docker monté localement reste chiffré en permanence : il doit être lisible par le service qui l'utilise. La protection repose aussi sur les accès locaux et l'exclusion de la publication.
+
+\section{Traitement des erreurs et qualité d'interface}
+Les erreurs distinguent un refus métier, un problème de session et une indisponibilité externe. Les messages ne doivent pas révéler de mot de passe, de clé API ni de trace complète du serveur.
+
+Le mode sombre fait l'objet d'un contrôle ciblé. Les boutons et liens d'action doivent être identifiables dans leurs états normal, survolé et désactivé. La suppression de l'option compacte et du raccourci de vérification de l'email réduit les actions qui ne contribuent pas directement au parcours principal.
+
+Le nettoyage a supprimé les avertissements de lint en séparant les hooks et utilitaires des composants, en initialisant les formulaires au montage et en dérivant la pagination des filtres. Les chargements initiaux des listes ignorent les réponses reçues après démontage. Ces améliorations sont vérifiées par compilation et par les parcours navigateur ; elles ne constituent pas une preuve de couverture exhaustive.
+
+\section{Évaluation de l'IA et limites méthodologiques}
+Le jeu de démonstration comprend douze CV fictifs et six offres. Il permet de vérifier le calcul, les liens, les filtres et les explications, mais ne constitue pas un échantillon représentatif du marché du travail.
+
+La vérification d'une citation établit qu'une chaîne de texte est présente ; elle ne prouve pas que l'interprétation est complète ou que le candidat possède réellement la compétence. De même, un score déterministe peut être reproductible tout en restant limité par la formulation du CV.
+
+La validation ne mesure pas la précision prédictive, l'équité statistique entre groupes ni la performance sous forte charge. Ces évaluations exigeraient un protocole, des données autorisées et une expertise complémentaire. Aucun taux de pertinence, de réduction de temps ou d'amélioration de recrutement n'est inventé dans ce rapport.
+
+\section{SMTP : vérification et portée du résultat}
+Les tests navigateur reçoivent réellement les codes dans Mailpit via SMTP. Les versions HTML et texte sont utilisées pour assurer une présentation et une lecture cohérentes. La configuration Gmail locale réalise également un contrôle d'authentification au démarrage.
+
+Ces constats ne signifient pas que la réception dans une boîte Gmail externe a été systématiquement testée lors de la livraison. La délivrabilité dépend du fournisseur, du compte et du contexte d'envoi. Cette limite est conservée dans les résultats au lieu d'être masquée par une affirmation générale.
+
+\section{Bilan et perspectives de validation}
+\begin{table}[H]\centering
+\caption{Résultats de livraison et limites de preuve}\label{tab:bilanvalidation}
+\begin{tabularx}{\linewidth}{P{34mm}YY}
+\toprule\textbf{Vérification}&\textbf{Résultat observé}&\textbf{Limite}\\\midrule
+Backend&16 tests réussis&Pas un audit de sécurité indépendant\\
+Frontend&Build et lint réussis&Pas une couverture exhaustive des interactions\\
+Navigateur&3 scénarios réussis&Pas une couverture de tous les navigateurs\\
+Docker&4 services lancés, API et Adminer accessibles&Configuration locale\\
+Documents&12 CV identiques après téléchargement&Jeu fictif limité\\
+Gemini&Réponse réelle reçue&Disponibilité et qualité variables\\
+SMTP&Réception locale des codes, authentification Gmail&Pas de garantie de délivrabilité externe\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+La validation apporte des preuves reproductibles sur le parcours, les autorisations, la persistance et le déploiement. Elle distingue les tests déterministes, les échanges SMTP locaux et le contrôle réel du fournisseur IA. Les limites restantes orientent les perspectives au lieu de conduire à une déclaration de qualité absolue.

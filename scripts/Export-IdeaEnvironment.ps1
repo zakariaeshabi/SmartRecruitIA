@@ -3,6 +3,7 @@ $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'SmartRecruit.Common.ps1')
 $file=Join-Path $root '.smartrecruit\settings.secrets.xml'
 if(-not(Test-Path -LiteralPath $file)){throw 'Configuration locale absente. Lancez Configure-SmartRecruitEmail.ps1.'}
+& (Join-Path $PSScriptRoot 'Prepare-LocalDevelopment.ps1') *> $null
 $settings=Import-Clixml -LiteralPath $file
 $names=@('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','UPLOAD_DIR','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','SMTP_AUTH','SMTP_STARTTLS','SMTP_SSL')
 foreach($key in $names){

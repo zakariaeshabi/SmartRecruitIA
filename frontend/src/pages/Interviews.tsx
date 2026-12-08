@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { toast } from "../toast";
-import {
-  useRemote,
-  Feedback,
-  interviewLabel,
-  downloadInterview,
-} from "./CandidateSpace";
+import { useRemote } from "../hooks/useRemote";
+import { interviewLabel, downloadInterview } from "../utils/interviews";
+import { Feedback } from "./CandidateSpace";
 interface Application {
   id: number;
   candidateId: number;

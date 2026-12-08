@@ -1,0 +1,26 @@
+\begin{tikzpicture}[font=\small,participant/.style={draw,fill=white,text width=3.7cm,align=center,minimum height=.9cm},
+ call/.style={-{Stealth[length=2mm]},thin},ret/.style={-{Stealth[length=2mm]},dashed,thin}]
+\foreach \name/\x/\text in {c/0/Candidat,w/5/Interface React,a/10/API et sécurité,s/15/Service portail,d/20/PostgreSQL}{
+ \node[participant] (\name) at (\x,0) {\text};
+ \draw[dashed] (\x,-.45)--(\x,-13.3);
+}
+\draw[call](0,-1.2)--node[above]{Envoyer la candidature}(5,-1.2);
+\draw[call](5,-2.2)--node[above]{POST /api/candidate/offers/\{id\}/apply + JWT}(10,-2.2);
+\draw[call](10,-3.2)--node[above]{Vérifier compte et rôle}(15,-3.2);
+\draw[call](15,-4.2)--node[above]{Lire offre, CV, doublon}(20,-4.2);
+\draw[ret](20,-5.1)--node[above]{État de l'offre et données autorisées}(15,-5.1);
+\draw[thick] (3,-5.7) rectangle (22.2,-12.9);
+\node[draw,anchor=north west,fill=white] at (3,-5.7) {alt};
+\node[anchor=west,font=\small\bfseries] at (4.2,-6.1) {[offre ouverte, CV exploitable, absence de doublon]};
+\draw[call](15,-7.0)--node[above]{Transaction : dossier, CV, candidature, notifications}(20,-7.0);
+\draw[ret](20,-7.9)--node[above]{Enregistrements validés}(15,-7.9);
+\draw[ret](15,-8.7)--node[above]{Candidature créée}(10,-8.7);
+\draw[ret](10,-9.5)--node[above]{Réponse de succès et contexte}(5,-9.5);
+\draw[ret](5,-10.2)--node[above]{Confirmation et suivi accessibles}(0,-10.2);
+\draw[dashed] (3,-10.65)--(22.2,-10.65);
+\node[anchor=west,font=\small\bfseries] at (4.2,-11.0) {[condition métier non satisfaite]};
+\draw[ret](15,-11.65)--node[above]{Erreur métier 400 ou 409}(10,-11.65);
+\draw[ret](10,-12.35)--node[above]{Message explicite, sans candidature créée}(5,-12.35);
+\node[align=left,anchor=north west,font=\small,text width=20cm] at (0,-14)
+{Le diagramme détaille le traitement métier d'un candidat authentifié. Un jeton absent, invalide ou expiré est refusé par la sécurité avant l'exécution du service. Les repositories sont regroupés ici avec la persistance pour conserver une lecture lisible.};
+\end{tikzpicture}

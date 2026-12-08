@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { UploadCloud, X } from "lucide-react";
 import Modal from "../Modal";
 import { api } from "../../api/client";
-import { validateResumeFile } from "./CandidateFormDialog";
+import { validateResumeFile } from "../../utils/resumeFile";
 import type { CandidateView } from "../../candidatesTypes";
 
 type FileState = "pending" | "uploading" | "done" | "error";

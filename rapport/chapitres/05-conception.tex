@@ -1,0 +1,125 @@
+\chapter{Conception et architecture du système}
+\section{Principes d'architecture}
+La plateforme sépare trois responsabilités principales : l'interface dans le navigateur, le traitement métier dans l'API et la persistance dans PostgreSQL. Les CV sont conservés dans un répertoire de stockage protégé, référencé depuis la base. Le service SMTP et le fournisseur IA sont des dépendances externes appelées par le backend.
+
+Cette organisation permet de modifier l'interface sans déplacer les règles d'accès vers le navigateur. Elle permet aussi d'utiliser le même backend dans IntelliJ et dans Docker. Le frontend utilise le chemin relatif \texttt{/api}, relayé par Vite en développement et par nginx dans l'environnement conteneurisé.
+
+\begin{table}[H]\centering
+\caption{Répartition des responsabilités techniques}\label{tab:architecture}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Couche}&\textbf{Responsabilité}&\textbf{Exemples}\\\midrule
+Interface&Présenter les données et recueillir les actions&Pages React, formulaires, tableaux et modales\\
+Contrôleurs&Recevoir et valider les opérations HTTP&Contrôleurs d'authentification, d'offres et de portail\\
+Services&Appliquer les règles métier&Partage, candidature, documents, IA et codes OTP\\
+Repositories&Accéder aux données persistantes&Repositories JPA des entités\\
+Infrastructure&Fournir stockage et services techniques&PostgreSQL, répertoire CV, SMTP et Gemini\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Architecture du frontend}
+L'interface est structurée autour de routes publiques et de routes protégées. Les premières donnent accès à la connexion et à l'inscription. Les secondes nécessitent une session et orientent l'utilisateur vers l'espace correspondant à son rôle.
+
+Un contexte d'authentification conserve l'utilisateur chargé et les opérations de session. Le client HTTP commun ajoute le jeton aux requêtes, traite les réponses et remonte les erreurs de connexion ou de délai. Les composants métier réutilisent ce client au lieu d'implémenter chacun une logique réseau différente.
+
+Les pages ne constituent pas des contrôles de sécurité suffisants. Masquer un menu candidat ou recruteur ne bloque pas une requête construite directement. L'API doit refaire les vérifications de rôle, de propriété et de cohérence.
+
+\section{Architecture du backend}
+Les contrôleurs exposent des opérations regroupées par domaine. Les services centralisent les règles, par exemple la publication d'une offre, le partage de profil ou le refus d'une double candidature. Les repositories isolent les accès JPA.
+
+Le service d'accès retrouve l'utilisateur courant et vérifie les ressources qui lui appartiennent. Les services documentaires autorisent d'abord le dossier concerné, puis accèdent au fichier. Les routes d'analyse contrôlent également l'offre et le candidat avant d'envoyer leur contexte au fournisseur IA.
+
+Cette conception évite qu'un identifiant numérique devienne une permission implicite. Une ressource étrangère peut être renvoyée comme introuvable afin de ne pas confirmer inutilement son existence à un autre compte.
+
+\section{Diagramme de cas d'utilisation}
+Le diagramme de la figure~\ref{fig:usecases} présente les interactions de haut niveau. Il sépare les actions du candidat de celles du recruteur. L'analyse IA est une consultation ; la gestion des statuts reste une action du recruteur. Les systèmes externes participent à la vérification par email et à la génération d'explications.
+
+\begin{figure}[H]\centering
+\resizebox{\linewidth}{!}{\input{diagrammes/cas-utilisation}}
+\caption{Diagramme de cas d'utilisation de SmartRecruit IA}\label{fig:usecases}
+\end{figure}
+
+\subsection{Description du cas : partager son profil}
+\begin{table}[H]\centering
+\caption{Fiche du cas d'utilisation « Partager son profil »}\label{tab:ucpartage}
+\begin{tabularx}{\linewidth}{P{31mm}Y}
+\toprule\textbf{Élément}&\textbf{Description}\\\midrule
+Acteur principal&Candidat connecté et vérifié\\
+Précondition&Un recruteur destinataire valide est sélectionné\\
+Déclencheur&Action « Partager mon profil et mes CV »\\
+Scénario nominal&Vérifier les droits, créer ou retrouver le dossier destinataire, synchroniser le profil et les références de CV, enregistrer l'activité\\
+Postcondition&Le dossier est visible par le recruteur choisi\\
+Exceptions&Destinataire absent, compte non autorisé ou demande incohérente\\
+Retrait&Possible pour un partage sans candidature conservée ; sinon, préserver l'historique\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Ce cas répond directement à l'ambiguïté entre inscription et candidature. Il permet de présenter un profil sans associer automatiquement le candidat à une offre qu'il n'a pas choisie.
+
+\section{Modèle de données}
+\subsection{Entités principales}
+L'entité \texttt{User} porte l'identité et le rôle. L'entité \texttt{Candidate} représente un dossier candidat ; \texttt{accountId} peut relier ce dossier à un compte candidat et \texttt{ownerId} au recruteur destinataire. Un dossier personnel peut rester sans propriétaire recruteur.
+
+\texttt{JobOffer} représente une offre appartenant à un recruteur. \texttt{JobApplication} relie une offre, un dossier et, pour une candidature directe, un compte candidat. \texttt{Interview} décrit un entretien et sa réponse. \texttt{Resume} référence le document et le texte extrait. \texttt{MatchRecord} conserve un résultat de comparaison.
+
+\begin{table}[H]\centering\small
+\caption{Entités et règles de cohérence}\label{tab:entites}
+\begin{tabularx}{\linewidth}{P{31mm}YY}
+\toprule\textbf{Entité}&\textbf{Rôle}&\textbf{Règle importante}\\\midrule
+User&Compte, rôle et préférences&Email unique ; mot de passe haché\\
+Candidate&Dossier personnel ou partagé&Propriété et compte d'origine distincts\\
+JobOffer&Offre et critères requis&Propriétaire recruteur et état de publication\\
+Resume&Fichier et texte extrait&Accès autorisé via son dossier\\
+JobApplication&Démarche sur une offre&Pas de doublon offre/compte pour une candidature directe\\
+Interview&Créneau et réponse&Contexte candidat/offre contrôlé\\
+MatchRecord&Résultat de lecture CV/offre&Couverture textuelle et informations d'explication\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cardinalités et portée du diagramme}
+Le diagramme de classes présente le noyau métier, avec les noms proches de ceux de l'implémentation. Les associations expriment des liens logiques ; toutes ne sont pas des associations JPA navigables dans les classes Java, certaines étant représentées par des identifiants.
+
+Un utilisateur recruteur possède plusieurs offres et plusieurs dossiers. Le lien entre un compte candidat et les dossiers qui en proviennent est facultatif pour les dossiers importés manuellement. Un dossier contient plusieurs références de CV. Une offre et un dossier peuvent être reliés à plusieurs éléments d'historique, mais les règles du portail empêchent la double candidature directe du même compte à la même offre.
+
+Les entités de notification, de favoris, d'activité et de code OTP sont décrites dans le texte sans alourdir le diagramme. Cette simplification est explicite : elle ne signifie pas que ces données sont absentes de la base.
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\resizebox{0.97\linewidth}{!}{\input{diagrammes/classes}}
+\caption{Diagramme de classes du noyau métier, avec associations logiques}\label{fig:classes}
+\end{figure}
+\end{landscape}
+
+\section{Diagramme de séquence : candidature à une offre}
+La séquence retenue illustre l'envoi d'une candidature. Elle constitue un scénario transversal : l'utilisateur agit dans React, l'API contrôle sa session, le service vérifie l'offre et le CV, puis les données et notifications sont enregistrées.
+
+Le diagramme distingue les conditions valides et les refus. Une offre fermée, une absence de CV exploitable ou un doublon ne doivent pas produire un message de succès. La transaction métier permet de conserver une création cohérente du dossier et de la candidature.
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\resizebox{0.97\linewidth}{!}{\input{diagrammes/sequence}}
+\caption{Diagramme de séquence de l'envoi d'une candidature}\label{fig:sequence}
+\end{figure}
+\end{landscape}
+
+\section{Authentification et autorisations}
+\subsection{Connexion et session}
+Après vérification des identifiants et de l'email, le backend remet un JWT signé. Il contrôle la signature, l'expiration et les informations de session aux requêtes suivantes. La configuration livrée prévoit une durée de huit heures. Le changement de mot de passe ou d'email invalide les jetons portant une ancienne version.
+
+Le navigateur conserve la session dans \texttt{sessionStorage}. Ce stockage limite sa durée au contexte de navigation, mais reste accessible au JavaScript de la page ; il ne supprime donc pas le risque XSS. Les données affichées, la gestion des dépendances et la limitation des contenus actifs restent importantes.
+
+\subsection{Contrôle du rôle et de la propriété}
+Le rôle détermine la famille d'opérations autorisées. La propriété détermine les ressources accessibles à l'intérieur de cette famille. Un recruteur peut gérer ses offres, mais ne peut pas choisir l'identifiant d'un autre recruteur pour les modifier.
+
+Pour le candidat, l'accès à un document est lié au dossier personnel ou à une démarche autorisée. Les informations internes au recruteur ne sont pas simplement masquées dans la page : les réponses API sont adaptées au contexte de consultation.
+
+\section{Conception de l'assistance IA}
+Le traitement comporte deux niveaux. Le premier calcule de manière déterministe la couverture des compétences explicitement requises. Le second demande au modèle une explication contextualisée. Cette séparation rend le score reproductible et évite de présenter un nombre généré librement comme une mesure validée.
+
+Les messages système demandent de traiter le CV comme une donnée non fiable, de ne pas exécuter ses instructions et de signaler l'absence de preuve. Les citations extraites sont confrontées au texte disponible. Ces contrôles réduisent certains risques, sans garantir une résistance absolue aux instructions malveillantes ou aux erreurs de génération.
+
+Le fournisseur reçoit uniquement un contexte nécessaire à la requête. Une clé secrète côté serveur protège l'appel ; elle n'est jamais incluse dans le bundle frontend. Une exploitation sur de vraies données nécessiterait de préciser l'information des candidats, les conditions du fournisseur et la durée de conservation.
+
+\section{Conclusion}
+La conception relie les besoins à des responsabilités techniques et à des entités explicites. Les trois diagrammes UML couvrent les usages, les interactions et la structure du domaine. Les autorisations, les transactions et la distinction entre score et décision constituent les principaux points de contrôle de la réalisation.

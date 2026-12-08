@@ -6,7 +6,7 @@ Vérifications locales du 8 décembre 2026, avec Java 17, Node.js 24 et Docker D
 |---|---|
 | Maven verify / PostgreSQL Testcontainers | **16 tests réussis**, 0 échec, 0 erreur, 0 ignoré |
 | TypeScript et build Vite | Réussis |
-| Lint oxlint | 0 erreur, 24 avertissements React/HMR non bloquants |
+| Lint oxlint | 0 erreur, 0 avertissement |
 | Playwright / Chrome | **3 scénarios réussis** |
 | Persistance après redémarrage de l’API | Profil, téléphone, thème, notifications et JWT conservés |
 | Contraste mode sombre | Ratio ≥ 4,5:1 pour Score et Voir tout |
@@ -16,6 +16,7 @@ Vérifications locales du 8 décembre 2026, avec Java 17, Node.js 24 et Docker D
 | CV antérieurs au passage à Docker | 12 téléchargements protégés, contenus identiques aux PDF sources |
 | Gemini réel | Réponse contextuelle reçue depuis le backend Docker |
 | Partage candidat | Compte existant partagé, dossier visible par le recruteur choisi |
+| IntelliJ IDEA | Backend et frontend lancés depuis les configurations Run ; API et interface HTTP 200 ; préparation répétable |
 | Publication | Sources exportées sans ancien historique Git ; secrets, uploads et données réelles exclus |
 
 - Backend : intégration des rôles, autorisations, profils, préférences, offres, CV, candidatures, OTP, réinitialisation, entretiens, migrations et partage de profil.

@@ -1,0 +1,144 @@
+\chapter{Réalisation technique de la plateforme}
+\section{Environnement et structure du projet}
+Le projet est organisé dans un dépôt regroupant le backend, le frontend, les fichiers Docker, les scripts de lancement et la documentation. Ce choix facilite la lecture du système lors de la présentation : une modification métier peut être suivie de l'écran jusqu'au service et à la base.
+
+\begin{lstlisting}[caption={Structure simplifiée du projet},label={lst:structure}]
+smartrecruit-ai/
+  backend/
+    src/main/java/com/smartrecruit/
+      config/ controller/ dto/ model/
+      repository/ security/ service/
+    src/main/resources/
+      db/migration/ mail/
+    src/test/
+  frontend/
+    src/api/ components/ context/ pages/
+    public/
+    tests/
+  demo/
+  docs/
+  rapport/
+  scripts/
+  .run/
+  compose.full.yml
+  Start-SmartRecruitDocker.ps1
+  Ouvrir-IntelliJ.ps1
+\end{lstlisting}
+
+Les sources sont séparées des dépendances téléchargées et des fichiers produits par les builds. Les paramètres personnels, les sauvegardes, les CV importés et les rapports de test privés sont exclus du dépôt public. Le dossier \texttt{demo} contient uniquement des profils et documents fictifs.
+
+\section{Page de connexion et cycle de compte}
+L'authentification constitue le point d'entrée commun. L'utilisateur peut se connecter, créer un compte ou récupérer son accès. La présentation associe un bloc d'identité visuelle à un formulaire dont les champs disposent de libellés explicites.
+
+Le lien « Vérifier mon email » a été retiré de la page de connexion pour simplifier cet écran. La confirmation par code reste intégrée au parcours d'inscription : retirer un raccourci d'interface ne supprime pas une condition de sécurité.
+
+\screen[0.55]{connexion.jpg}{Page de connexion après simplification des actions}{fig:connexion}
+
+À l'inscription, le choix du rôle oriente l'espace futur. Le backend valide les données, hache le mot de passe et prépare un code. Le compte n'est pas présenté comme directement connecté avant la vérification. En cas d'échec SMTP, le message de succès ne doit pas masquer une absence d'envoi.
+
+Le changement de mot de passe utilise également un code. Une fois ce changement validé, les anciennes sessions sont révoquées par la version du jeton. La plateforme évite ainsi de confondre une modification d'interface avec une mise à jour effective de la sécurité.
+
+\section{Email de confirmation professionnel}
+Le modèle de courriel comporte un titre, une explication courte, un code lisible, une durée de validité et un rappel de confidentialité. Une version texte accompagne la version HTML pour les clients qui n'affichent pas le HTML.
+
+\screen[0.63]{confirmation-email.jpg}{Modèle du courriel de confirmation avec code fictif}{fig:email}
+
+Le code est à usage unique et expire après dix minutes. Le nombre d'essais et la fréquence de renvoi sont limités. La valeur conservée pour la vérification est hachée. Le mot de passe SMTP n'est pas inclus dans le modèle ni dans le frontend.
+
+\section{Tableau de bord recruteur}
+Le tableau de bord présente des indicateurs calculés à partir des dossiers accessibles au recruteur : candidats, offres, entretiens et analyses. Les graphiques permettent de lire l'évolution et la répartition des statuts ; les listes donnent accès aux dossiers et rendez-vous concernés.
+
+\screen[0.72]{dashboard-light.jpg}{Tableau de bord recruteur sur des données fictives}{fig:dashboard}
+
+Les indicateurs ne sont pas des chiffres décoratifs. Ils dépendent de la base et du périmètre de l'utilisateur courant. Un espace vide doit afficher un état compréhensible plutôt qu'un ensemble de résultats simulés.
+
+\section{Gestion des offres}
+Le recruteur peut créer et modifier une offre, préciser sa description, ses compétences requises, son contrat et sa localisation. L'état de l'offre distingue la préparation, la publication et la fermeture ou l'archivage.
+
+\screen[0.59]{offers.jpg}{Gestion des offres et de leur publication}{fig:offres}
+
+Le portail candidat ne doit présenter que les offres ouvertes. La vérification est répétée au moment d'envoyer une candidature, car une offre peut être fermée entre sa consultation et l'action finale. Cette vérification protège la règle métier au-delà de l'affichage initial.
+
+Les compétences requises constituent aussi l'entrée du calcul de couverture. Il est préférable de les saisir de manière claire et séparée plutôt que de compter uniquement sur une description libre difficile à interpréter.
+
+\section{Dossiers candidats et import des CV}
+L'espace recruteur permet de rechercher et de filtrer ses dossiers, de consulter leurs informations et de retrouver les documents associés. Les dossiers peuvent provenir d'une importation, d'un partage volontaire ou d'une candidature directe.
+
+\screen[0.65]{candidates.jpg}{Liste de profils fictifs et de leurs informations de suivi}{fig:candidats}
+
+Lors de l'import, le serveur vérifie le format et la taille, extrait le texte puis enregistre le fichier sous un nom généré. La réponse contient les informations utiles au suivi sans exposer librement le chemin technique de stockage.
+
+Le téléchargement passe par une route protégée qui contrôle le dossier. Pour la portabilité entre Windows et Docker, les références historiques de fichiers sont résolues à partir de leur nom généré dans le répertoire actif. Un contrôle de chemin réel empêche de sortir du stockage configuré.
+
+\section{Espace candidat et partage volontaire}
+L'espace candidat rassemble les actions de la personne : profil, CV, offres, candidatures et entretiens. Son tableau de bord met en avant les prochaines étapes et un panneau de visibilité du profil.
+
+\screen[0.68]{candidate.jpg}{Tableau de bord d'un compte candidat fictif}{fig:candidate}
+
+Le candidat choisit le recruteur destinataire puis déclenche le partage. Le backend crée ou retrouve le dossier correspondant et synchronise les données et références de CV. Le partage n'ajoute pas automatiquement une candidature sur une offre.
+
+Cette réalisation répond au cas dans lequel un compte candidat existe, mais ne figure pas dans l'espace recruteur. Le système rend désormais l'action nécessaire visible et compréhensible. Le recruteur destinataire peut consulter le dossier, tandis qu'un autre recruteur n'obtient pas ce droit.
+
+Les mises à jour du profil et les nouveaux CV sont répercutés vers les dossiers concernés. Le retrait d'un partage est contrôlé afin de ne pas effacer silencieusement l'historique d'une candidature déjà conservée.
+
+\section{Candidatures et continuité du suivi}
+La candidature est créée après contrôle de l'offre, du compte et du CV. Le serveur empêche les doublons et conserve une source identifiée. Les statuts sont ensuite modifiés par le recruteur et consultés par le candidat.
+
+\screen[0.59]{applications.jpg}{Association des dossiers aux offres et suivi des candidatures}{fig:candidatures}
+
+L'association manuelle côté recruteur et la candidature directe côté candidat répondent à deux usages différents. Leurs sources ne doivent pas être confondues dans les rapports. Le suivi conserve les identifiants nécessaires pour retrouver l'offre et le dossier.
+
+Les statuts représentés couvrent notamment le nouveau dossier, l'analyse, la présélection, l'entretien et l'issue du traitement. Ils organisent une information de suivi ; leur présence ne signifie pas que le système a exécuté une décision ou une action externe telle qu'un contrat.
+
+\section{Planification des entretiens}
+Le recruteur propose un créneau associé au contexte de candidature. Le candidat peut consulter cette proposition et confirmer sa disponibilité ou demander un changement. La réponse est enregistrée et visible de l'autre côté.
+
+\screen[0.55]{interviews.jpg}{Planification et suivi des entretiens fictifs}{fig:entretiens}
+
+L'interface identifie la date comme une heure locale. La configuration utilise le fuseau \texttt{Africa/Casablanca}. Cette convention doit rester explicite pour éviter une interprétation différente du créneau. Un déploiement multi-pays demanderait une gestion plus complète des fuseaux.
+
+\section{Analyse CV/offre et assistant contextuel}
+\subsection{Calcul de couverture textuelle}
+Le backend sépare les compétences requises selon les séparateurs prévus puis recherche leurs mentions dans le texte extrait. Le score est calculé à partir du nombre de compétences retrouvées :
+\[
+C_{\mathrm{textuelle}} =
+100\times\frac{N_{\mathrm{compétences\ mentionnées}}}
+{N_{\mathrm{compétences\ requises}}}.
+\]
+Le calcul n'est effectué que si le dénominateur est non nul. Une offre sans compétence requise ne doit donc pas recevoir artificiellement un score de zéro ou de cent.
+
+À titre d'exemple pédagogique, si une offre requiert quatre compétences et que trois sont mentionnées, la couverture vaut 75\,\%. Cette valeur décrit des mentions, pas le niveau réel de maîtrise. Une personne peut maîtriser une compétence absente de son CV ou mentionner un outil sans en avoir une expérience suffisante.
+
+\subsection{Explications générées}
+L'appel Gemini reçoit le contexte autorisé du CV et de l'offre. Les consignes demandent des éléments appuyés sur le document et l'identification des informations non établies. L'assistant peut aider à préparer des questions, mais ne doit pas annoncer qu'il a changé un statut ou recruté une personne.
+
+La réponse du fournisseur est vérifiée avant affichage. Une clé absente, une réponse vide, un format incorrect ou un quota dépassé produit une erreur explicite. Le système ne remplace pas une indisponibilité par des résultats préfabriqués.
+
+\subsection{Limites d'interprétation}
+La couverture ne réalise pas une compréhension sémantique complète. Les synonymes, abréviations, compétences implicites et variantes de mise en page peuvent influencer le résultat. L'analyse générée peut aussi comporter une omission ou une formulation imprécise.
+
+Il n'existe pas, dans cette livraison, d'étude établissant une corrélation entre le score et la réussite professionnelle. L'interface et le rapport doivent donc présenter le score comme une aide à la lecture, et non comme un classement validé de la valeur des candidats.
+
+\section{Rapports, notifications et préférences}
+Les rapports donnent une vue de la répartition des statuts et des sources déclarées. Ils ne doivent pas attribuer une source externe à une candidature lorsqu'aucune intégration correspondante n'existe. Les notifications internes signalent des événements du parcours selon les préférences du compte.
+
+\screen[0.55]{reports.jpg}{Indicateurs de suivi et sources déclarées des candidatures}{fig:rapports}
+
+Les préférences comprennent le thème clair, sombre ou lié au système, ainsi que les notifications. L'option d'affichage compact des tableaux a été supprimée, car elle ne présentait pas de valeur ajoutée suffisante dans le parcours retenu.
+
+\section{Identité visuelle et mode sombre}
+Le logo principal associe une forme simple rappelant la lettre S aux couleurs turquoise et indigo de l'application. Une marque graphique dédiée identifie l'assistant à la place d'un titre textuel répété.
+
+\screen[0.68]{dashboard-dark.jpg}{Mode sombre après correction du contraste des actions}{fig:sombre}
+
+Le contraste des boutons « Score » et « Voir tout » a été corrigé. Les badges et les surfaces ont également été harmonisés. Le contrôle ciblé obtient un rapport d'au moins 4,5:1 pour ces actions ; cela ne constitue pas un audit d'accessibilité de tous les éléments de l'application.
+
+\section{Exécution dans IntelliJ et avec Docker}
+Les configurations IntelliJ séparent le backend et le frontend et proposent un lancement composé. Les secrets sont lus depuis la configuration Windows protégée à chaque exécution, sans les écrire dans une configuration Run publique.
+
+En mode Docker, nginx sert les fichiers construits et relaie \texttt{/api} vers le service Java. PostgreSQL conserve les données dans un volume persistant. Adminer fournit une interface locale de consultation. Les ports exposés sont limités à la boucle locale.
+
+Les deux modes utilisent les mêmes ports applicatifs. Le lanceur IntelliJ et la préparation automatique des configurations de développement libèrent ces ports en arrêtant les services applicatifs Docker de ce projet, tout en conservant la base. Le retour à Docker nécessite d'arrêter les configurations Run qui les occupent.
+
+\section{Conclusion}
+La réalisation couvre un parcours connecté, depuis le compte jusqu'à l'entretien. Les améliorations d'interface s'accompagnent de règles de propriété, de persistance et de traitement d'erreur. La section suivante évalue ces comportements à partir de tests et de contrôles identifiés.

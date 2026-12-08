@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { toast } from "../toast";
 export default function Settings() {
   const { user, refresh, logout } = useAuth();
