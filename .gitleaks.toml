@@ -1,0 +1,7 @@
+title = "SmartRecruit IA secret detection"
+[extend]
+useDefault = true
+[allowlist]
+description = "Exact non-production JWT fixture used by BackendApplicationTests"
+regexTarget = "secret"
+regexes = ['''^VGVzdE9ubHlOb3RQcm9kdWN0aW9uS2V5MzJCeXRlc01pbmltdW0=$''']

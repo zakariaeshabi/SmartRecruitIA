@@ -204,3 +204,7 @@ Le dossier demo contient 12 profils et CV fictifs ainsi que 6 offres pour la pr�
 ## Rapport PFA
 
 Le [rapport LaTeX](rapport/main.tex), sa [version en un seul fichier](rapport/Rapport-SmartRecruitIA-complet.tex) et les figures sont regroupés dans le dossier rapport. Le texte est en noir et présente l’étude de l’existant, Scrum, les sprints et le Gantt, les choix techniques, trois diagrammes UML, la réalisation et les résultats de validation.
+
+## Autres projets
+
+[SmartRecruit IA](https://github.com/zakariaeshabi/SmartRecruitIA) · [SmartParking Android](https://github.com/zakariaeshabi/SmartParking-project) · [API SmartParking](https://github.com/zakariaeshabi/smartparking-backend) · [Med-RDV](https://github.com/zakariaeshabi/Med-RDV) · [EMSI Connect](https://github.com/zakariaeshabi/EMSI_Connect_Supabase) · [Prototype Flutter](https://github.com/zakariaeshabi/Trying_flutter)
