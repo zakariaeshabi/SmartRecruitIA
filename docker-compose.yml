@@ -1,10 +1,13 @@
+name: smartrecruitia
 services:
   db:
     image: postgres:16
+    container_name: smartrecruitia-db
     environment:
       POSTGRES_DB: smartrecruit
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD obligatoire}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -17,3 +20,8 @@ services:
     restart: unless-stopped
 volumes:
   pgdata:
+    external: true
+    name: ${SMARTRECRUIT_DB_VOLUME:-smartrecruit-ai_pgdata}
+secrets:
+  db_password:
+    file: ./.smartrecruit/docker/db-password

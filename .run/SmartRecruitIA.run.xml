@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="SmartRecruitIA" type="CompoundRunConfigurationType">
+    <toRun name="Frontend React" type="js.build_tools.npm" />
+    <toRun name="Backend Spring Boot" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

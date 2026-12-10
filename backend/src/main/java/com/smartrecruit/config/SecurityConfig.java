@@ -3,6 +3,7 @@ package com.smartrecruit.config;
 import com.smartrecruit.security.JwtAuthFilter;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.*;
 import org.springframework.security.config.Customizer;
@@ -96,10 +97,12 @@ public class SecurityConfig {
   }
 
   @Bean
-  CorsConfigurationSource corsConfigurationSource() {
+  CorsConfigurationSource corsConfigurationSource(
+    @Value("${app.cors.allowed-origins}") String allowedOrigins
+  ) {
     CorsConfiguration c = new CorsConfiguration();
     c.setAllowedOrigins(
-      List.of("http://localhost:5173", "http://127.0.0.1:5173")
+      Arrays.stream(allowedOrigins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList()
     );
     c.setAllowedMethods(
       List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")

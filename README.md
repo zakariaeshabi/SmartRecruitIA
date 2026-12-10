@@ -57,30 +57,30 @@ Les captures ci-dessous utilisent des données de démonstration. Les comptes, m
 git clone https://github.com/zakariaeshabi/SmartRecruitIA.git
 cd SmartRecruitIA
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruitDocker.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruit.ps1
 ~~~
 
-Le premier lancement installe les dépendances frontend, compile, exécute les tests backend et construit les images. Les suivants peuvent utiliser -NoBuild.
+Le premier lancement installe les dépendances, compile et exécute les tests. Après compilation, utiliser -NoBuild pour relancer rapidement. Le nom historique Start-SmartRecruitDocker.ps1 appelle désormais le même lanceur.
 
 | Service local | Adresse | Usage |
 |---|---|---|
-| Application | http://localhost:5173 | Connexion, inscription, espaces métier |
-| API | http://localhost:8080/api/health | État de l’API et de PostgreSQL |
-| Administration PostgreSQL | http://localhost:8081 | Interface Adminer locale |
-| PostgreSQL | localhost:5432 | IDE ou client SQL |
+| Application | http://127.0.0.1:5173 | Espaces candidat et recruteur |
+| API SmartRecruit | http://127.0.0.1:18080/api/health | Identité du service et disponibilité PostgreSQL |
+| PostgreSQL | localhost:5432 | IntelliJ ou console SQL |
 
-Dans Docker Desktop, le groupe **smartrecruitia** contient web, api, db et database. Les ports publiés sont limités à la boucle locale. Le volume PostgreSQL existant est réutilisé lorsqu’il est détecté ; aucune suppression de volume n’est nécessaire.
+Dans Docker Desktop, le groupe **smartrecruitia** contient uniquement **db (PostgreSQL)**. Le frontend et le backend s'exécutent dans IntelliJ ou via le lanceur. Le volume existant et les CV sont conservés. Les anciens conteneurs web, api et database ne sont plus nécessaires.
 
-Pour accéder à la base, lancer **Ouvrir-Base.ps1** : le serveur, l’utilisateur et le nom de base sont préparés, et le mot de passe est copié localement pour être collé dans Adminer. Il n’est pas enregistré dans le README.
+**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise localhost:5432 ; les identifiants restent dans la configuration privée.
 
 ### Exécuter dans IntelliJ IDEA
 
 1. Ouvrir le dossier racine et importer backend/pom.xml comme module Maven.
 2. Choisir un JDK 17 et le Node.js local.
-3. Lancer Ouvrir-IntelliJ.ps1 pour préparer PostgreSQL et libérer les ports de l’application Docker.
-4. Sélectionner **SmartRecruit IA**, puis Run.
+3. Sélectionner **SmartRecruitIA**, puis **Run** : les configurations **Backend Spring Boot** et **Frontend React** démarrent ensemble.
 
-Les configurations **01 - Backend Spring Boot** et **02 - Frontend React** peuvent aussi être lancées séparément. La préparation automatique du mode IntelliJ conserve PostgreSQL et libère les ports occupés par le frontend/API Docker, même si le projet est ouvert directement dans l’IDE. Le backend lit les secrets DPAPI à chaque Run. Le frontend Vite et nginx utilisent tous deux le chemin /api.
+PostgreSQL démarre automatiquement si nécessaire. Le backend charge les secrets DPAPI à chaque Run. Le frontend attend une réponse contenant status=UP et service=smartrecruit-api avant de démarrer ; il n'accepte pas la réponse d'un autre projet. Le port 18080 évite le conflit avec les applications utilisant 8080, notamment Med-RDV. Un port occupé par un autre programme provoque un message explicite ; aucun processus étranger n'est arrêté.
+
+Ne pas lancer simultanément les configurations individuelles et le groupe complet. Pour relancer, arrêter le groupe puis utiliser Run ; la préparation sait aussi fermer les anciens services de ce même dossier.
 
 ## Architecture
 
@@ -88,13 +88,10 @@ Les configurations **01 - Backend Spring Boot** et **02 - Frontend React** peuve
 flowchart LR
   C[Candidat] --> WEB[React / TypeScript]
   R[Recruteur] --> WEB
-  subgraph Docker[Projet Docker : smartrecruitia]
-    WEB --> N[Nginx : 5173]
-    N --> API[Spring Boot / Java 17 : 8080]
-    API --> DB[(PostgreSQL 16)]
-    API --> CV[Stockage des CV]
-    A[Adminer local : 8081] --> DB
-  end
+  WEB --> V[Vite : 5173]
+  V --> API[Spring Boot / Java 17 : 18080]
+  API --> DB[(PostgreSQL 16 / Docker : 5432)]
+  API --> CV[Stockage local des CV]
   API --> AI[Gemini API]
   API --> SMTP[SMTP / codes de vérification]
 ~~~
@@ -162,13 +159,13 @@ SmartRecruitIA/
 ├── docs/                    # Captures et documentation
 ├── scripts/                 # Chargement et protection des secrets
 ├── .run/                    # Configurations IntelliJ
-├── compose.full.yml         # Groupe Docker complet
+├── docker-compose.yml       # PostgreSQL uniquement
 └── .github/workflows/       # Vérification CI
 ~~~
 
 ## Configuration
 
-Les valeurs attendues sont décrites dans [docs/CONFIGURATION.md](docs/CONFIGURATION.md). La configuration locale est chiffrée pour le compte Windows dans .smartrecruit/settings.secrets.xml. Le lanceur prépare les fichiers montés comme secrets Docker dans un dossier local protégé et ignoré par Git.
+Les valeurs attendues sont décrites dans [docs/CONFIGURATION.md](docs/CONFIGURATION.md). La configuration locale est chiffrée pour le compte Windows dans .smartrecruit/settings.secrets.xml. Docker reçoit uniquement le mot de passe PostgreSQL. Les secrets IA et SMTP restent côté backend, dans un dossier protégé et ignoré par Git.
 
 La clé Gemini n’est jamais envoyée au navigateur. Les mots de passe de connexion sont hachés ; les codes OTP sont hachés, limités dans le temps et en nombre d’essais.
 
@@ -187,6 +184,7 @@ Le score mesure une couverture textuelle, pas la compétence globale, la personn
 # Depuis frontend
 npm ci
 npm run lint
+npm run test:startup
 npm run build
 
 # Depuis la racine, ports de test libres

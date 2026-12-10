@@ -180,6 +180,20 @@ class BackendApplicationTests {
   }
 
   @Test
+  @Order(0)
+  void publicHealthIdentifiesTheApplicationAndDatabase() throws Exception {
+    Reply health = req("GET", "/api/health", null, null);
+    assertEquals(200, health.status, health.text);
+    assertEquals("UP", health.map().get("status"));
+    assertEquals("smartrecruit-api", health.map().get("service"));
+    for (var origin : Map.of("http://127.0.0.1:5173", 200, "https://untrusted.invalid", 403).entrySet()) {
+      var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health"))
+        .header("Origin", origin.getKey()).GET().build();
+      assertEquals(origin.getValue(), client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+  }
+
+  @Test
   @Order(1)
   void registrationAndRoles() throws Exception {
     recruiter = account("recruiter@smartrecruit.test", "RECRUITER");

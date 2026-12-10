@@ -28,7 +28,7 @@ public class MeController {
   public Map<String, String> health() {
     try {
       jdbc.queryForObject("SELECT 1", Integer.class);
-      return Map.of("status", "UP");
+      return Map.of("status", "UP", "service", "smartrecruit-api");
     } catch (Exception e) {
       throw Access.error(503, "Base de données indisponible.");
     }

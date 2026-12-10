@@ -13,4 +13,4 @@ Stop-OwnedServices $root
 $idea='C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\bin\idea64.exe'
 if(-not(Test-Path -LiteralPath $idea)){throw 'IntelliJ IDEA est introuvable.'}
 Start-Process -FilePath $idea -ArgumentList ('"'+$root+'"') -WorkingDirectory $root -WindowStyle Normal
-Write-Host 'Projet ouvert dans IntelliJ. Sélectionnez SmartRecruit IA puis Run.'
+Write-Host 'Projet ouvert dans IntelliJ. Sélectionnez SmartRecruitIA puis Run.'

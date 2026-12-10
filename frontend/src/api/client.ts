@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL ?? "";
+// Keep credentials and API calls on the application origin.
+const BASE = "";
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -38,7 +39,7 @@ async function request(
       e instanceof DOMException &&
         (e.name === "TimeoutError" || e.name === "AbortError")
         ? "Le serveur met trop de temps à répondre."
-        : "Connexion au serveur impossible. Vérifiez le backend sur le port 8080.",
+        : "Connexion au serveur SmartRecruit impossible. Relancez la configuration SmartRecruitIA.",
     );
   }
   if (!r.ok) {
@@ -50,6 +51,9 @@ async function request(
         : data.error || data.message || message;
     } catch {
       /* A proxy may return a non-JSON error. */
+    }
+    if (url.startsWith("/api/auth/") && [404, 502, 503, 504].includes(r.status)) {
+      message = "Le service de connexion SmartRecruit est indisponible. Relancez SmartRecruitIA et attendez le démarrage du backend.";
     }
     if (r.status === 401 && token && !url.startsWith("/api/auth/")) {
       sessionStorage.removeItem("token");

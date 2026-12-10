@@ -7,16 +7,8 @@ $settings=Import-Clixml -LiteralPath $settingsFile
 $dir=Join-Path $root '.smartrecruit\docker'
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
 Protect-LocalDirectory $dir
-$lines=New-Object 'System.Collections.Generic.List[string]'
-foreach($key in @('DB_PASSWORD','JWT_SECRET','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','SMTP_AUTH','SMTP_STARTTLS','SMTP_SSL')){
- if($settings.ContainsKey($key)){
-  $value=(Get-PlainText $settings[$key]).Replace('\','\\').Replace([string][char]13,'\r').Replace([string][char]10,'\n')
-  $lines.Add($key+'='+$value)
- }
-}
-[IO.File]::WriteAllLines((Join-Path $dir 'smartrecruit.properties'),$lines,[Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $dir 'db-password'),(Get-PlainText $settings.DB_PASSWORD),[Text.UTF8Encoding]::new($false))
-Write-Host 'Secrets Docker locaux préparés, protégés et exclus de Git.'
+Write-Host 'PostgreSQL Docker prepare. Aucun secret IA ou SMTP transmis a Docker.'
 
 if(-not $env:SMARTRECRUIT_DB_VOLUME){
  & docker.exe volume inspect smartrecruit-ai_pgdata *> $null

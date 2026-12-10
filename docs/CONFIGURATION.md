@@ -1,47 +1,32 @@
 # Configuration et accès à la base
 
-## Variables
+## Services locaux
 
-| Variable | Utilisation |
+| Service | Adresse |
 |---|---|
-| DB_URL, DB_USER, DB_PASSWORD | Connexion PostgreSQL |
-| JWT_SECRET | Secret aléatoire d’au moins 32 octets, encodé en Base64 |
-| OPENAI_API_KEY | Clé Gemini pour l’API compatible OpenAI |
-| OPENAI_MODEL | Modèle configuré, par défaut gemini-3.5-flash |
-| OPENAI_BASE_URL | https://generativelanguage.googleapis.com/v1beta/openai |
-| SMTP_HOST, SMTP_PORT | Serveur et port SMTP |
-| SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Identité SMTP et adresse d’envoi |
-| SMTP_AUTH, SMTP_STARTTLS, SMTP_SSL | Sécurité du transport SMTP |
-| UPLOAD_DIR | Stockage des CV |
+| Frontend Vite | http://127.0.0.1:5173 |
+| API SmartRecruit | http://127.0.0.1:18080/api/health |
+| PostgreSQL | localhost:5432, base smartrecruit |
 
-Gmail : hôte smtp.gmail.com, port 587, authentification et STARTTLS activés, SSL implicite désactivé. Le mot de passe doit être un mot de passe d’application Google. Les champs hôte et port ne reçoivent jamais un mot de passe.
+Un seul conteneur est nécessaire : smartrecruitia-db. Le volume PostgreSQL est externe et réutilisé ; ne pas le supprimer pour redémarrer. Sa valeur est conservée dans .smartrecruit/docker/compose.env. Ouvrir-Base.ps1 ouvre psql. Depuis IntelliJ, utiliser une source PostgreSQL avec hôte localhost, port 5432 et base smartrecruit.
 
-## PostgreSQL local
+## Secrets
 
-- Application de gestion : http://localhost:8081
-- Système : PostgreSQL
-- Serveur depuis Adminer : db
-- Serveur depuis IntelliJ : localhost:5432
-- Base : smartrecruit
-- Utilisateur : la valeur DB_USER configurée, par défaut postgres
-- Mot de passe : configuration locale, accessible avec Ouvrir-Base.ps1.
+La configuration privée se trouve dans .smartrecruit/settings.secrets.xml, chiffrée par DPAPI pour le compte Windows. Elle contient DB_URL, DB_USER, DB_PASSWORD, JWT_SECRET, UPLOAD_DIR, OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL et les paramètres SMTP. Docker reçoit uniquement le mot de passe PostgreSQL par fichier secret ; les autres valeurs ne sont pas envoyées au navigateur ni publiées dans Git.
 
-Le volume réellement utilisé est enregistré dans .smartrecruit/docker/compose.env. Une installation nouvelle crée smartrecruitia_pgdata. Une installation existante peut réutiliser smartrecruit-ai_pgdata. Ne pas supprimer ce volume pour redémarrer l’application.
+Gmail : smtp.gmail.com, port 587, authentification et STARTTLS activés, SSL implicite désactivé, mot de passe d'application Google. La disponibilité de Gmail et Gemini n'est pas une condition du démarrage de l'application ; une erreur de fournisseur est traitée au moment de l'opération.
 
-## Commandes Docker
+## Démarrage et diagnostic
 
-Le lanceur recommandé est Start-SmartRecruitDocker.ps1. Pour un contrôle manuel après configuration :
+Dans IntelliJ, lancer le groupe **SmartRecruitIA**. L'alternative autonome est Start-SmartRecruit.ps1 (ou -NoBuild après compilation). L'ancien Start-SmartRecruitDocker.ps1 est un alias de compatibilité.
+
+Le port API par défaut est **18080**. Le frontend transmet /api à cette API et attend son identité smartrecruit-api avant le démarrage. Pour les tests isolés, SMARTRECRUIT_API_URL configure la cible côté serveur Vite et SERVER_PORT le port Spring Boot. Aucune variable VITE_API_URL n'est nécessaire dans le navigateur.
 
 ~~~powershell
-docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml ps
-docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml logs --tail=80 api
-docker compose --env-file .smartrecruit/docker/compose.env -f compose.full.yml stop
+docker compose --env-file .smartrecruit/docker/compose.env ps
+docker compose --env-file .smartrecruit/docker/compose.env logs --tail=80 db
 ~~~
 
-Le mode Docker et le mode IntelliJ utilisent les mêmes ports. Arrêter les configurations Run de l’IDE avant de lancer le groupe Docker. Le lanceur IntelliJ arrête uniquement les services applicatifs Docker de ce projet et conserve la base.
+Les journaux du lanceur autonome sont dans .smartrecruit/logs ; ceux d'IntelliJ sont dans la fenêtre Run. Un programme étranger sur un port SmartRecruit est conservé et le lancement est annulé avec son PID.
 
-## Documentation de référence
-
-- [Secrets Docker Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
-- [Configuration externe Spring Boot](https://docs.spring.io/spring-boot/reference/features/external-config.html)
-- [Mots de passe d’application Google](https://support.google.com/accounts/answer/185833?hl=fr)
+Les tests navigateur utilisent exclusivement 18081 (API), 15173 (frontend), 55432 (PostgreSQL), 11025 (SMTP) et 18025 (Mailpit). Leurs conteneurs et volumes temporaires sont supprimés à la fin ; la base principale reste intacte.

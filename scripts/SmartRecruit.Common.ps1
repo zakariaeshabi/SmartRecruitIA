@@ -100,7 +100,7 @@ function Initialize-Environment {
     $secure=@{}
     foreach($key in $config.Keys){$secure[$key]=if([string]$config[$key]){ConvertTo-SecureString -String ([string]$config[$key]) -AsPlainText -Force}else{New-Object Security.SecureString};[Environment]::SetEnvironmentVariable($key,[string]$config[$key],'Process')}
     $secure | Export-Clixml -LiteralPath $configFile
-    $env:SMTP_TEST_CONNECTION=if($Offline){'false'}else{'true'}
+    $env:SMTP_TEST_CONNECTION='false'
     $env:JAVA_TOOL_OPTIONS='-Duser.timezone=Africa/Casablanca'
     Write-Host 'Configuration chargée. Les secrets sont protégés par votre compte Windows et exclus de Git.'
 }
@@ -140,27 +140,66 @@ function Start-DockerEngine {
 
 function Start-Database {
     param([string]$Root)
-    $fullId=([string](& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')).Trim()
-    if($fullId){
-      $container=(@(& docker.exe inspect $fullId | ConvertFrom-Json))[0]
-      if($container.Config.Labels.'com.docker.compose.project' -eq 'smartrecruitia'){
-        if(-not $container.State.Running){Invoke-Checked docker.exe @('start',$fullId)}
-        for($attempt=0;$attempt -lt 30;$attempt++){
-          if(Test-NativeCommand docker.exe @('exec',$fullId,'pg_isready','-U',$env:DB_USER,'-d','smartrecruit')){return $fullId}
-          Start-Sleep -Seconds 2
+    $ids=@(& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')
+    if($LASTEXITCODE -ne 0){throw 'Docker ne repond pas.'}
+    if($ids.Count){
+        $id=[string]$ids[0]
+        $container=(@(& docker.exe inspect $id | ConvertFrom-Json))[0]
+        if($container.Config.Labels.'com.docker.compose.project' -ne 'smartrecruitia' -or $container.Config.Image -notlike 'postgres:*'){
+            throw 'Le nom smartrecruitia-db appartient a un autre conteneur. Aucun changement effectue.'
         }
-        throw 'PostgreSQL ne répond pas dans le groupe smartrecruitia.'
-      }
+        if(-not $container.State.Running){Invoke-Checked docker.exe @('start',$id)}
+    }else{
+        & (Join-Path $Root 'scripts\Prepare-DockerSecrets.ps1')
+        $compose=Join-Path $Root 'docker-compose.yml'
+        $envFile=Join-Path $Root '.smartrecruit\docker\compose.env'
+        Invoke-Checked docker.exe @('compose','--env-file',$envFile,'-f',$compose,'up','-d','--no-recreate','db')
+        $ids=@(& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')
+        if(-not $ids.Count){throw 'Conteneur PostgreSQL introuvable.'}
+        $id=[string]$ids[0]
     }
-    Push-Location $Root
-    try {
-        Invoke-Checked docker.exe @('compose','up','-d','--no-recreate','db')
-        $id=(& docker.exe compose ps -q db).Trim();if(-not $id){throw 'Conteneur PostgreSQL introuvable.'}
-        $ready=$false
-        for($attempt=0;$attempt -lt 30;$attempt++){if(Test-NativeCommand docker.exe @('exec',$id,'pg_isready','-U',$env:DB_USER,'-d','smartrecruit')){$ready=$true;break};Start-Sleep -Seconds 2}
-        if(-not $ready){throw 'PostgreSQL ne repond pas. Aucune migration appliquee.'}
-        return $id
-    } finally {Pop-Location}
+    for($attempt=0;$attempt -lt 30;$attempt++){
+        if(Test-NativeCommand docker.exe @('exec',$id,'pg_isready','-U',$env:DB_USER,'-d','smartrecruit')){return $id}
+        Start-Sleep -Seconds 2
+    }
+    throw 'PostgreSQL ne repond pas. Donnees conservees, aucune migration lancee.'
+}
+
+# Only restart a listener belonging to this checkout and the expected service.
+function Clear-SmartRecruitPort {
+    param([string]$Root,[int]$Port,[ValidateSet('Backend','Frontend')][string]$Kind)
+    $listeners=@(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    foreach($owner in @($listeners | ForEach-Object {$_.OwningProcess} | Sort-Object -Unique)){
+        $details=Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
+        $command=[string]$details.CommandLine
+        $normalized=$command.Replace('/','\')
+        $sameRoot=$normalized.IndexOf($Root.Replace('/','\'),[StringComparison]::OrdinalIgnoreCase) -ge 0
+        $sameKind=if($Kind -eq 'Backend'){$command -match 'com\.smartrecruit\.BackendApplication|backend-0\.0\.1-SNAPSHOT\.jar'}else{$command -match '[\\/]vite[\\/]bin[\\/]vite\.js'}
+        if(-not($sameRoot -and $sameKind)){
+            throw "Port $Port occupe par un autre programme (PID $owner). Programme conserve, demarrage SmartRecruit annule."
+        }
+        Stop-Process -Id $owner -ErrorAction Stop
+        Write-Host "Ancien service SmartRecruit $Kind arrete (PID $owner)."
+    }
+    for($attempt=0;$attempt -lt 30;$attempt++){
+        if(-not(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)){return}
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Le port $Port ne se libere pas."
+}
+
+function Wait-SmartRecruitApi {
+    param([string]$Uri='http://127.0.0.1:18080/api/health',[int]$Attempts=60,[Diagnostics.Process]$Process)
+    for($attempt=0;$attempt -lt $Attempts;$attempt++){
+        if($Process -and $Process.HasExited){throw 'Le backend SmartRecruit a quitte. Consultez .smartrecruit\logs.'}
+        try{
+            $health=Invoke-RestMethod -Uri $Uri -TimeoutSec 3
+            if($health.status -eq 'UP' -and $health.service -eq 'smartrecruit-api'){return}
+        }catch{}
+        if($attempt%10 -eq 0){Write-Host "Attente de l'API SmartRecruit : $Uri"}
+        Start-Sleep -Seconds 2
+    }
+    throw "API SmartRecruit indisponible ou mauvaise application sur $Uri."
 }
 
 function Backup-Database {
@@ -231,10 +270,14 @@ function Wait-Http {
     throw "Le service $Uri ne répond pas. Consultez les journaux dans .smartrecruit\logs."
 }
 function Stop-SmartRecruitDockerApps {
-  param([string]$Root)
-  $compose=Join-Path $Root 'compose.full.yml'
-  $file=Join-Path $Root '.smartrecruit\docker\compose.env'
-  if((Test-Path -LiteralPath $compose) -and (Test-Path -LiteralPath $file)){
-    Invoke-Checked docker.exe @('compose','--env-file',$file,'-f',$compose,'stop','web','api')
-  }
+    param([string]$Root)
+    foreach($name in @('smartrecruitia-web','smartrecruitia-api','smartrecruitia-database')){
+        $ids=@(& docker.exe ps -q --filter ('name=^/'+$name+'$'))
+        if($ids.Count){
+            $container=(@(& docker.exe inspect ([string]$ids[0]) | ConvertFrom-Json))[0]
+            if($container.Config.Labels.'com.docker.compose.project' -eq 'smartrecruitia'){
+                Invoke-Checked docker.exe @('stop',[string]$ids[0])
+            }
+        }
+    }
 }

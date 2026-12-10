@@ -11,7 +11,7 @@ export default defineConfig({
   outputDir: "../.smartrecruit/ui-results",
   use: {
     actionTimeout: 15000,
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: process.env.PW_BASE_URL || "http://127.0.0.1:15173",
     channel: process.env.PW_CHANNEL || undefined,
     viewport: { width: 1440, height: 1000 },
     screenshot: "only-on-failure",

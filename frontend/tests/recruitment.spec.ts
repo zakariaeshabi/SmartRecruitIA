@@ -1,3 +1,4 @@
+const mailpitUrl = process.env.SMARTRECRUIT_MAILPIT_URL || "http://127.0.0.1:18025";
 import {
   test,
   expect,
@@ -16,7 +17,7 @@ async function otp(request: APIRequestContext, email: string) {
     .poll(
       async () => {
         const listing = await (
-          await request.get("http://127.0.0.1:8025/api/v1/messages")
+          await request.get(mailpitUrl + "/api/v1/messages")
         ).json();
         const message = listing.messages?.find(
           (m: { To: { Address: string }[] }) =>
@@ -25,7 +26,7 @@ async function otp(request: APIRequestContext, email: string) {
         if (!message) return false;
         const full = await (
           await request.get(
-            "http://127.0.0.1:8025/api/v1/message/" + message.ID,
+            mailpitUrl + "/api/v1/message/" + message.ID,
           )
         ).json();
         code = full.Text?.match(/\b[0-9]{6}\b/)?.[0] ?? "";

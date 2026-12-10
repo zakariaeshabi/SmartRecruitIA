@@ -1,7 +1,0 @@
-<component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="SmartRecruit IA" type="CompoundRunConfigurationType">
-    <toRun name="02 - Frontend React" type="js.build_tools.npm" />
-    <toRun name="01 - Backend Spring Boot" type="SpringBootApplicationConfigurationType" />
-    <method v="2" />
-  </configuration>
-</component>
