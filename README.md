@@ -177,6 +177,8 @@ Le score mesure une couverture textuelle, pas la compétence globale, la personn
 
 ## Validation
 
+Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les étapes dans l’ordre pour que Playwright utilise le dernier JAR et la dernière version de l’interface.
+
 ~~~powershell
 # Depuis backend, Docker actif
 .\mvnw.cmd -B -ntp verify
@@ -189,9 +191,16 @@ npm run build
 
 # Depuis la racine, ports de test libres
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitUI.ps1
+
+# Facultatif, avec la configuration locale chiffrée sous Windows
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitRecovery.ps1
 ~~~
 
 Les tests backend utilisent PostgreSQL dans Testcontainers. Les parcours navigateur utilisent une base isolée et un serveur Mailpit pour vérifier réellement le passage du code par SMTP, sans envoyer d’emails de test à une boîte externe. Voir [docs/VALIDATION.md](docs/VALIDATION.md) pour les résultats et limites de la livraison.
+
+L’option `-CheckLiveAi` du script UI ajoute un appel réel à Gemini sur un CV fictif et utilise le quota du compte configuré. Le test de restauration compare les tables de la base locale à une copie temporaire, puis supprime cette copie. Éviter les écritures pendant cette comparaison.
+
+Si la connexion est refusée, vérifier le mot de passe proposé par le navigateur. La commande **Mot de passe oublié ?** envoie un code valable dix minutes. Au cinquième échec, la connexion est bloquée pendant quinze minutes. La réinitialisation par code reste disponible.
 
 ## Données et sauvegardes
 

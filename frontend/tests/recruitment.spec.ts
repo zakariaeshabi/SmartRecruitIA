@@ -11,7 +11,7 @@ const recruiterEmail = "recruiter-" + run + "@smartrecruit.test";
 const candidateEmail = "candidate-" + run + "@smartrecruit.test";
 const title = "Ingénieur Java — QA " + run;
 
-async function otp(request: APIRequestContext, email: string) {
+async function otp(request: APIRequestContext, email: string, subject = "") {
   let code = "";
   await expect
     .poll(
@@ -20,8 +20,8 @@ async function otp(request: APIRequestContext, email: string) {
           await request.get(mailpitUrl + "/api/v1/messages")
         ).json();
         const message = listing.messages?.find(
-          (m: { To: { Address: string }[] }) =>
-            m.To?.some((t) => t.Address === email),
+          (m: { To: { Address: string }[]; Subject: string }) =>
+            m.To?.some((t) => t.Address === email) && m.Subject.includes(subject),
         );
         if (!message) return false;
         const full = await (
@@ -58,9 +58,16 @@ async function register(
     .fill(role === "candidate" ? "Alice QA" : "Recruteur QA");
   await page.getByLabel("Adresse email", { exact: true }).fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
-  await page
-    .getByRole("button", { name: "Créer mon compte", exact: true })
-    .click();
+  // Registration includes password hashing and an SMTP round trip before the form changes.
+  const [registration] = await Promise.all([
+    page.waitForResponse(
+      response => new URL(response.url()).pathname === "/api/auth/register" &&
+        response.request().method() === "POST",
+      { timeout: 45000 },
+    ),
+    page.getByRole("button", { name: "Créer mon compte", exact: true }).click(),
+  ]);
+  expect(registration.status()).toBe(200);
   await expect(
     page.getByText("Vérifiez votre adresse.", { exact: true }),
   ).toBeVisible();
@@ -347,6 +354,70 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   expect(browserErrors).toEqual([]);
   await recruiterContext.close();
   await candidateContext.close();
+});
+
+test("connexion avec des valeurs remplies sans événement par le navigateur", async ({ page, request }) => {
+  const email = "autocomplete-" + run + "@smartrecruit.test";
+  await register(page, request, email, "recruiter");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/login");
+  await page.getByLabel("Mot de passe", { exact: true }).fill("Ancienne valeur fictive");
+  await page.evaluate(({ email, password }) => {
+    // Simulate a password manager updating both displayed values without input/change events.
+    document.querySelector<HTMLInputElement>('input[name="email"]')!.value = email.toUpperCase();
+    document.querySelector<HTMLInputElement>('input[name="password"]')!.value = password;
+  }, { email, password });
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("main.sr-content")).toBeVisible();
+});
+
+test("mot de passe oublié après un refus, code par email, nouvelle connexion et révocation", async ({ page, request }) => {
+  const email = "recovery-" + run + "@smartrecruit.test";
+  const replacement = "Nouveau mot fictif !";
+  await register(page, request, email, "recruiter");
+  const token = await page.evaluate(() => sessionStorage.getItem("token"));
+  expect(token).toBeTruthy();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/login");
+  await page.getByLabel("Adresse email", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("Mot de passe incorrect");
+  await page.getByRole("button", { name: "Afficher le mot de passe" }).click();
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Mot de passe oublié");
+  await page.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await expect(page.getByLabel("Adresse email", { exact: true })).toHaveValue(email);
+  await page.getByRole("button", { name: "Recevoir un code" }).click();
+  const next = page.getByLabel("Nouveau mot de passe", { exact: true });
+  await expect(next).toHaveAttribute("type", "password");
+  await expect(next).toHaveValue("");
+  const code = await otp(request, email, "Réinitialisez");
+  await page.getByLabel("Code reçu par email").fill(code);
+  await next.fill(replacement);
+  await page.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
+  await expect(page.getByRole("status")).toContainText("Mot de passe modifié");
+  const old = await request.get("/api/me", { headers: { Authorization: "Bearer " + token } });
+  expect(old.status()).toBe(401);
+  const replay = await request.post("/api/auth/reset", { data: { email, code, password } });
+  expect(replay.status()).toBe(400);
+  await expect(page.getByLabel("Mot de passe", { exact: true })).toHaveValue("");
+  await page.getByLabel("Mot de passe", { exact: true }).fill(replacement);
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("main.sr-content")).toBeVisible();
+});
+
+test("inscription interrompue, reprise de la vérification depuis la connexion", async ({ page, request }) => {
+  const email = "pending-" + run + "@smartrecruit.test";
+  const created = await request.post("/api/auth/register", {
+    data: { email, password, fullName: "Profil fictif", role: "CANDIDATE" },
+  });
+  expect(created.status()).toBe(200);
+  await login(page, email);
+  await expect(page.getByLabel("Code reçu par email")).toBeVisible();
+  await page.getByLabel("Code reçu par email").fill(await otp(request, email));
+  await page.getByRole("button", { name: "Vérifier et continuer" }).click();
+  await expect(page).toHaveURL(/\/candidate$/);
 });
 
 test("authentification responsive sans débordement", async ({ page }) => {

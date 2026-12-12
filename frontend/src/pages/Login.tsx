@@ -1,5 +1,5 @@
 import BrandMark from "../components/BrandMark";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
   Eye,
@@ -11,17 +11,16 @@ import {
   BriefcaseBusiness,
 } from "lucide-react";
 import { useAuth } from "../context/auth";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import "../product.css";
 type Mode = "login" | "register" | "verify" | "forgot" | "reset";
 export default function Login() {
   const { user, login, acceptSession } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [address, setAddress] = useState("");
+  const emailInput = useRef<HTMLInputElement>(null);
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("RECRUITER");
-  const [code, setCode] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,15 +29,21 @@ export default function Login() {
     return (
       <Navigate to={user.role === "CANDIDATE" ? "/candidate" : "/"} replace />
     );
-  const change = (m: Mode) => {
+  const change = (m: Mode, nextAddress = emailInput.current?.value.trim() ?? address) => {
+    setAddress(nextAddress);
     setMode(m);
     setError("");
     setMessage("");
-    setCode("");
-    setPassword("");
+    setVisible(false);
   };
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+    // Password managers can fill the DOM without firing a React change event.
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const code = String(form.get("code") ?? "");
     setBusy(true);
     setError("");
     setMessage("");
@@ -51,7 +56,7 @@ export default function Login() {
           fullName,
           role,
         });
-        setMode("verify");
+        change("verify", email);
         setMessage(
           "Un code de vérification a été envoyé par email. Il expire dans 10 minutes.",
         );
@@ -62,17 +67,26 @@ export default function Login() {
       }
       if (mode === "forgot") {
         const r = await api.post("/api/auth/forgot", { email });
-        setMode("reset");
+        change("reset", email);
         setMessage(r.message);
       }
       if (mode === "reset") {
         const r = await api.post("/api/auth/reset", { email, code, password });
-        setMode("login");
-        setPassword("");
+        change("login", email);
         setMessage(r.message);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Opération impossible");
+      if (mode === "login" && e instanceof ApiError && e.status === 403) {
+        change("verify", email);
+        setMessage("Saisissez le code reçu par email ou demandez un nouveau code.");
+      } else if (
+        mode === "login" && e instanceof ApiError &&
+        e.status === 401 && e.message === "Identifiants invalides."
+      ) {
+        setError("Adresse email ou mot de passe incorrect. Vérifiez les données enregistrées par votre navigateur ou utilisez « Mot de passe oublié ? ».");
+      } else {
+        setError(e instanceof Error ? e.message : "Opération impossible");
+      }
     } finally {
       setBusy(false);
     }
@@ -80,10 +94,11 @@ export default function Login() {
   async function resend() {
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const r = await api.post(
         mode === "reset" ? "/api/auth/forgot" : "/api/auth/resend",
-        { email },
+        { email: address },
       );
       setMessage(r.message);
     } catch (e) {
@@ -149,7 +164,7 @@ export default function Login() {
                 ? "Connectez-vous pour poursuivre votre parcours."
                 : "Saisissez les informations demandées pour continuer."}
           </p>
-          <form className="sr-form" onSubmit={submit}>
+          <form key={mode} className="sr-form" onSubmit={submit}>
             {mode === "register" && (
               <>
                 <div className="account-choices">
@@ -187,9 +202,10 @@ export default function Login() {
               <input
                 required
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
+                name="email"
+                ref={emailInput}
+                defaultValue={address}
+                autoComplete="username"
                 maxLength={254}
                 readOnly={mode === "verify" || mode === "reset"}
               />
@@ -202,8 +218,7 @@ export default function Login() {
                   pattern="[0-9]{6}"
                   inputMode="numeric"
                   maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  name="code"
                   autoComplete="one-time-code"
                 />
                 <small>
@@ -223,8 +238,7 @@ export default function Login() {
                     type={visible ? "text" : "password"}
                     minLength={mode === "login" ? 1 : 10}
                     maxLength={72}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    name="password"
                     autoComplete={
                       mode === "login" ? "current-password" : "new-password"
                     }
@@ -276,19 +290,19 @@ export default function Login() {
           )}
           {mode === "login" && (
             <>
-              <button className="text-button" onClick={() => change("forgot")}>
+              <button disabled={busy} className="text-button" onClick={() => change("forgot")}>
                 Mot de passe oublié ?
               </button>
               <div className="auth-switch">
                 Pas encore de compte ?{" "}
-                <button onClick={() => change("register")}>
+                <button disabled={busy} onClick={() => change("register")}>
                   Créer un compte
                 </button>
               </div>
             </>
           )}
           {mode !== "login" && (
-            <button className="text-button" onClick={() => change("login")}>
+            <button disabled={busy} className="text-button" onClick={() => change("login")}>
               Retour à la connexion
             </button>
           )}

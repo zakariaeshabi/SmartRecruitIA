@@ -57,6 +57,7 @@ public class AiService {
       )
     );
     for (var m : history) {
+      if (m == null) throw Access.error(400, "Message absent ou invalide.");
       String content = m.get("content");
       if (content == null || content.length() > 4000) throw Access.error(
         400,
@@ -105,7 +106,7 @@ public class AiService {
       );
     } catch (ResourceAccessException e) {
       throw Access.error(504, "Connexion IA impossible ou délai dépassé.");
-    } catch (ClassCastException | NullPointerException e) {
+    } catch (RestClientException | ClassCastException | NullPointerException e) {
       throw Access.error(502, "Format de réponse IA invalide.");
     }
   }

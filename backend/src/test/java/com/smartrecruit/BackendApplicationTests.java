@@ -1311,6 +1311,101 @@ class BackendApplicationTests {
       req("DELETE", "/api/offers/" + draft.id(), recruiter, null).status
     );
   }
+  @Test @Order(17)
+  void httpProtocolErrorsKeepTheirStatusInsteadOfBecomingServerErrors() throws Exception {
+    assertEquals(404, req("GET", "/api/auth/nonexistent-audit-route", null, null).status);
+    assertEquals(405, req("GET", "/api/auth/login", null, null).status);
+    var unsupported = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/auth/login"))
+      .header("Content-Type", "text/plain").POST(HttpRequest.BodyPublishers.ofString("invalid")).build();
+    assertEquals(415, client.send(unsupported, HttpResponse.BodyHandlers.ofString()).statusCode());
+    var malformed = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/auth/login"))
+      .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{broken")).build();
+    assertEquals(400, client.send(malformed, HttpResponse.BodyHandlers.ofString()).statusCode());
+  }
+
+  HttpResponse<String> uploadAuditDocument(String token, String filename, byte[] bytes) throws Exception {
+    String boundary = "AuditBoundary" + UUID.randomUUID().toString().replace("-", "");
+    var multipart = new java.io.ByteArrayOutputStream();
+    multipart.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" +
+      filename + "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    multipart.write(bytes);
+    multipart.write(("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/candidate/resumes"))
+      .header("Authorization", "Bearer " + token).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+      .POST(HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray())).build();
+    return client.send(request, HttpResponse.BodyHandlers.ofString());
+  }
+
+  @Test @Order(18)
+  void docxUploadDownloadAndRejectedDocumentsDoNotCorruptTheDossier() throws Exception {
+    String owner = account("docx-audit@smartrecruit.test", "CANDIDATE");
+    byte[] bytes;
+    try (var doc = new org.apache.poi.xwpf.usermodel.XWPFDocument(); var out = new java.io.ByteArrayOutputStream()) {
+      doc.createParagraph().createRun().setText("CV fictif : Études en ingénierie. Java PostgreSQL.");
+      doc.write(out);
+      bytes = out.toByteArray();
+    }
+    var uploaded = uploadAuditDocument(owner, "cv-audit.docx", bytes);
+    assertEquals(200, uploaded.statusCode(), uploaded.body());
+    assertTrue(uploaded.body().contains("Java"));
+    long id = ((Number) json.readValue(uploaded.body(), Map.class).get("id")).longValue();
+    var download = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/resumes/" + id + "/download"))
+      .header("Authorization", "Bearer " + owner).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+    assertEquals(200, download.statusCode());
+    assertArrayEquals(bytes, download.body());
+    assertTrue(download.headers().firstValue("Content-Disposition").orElse("").contains("attachment"));
+    assertEquals(401, req("GET", "/api/resumes/" + id + "/download", null, null).status);
+    String stranger = account("foreign-docx-audit@smartrecruit.test", "CANDIDATE");
+    assertEquals(404, req("GET", "/api/resumes/" + id + "/download", stranger, null).status);
+    assertEquals(422, uploadAuditDocument(owner, "fake.pdf", "not a pdf".getBytes()).statusCode());
+    assertEquals(422, uploadAuditDocument(owner, "fake.docx", "not a docx".getBytes()).statusCode());
+    assertEquals(400, uploadAuditDocument(owner, "empty.pdf", new byte[0]).statusCode());
+    assertEquals(400, uploadAuditDocument(owner, "cv.html", "<script>bad()</script>".getBytes()).statusCode());
+    assertEquals(1, json.readValue(req("GET", "/api/candidate/resumes", owner, null).text, List.class).size());
+  }
+
+  @Test @Order(19)
+  void lockStartsOnFifthFailureAndAnExpiredLockAllowsAFreshWindow() throws Exception {
+    String email = "login-window@smartrecruit.test";
+    account(email, "RECRUITER");
+    var user = users.findByEmail(email).orElseThrow();
+    user.setFailedLogins(4);
+    users.saveAndFlush(user);
+    var incorrect = Map.of("email", email, "password", "IncorrectTestPassword!");
+    var correct = Map.of("email", email.toUpperCase(Locale.ROOT), "password", "SecureTestPass123!");
+    var blocked = req("POST", "/api/auth/login", null, incorrect);
+    assertEquals(429, blocked.status);
+    assertTrue(blocked.text.contains("15 minutes"));
+    assertEquals(429, req("POST", "/api/auth/login", null, correct).status);
+    user = users.findByEmail(email).orElseThrow();
+    assertEquals(5, user.getFailedLogins());
+    assertTrue(user.getLockedUntil().isAfter(LocalDateTime.now()));
+    user.setLockedUntil(LocalDateTime.now().minusSeconds(1));
+    users.saveAndFlush(user);
+    assertEquals(401, req("POST", "/api/auth/login", null, incorrect).status);
+    user = users.findByEmail(email).orElseThrow();
+    assertEquals(1, user.getFailedLogins());
+    assertNull(user.getLockedUntil());
+    assertEquals(200, req("POST", "/api/auth/login", null, correct).status);
+    assertEquals(0, users.findByEmail(email).orElseThrow().getFailedLogins());
+  }
+
+  @Test @Order(20)
+  void passwordChangeClearsPreviousFailuresAndRevokesTheOldSession() throws Exception {
+    String email = "change-credentials@smartrecruit.test";
+    String token = account(email, "RECRUITER");
+    var user = users.findByEmail(email).orElseThrow();
+    user.setFailedLogins(3);
+    users.saveAndFlush(user);
+    String replacement = "Changed QA Password!";
+    assertEquals(200, req("PUT", "/api/me/password", token, Map.of(
+      "currentPassword", "SecureTestPass123!", "newPassword", replacement)).status);
+    assertEquals(0, users.findByEmail(email).orElseThrow().getFailedLogins());
+    assertEquals(401, req("GET", "/api/me", token, null).status);
+    assertEquals(200, req("POST", "/api/auth/login", null, Map.of(
+      "email", email, "password", replacement)).status);
+  }
+
   @Test @Order(16)
   void sharedProfileAppearsOnlyForChosenRecruiter() throws Exception {
     String token = account("shared-profile@smartrecruit.test", "CANDIDATE");

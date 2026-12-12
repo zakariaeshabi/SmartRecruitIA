@@ -72,16 +72,23 @@ public class AuthController {
       401,
       "Compte désactivé. Contactez le responsable du projet."
     );
-    if (
-      u.getLockedUntil() != null &&
-      u.getLockedUntil().isAfter(LocalDateTime.now())
-    ) throw Access.error(429, "Trop de tentatives. Réessayez dans 15 minutes.");
+    var now = LocalDateTime.now();
+    if (u.getLockedUntil() != null) {
+      if (u.getLockedUntil().isAfter(now)) {
+        long minutes = (Duration.between(now, u.getLockedUntil()).toSeconds() / 60) + 1;
+        throw Access.error(429, "Connexion temporairement bloquée. Réessayez dans "
+          + minutes + (minutes == 1 ? " minute." : " minutes.") + " Vous pouvez réinitialiser votre mot de passe.");
+      }
+      // After the lock expires, start a fresh attempt window.
+      u.setFailedLogins(0);
+      u.setLockedUntil(null);
+    }
     if (!encoder.matches(r.password(), u.getPassword())) {
       u.setFailedLogins(u.getFailedLogins() + 1);
-      if (u.getFailedLogins() >= 5) u.setLockedUntil(
-        LocalDateTime.now().plusMinutes(15)
-      );
-      users.save(u);
+      if (u.getFailedLogins() >= 5) {
+        u.setLockedUntil(now.plusMinutes(15));
+        throw Access.error(429, "Connexion temporairement bloquée pendant 15 minutes. Vous pouvez réinitialiser votre mot de passe.");
+      }
       throw Access.error(401, "Identifiants invalides.");
     }
     if (!u.isEmailVerified()) throw Access.error(

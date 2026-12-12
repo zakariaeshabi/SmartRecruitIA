@@ -1088,6 +1088,22 @@
   }
 }
 @media (max-width: 767px) {
+  .sr-row-2,
+  .sr-row-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-row-2 > .sr-card,
+  .sr-row-3 > .sr-card {
+    min-width: 0;
+  }
+  .sr-card-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .sr-table-tools {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
   .sr-header {
     flex-wrap: wrap;
     padding: 16px 16px 4px;

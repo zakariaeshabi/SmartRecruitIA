@@ -1,26 +1,55 @@
-# Validation de la livraison
+# SmartRecruit IA · Validation du 12 décembre 2026
 
-Vérifications locales du **10 décembre 2026**, Java 17, Node.js 24, Chrome et Docker Desktop. Comptes et CV de test fictifs ; base principale conservée.
+**45 tests automatisés réussis** sur Windows, avec Java 17, Node.js 24, Chrome, Docker Desktop et PostgreSQL 16. Les contrôles de restauration, de dépendances et de disponibilité sont comptés séparément.
 
-| Vérification | Résultat |
+| Suite | Résultat | Vérifications principales |
+|---|---:|---|
+| Intégration Spring Boot et PostgreSQL | 21/21 | Connexion, codes à usage unique, profils, permissions, candidatures, fichiers, entretiens et migrations |
+| Contrat du service IA | 4/4 | Contexte transmis, historique invalide, quota et réponses mal formées |
+| Extraction de CV | 5/5 | PDF, DOCX, accents, fichiers vides, corrompus ou non pris en charge |
+| Démarrage de React | 4/4 | Identité de l’API, mauvaise application, route absente et démarrage retardé |
+| Parcours Playwright dans Chrome | 11/11 | Authentification, navigation, accessibilité des boutons, partage et synchronisation entre les deux rôles |
+
+## Connexion et récupération du compte
+
+Le message « Identifiants invalides » correspond à un refus de connexion par l’API. Il ne permet pas à lui seul de déterminer quelle valeur a été saisie. Le formulaire lit maintenant les valeurs présentes dans les champs au moment de l’envoi. Le test Chrome reproduit le cas où un gestionnaire de mots de passe les remplit sans déclencher d’événement React.
+
+Après cinq échecs, la connexion est suspendue quinze minutes. Le serveur signale le blocage dès le cinquième échec et réinitialise le compteur après expiration. La modification du mot de passe efface aussi les anciens échecs. Le parcours de récupération vérifie la réception du code dans Mailpit, le changement de mot de passe, le refus d’une deuxième utilisation du code, la révocation de l’ancienne session et la connexion avec le nouveau mot de passe.
+
+L’inscription peut reprendre après fermeture de la page. Quand le mot de passe est correct et que l’adresse reste à confirmer, le formulaire affiche l’étape du code.
+
+## Parcours de recrutement
+
+Les essais ont utilisé des comptes et CV fictifs. Les tests ont ouvert 12 pages recruteur et 10 pages candidat à 1 440 et 390 pixels de largeur. Ils contrôlent la route, le contenu principal, le débordement horizontal, les erreurs JavaScript et les réponses serveur en erreur. Les cartes du tableau de bord peuvent désormais rétrécir et leurs commandes passer à la ligne.
+
+Le parcours commun couvre la publication d’une offre, le partage du profil, l’import et le téléchargement du CV, la candidature, la sélection, la confirmation d’entretien et les notifications. Les scénarios complémentaires couvrent le thème sombre, le contraste des boutons, le refus d’accès entre rôles, une session invalide, une panne réseau simulée et la récupération de la session. Le profil, le téléphone, les préférences et le jeton de test sont revérifiés après redémarrage du serveur.
+
+## Vérifications complémentaires
+
+| Contrôle | Résultat |
 |---|---|
-| Maven verify / PostgreSQL Testcontainers | **17 tests réussis**, 0 échec, 0 erreur, 0 ignoré |
-| TypeScript / build Vite / lint oxlint | Réussis |
-| Protection du démarrage frontend | **4 tests réussis** : identité SmartRecruit, refus d'une autre API, refus 404, attente d'un démarrage retardé |
-| Playwright / Chrome | **3 scénarios réussis** |
-| Démarrage IntelliJ | Groupe SmartRecruitIA lancé deux fois ; frontend et API identifiée disponibles |
-| Lanceur autonome -NoBuild | Démarrage réussi après arrêt des anciens services de ce même dossier |
-| Coexistence avec Med-RDV | Med-RDV reste sur 8080 ; SmartRecruit utilise 18080 ; processus Med-RDV conservé |
-| Protection des processus | Un port étranger est refusé sans arrêt du processus propriétaire |
-| Docker principal | Uniquement PostgreSQL smartrecruitia-db, volume existant conservé |
-| Routage de connexion | /api/auth/login atteint SmartRecruit via le frontend ; une identité invalide reçoit 401, au lieu du 404 d'un autre projet |
-| CORS | Origine locale autorisée, origine étrangère refusée ; configuration de test isolée |
-| Contrôle de publication | Gitleaks : aucune fuite détectée dans les fichiers de la correction ; secrets et données personnelles exclus |
+| Compilation | Maven `verify`, TypeScript, Vite et oxlint réussis. Les fichiers de test Playwright ont également été vérifiés par TypeScript. |
+| IntelliJ IDEA | Le groupe `SmartRecruitIA` lance `Frontend React` et `Backend Spring Boot`. L’API et le proxy répondent avec l’identité `smartrecruit-api`. |
+| HTTP | Les ports 18080 et 5173 renvoient les statuts attendus pour la santé du service (200), l’accès sans session (401), une route absente (404), une méthode refusée (405), un format non accepté (415) et du JSON incorrect (400). Les origines CORS locale et étrangère ont été contrôlées. |
+| Sauvegarde | Déchiffrement et restauration dans une base temporaire. Les nombres de lignes et les empreintes des 12 tables correspondent. La base d’origine est restée intacte pendant le contrôle. Les fichiers de CV ont été vérifiés séparément par SHA-256. |
+| Email | Authentification Gmail avec certificat TLS vérifié. Les emails applicatifs ont été livrés à Mailpit en local. Aucun email de test n’a été envoyé à une adresse externe. |
+| Gemini | L’appel réel via `/api/agent/chat` a abouti avec le modèle `gemini-3.5-flash`. La réponse mentionne les deux compétences attendues du CV fictif, Java et PostgreSQL. |
+| Dépendances | `npm audit` n’a signalé aucun avis pour les 220 dépendances recensées. Sur le JAR final, [OSV](https://osv.dev/) n’a signalé aucun avis connu pour les 103 bibliothèques identifiées. Les coordonnées ont été établies à partir des empreintes des JAR locaux et du manifeste de l’outil Spring Boot. |
+| Configuration et secrets | 13 scripts PowerShell analysés, configurations XML et Docker Compose valides. Gitleaks n’a signalé aucune fuite dans les sources examinées et les six commits locaux. Les fichiers privés et les CV personnels sont exclus de Git. |
 
-Les tests backend couvrent les rôles, autorisations, profils, préférences, offres, CV, candidatures, OTP, réinitialisation, entretiens, migrations, partage et identité du service.
+Apache POI OOXML a été mis à jour de 5.3.0 vers 5.5.1 pour corriger le problème de validation des documents décrit dans [l’avis CVE-2025-31672](https://github.com/advisories/GHSA-gmg8-593g-7mv3). Le test d’intégration compare les octets du DOCX importé et téléchargé, puis vérifie que des fichiers incorrects n’altèrent pas le dossier existant.
 
-Les parcours navigateur couvrent l'inscription avec réception SMTP dans Mailpit, la connexion, la modification du profil, les préférences, les offres, le partage candidat, le dépôt et téléchargement du CV, les candidatures, les entretiens, les notifications, le contraste du mode sombre et l'affichage mobile.
+## Disponibilité et limites
 
-Les tests navigateur utilisent des ports séparés : API 18081, interface 15173, PostgreSQL 55432, SMTP 11025 et Mailpit 18025. Ils n'utilisent pas les comptes ou CV réels. Les conteneurs et volumes temporaires sont supprimés en fin de test.
+Avec six requêtes simultanées, les deux séries de 48 appels à `/api/health` via le port 5173 ont toutes abouti. Pendant la première campagne, en parallèle des tests Chrome, la médiane était de 214,1 ms et le 95ᵉ percentile de 3 650,9 ms. Après les tests, sur la version finale, ces valeurs étaient de 69,2 ms et 95,6 ms. Ces deux mesures ont été prises dans des conditions différentes.
 
-Les vérifications Gemini et Gmail réelles de la livraison précédente ne sont pas réexécutées par ces tests. Le démarrage ne dépend plus d'un appel préalable à ces fournisseurs. La réception d'un email externe, la disponibilité des fournisseurs et la qualité de chaque réponse libre de l'IA restent à vérifier selon l'usage.
+Cette mesure locale vérifie le chemin React, API et base de données. Elle ne mesure pas la capacité maximale du serveur. Les dimensions mobiles ont été reproduites dans Chrome. La livraison en boîte de réception externe, les autres navigateurs et l’exactitude de toute réponse possible de l’IA ne sont pas garanties.
+
+## Reproduire les contrôles
+
+Les [commandes du README](../README.md#validation) sont à exécuter dans l’ordre. Attendre la fin de la compilation IntelliJ avant Maven, puis la fin de Maven avant Playwright. Les deux compilateurs partagent le dossier `backend/target`. Une compilation simultanée a perturbé une première exécution. Le test d’inscription attend désormais explicitement la réponse HTTP de création du compte avant de vérifier l’affichage du code.
+
+- `Test-SmartRecruitUI.ps1` utilise les ports 18081, 15173, 55432, 11025 et 18025. Il supprime ses conteneurs et volumes temporaires en fin de test.
+- `-CheckLiveAi` active l’appel réel au fournisseur configuré, avec des données fictives. Si ce contrôle échoue, le script le signale par un code de sortie en erreur.
+- `Test-SmartRecruitRecovery.ps1` nécessite le compte Windows ayant chiffré la configuration et le droit de créer une base temporaire. Éviter toute modification de la base pendant la comparaison. La sauvegarde chiffrée reste privée dans `.smartrecruit/audit-recovery`.
+- Les journaux et le rapport Playwright restent sous `.smartrecruit`. La base habituelle utilise uniquement le conteneur `smartrecruitia-db`.

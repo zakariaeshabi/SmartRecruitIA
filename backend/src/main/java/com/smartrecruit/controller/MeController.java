@@ -106,6 +106,8 @@ public class MeController {
       !encoder.matches(p.currentPassword(), u.getPassword())
     ) throw Access.error(400, "Mot de passe actuel incorrect.");
     u.setPassword(encoder.encode(p.newPassword()));
+    u.setFailedLogins(0);
+    u.setLockedUntil(null);
     u.setTokenVersion(u.getTokenVersion() + 1);
     users.save(u);
     return Map.of("message", "Mot de passe modifié. Reconnectez-vous.");

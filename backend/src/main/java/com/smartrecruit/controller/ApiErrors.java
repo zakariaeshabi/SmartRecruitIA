@@ -11,6 +11,26 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class ApiErrors {
 
+  @ExceptionHandler({
+    org.springframework.web.servlet.resource.NoResourceFoundException.class,
+    org.springframework.web.servlet.NoHandlerFoundException.class,
+  })
+  ResponseEntity<?> notFound(Exception e) {
+    return ResponseEntity.status(404).body(Map.of("error", "Ressource introuvable."));
+  }
+
+  @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+  ResponseEntity<?> method(org.springframework.web.HttpRequestMethodNotSupportedException e) {
+    HttpHeaders headers = new HttpHeaders();
+    if (e.getSupportedHttpMethods() != null) headers.setAllow(e.getSupportedHttpMethods());
+    return new ResponseEntity<>(Map.of("error", "Méthode HTTP non autorisée."), headers, HttpStatus.METHOD_NOT_ALLOWED);
+  }
+
+  @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+  ResponseEntity<?> media(Exception e) {
+    return ResponseEntity.status(415).body(Map.of("error", "Type de contenu non pris en charge."));
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   ResponseEntity<?> status(ResponseStatusException e) {
     return ResponseEntity.status(e.getStatusCode()).body(
@@ -49,6 +69,9 @@ public class ApiErrors {
   @ExceptionHandler({
     IllegalArgumentException.class,
     org.springframework.http.converter.HttpMessageNotReadableException.class,
+    org.springframework.web.bind.MissingServletRequestParameterException.class,
+    org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+    org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
   })
   ResponseEntity<?> invalid(Exception e) {
     return ResponseEntity.badRequest().body(

@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param()
+param([switch]$CheckLiveAi)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'scripts\SmartRecruit.Common.ps1')
 $project='smartrecruitqa'+[guid]::NewGuid().ToString('N').Substring(0,10)
@@ -7,7 +7,7 @@ $qaRoot=Join-Path $PSScriptRoot ('.smartrecruit\qa\'+$project)
 $processes=@()
 $qaCompose=Join-Path $qaRoot 'compose.yml'
 $savedEnvironment=@{}
-$names=@('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','UPLOAD_DIR','OPENAI_API_KEY','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','SMTP_AUTH','SMTP_STARTTLS','SMTP_SSL','SMTP_TEST_CONNECTION','JAVA_TOOL_OPTIONS','SERVER_PORT','APP_CORS_ALLOWED_ORIGINS','SMARTRECRUIT_API_URL','PW_BASE_URL','SMARTRECRUIT_MAILPIT_URL','PW_CHANNEL')
+$names=@('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','UPLOAD_DIR','OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','SMTP_AUTH','SMTP_STARTTLS','SMTP_SSL','SMTP_TEST_CONNECTION','JAVA_TOOL_OPTIONS','SERVER_PORT','APP_CORS_ALLOWED_ORIGINS','SMARTRECRUIT_API_URL','PW_BASE_URL','SMARTRECRUIT_MAILPIT_URL','PW_CHANNEL')
 foreach($name in $names){$savedEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
 try {
     Assert-Tools
@@ -55,6 +55,12 @@ services:
     $auth=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/auth/login' -ContentType 'application/json' -Body (@{email=$qaEmail;password='SmartRecruitQa123!'}|ConvertTo-Json)
     Stop-Process -Id $backend.Id
     $backend.WaitForExit(5000)|Out-Null
+    if($CheckLiveAi){
+        $settings=Import-Clixml -LiteralPath (Join-Path $PSScriptRoot '.smartrecruit\settings.secrets.xml')
+        foreach($key in @('OPENAI_API_KEY','OPENAI_MODEL','OPENAI_BASE_URL')){
+            if($settings.ContainsKey($key)){[Environment]::SetEnvironmentVariable($key,(Get-PlainText $settings[$key]),'Process')}
+        }
+    }
     $restarted=Start-Process -FilePath (Get-Command java.exe).Source -ArgumentList @('-jar',('"'+$jar+'"')) -WorkingDirectory (Join-Path $PSScriptRoot 'backend') -RedirectStandardOutput (Join-Path $qaRoot 'backend-restart.log') -RedirectStandardError (Join-Path $qaRoot 'backend-restart.err.log') -WindowStyle Hidden -PassThru
     $processes+=$restarted
     Wait-SmartRecruitApi -Uri 'http://127.0.0.1:18081/api/health'
@@ -62,6 +68,24 @@ services:
     $me=[Text.Encoding]::UTF8.GetString($meResponse.RawContentStream.ToArray())|ConvertFrom-Json
     if($me.fullName -ne 'Recruteur QA modifié' -or $me.phone -ne '+212600000000' -or $me.theme -ne 'dark' -or $me.compactView){throw 'La persistance après redémarrage du backend a échoué.'}
     Write-Host 'Persistance après redémarrage du backend : profil, téléphone, préférences et session JWT vérifiés.'
+    if($CheckLiveAi){
+        $live=[ordered]@{status='FAIL';model=$env:OPENAI_MODEL;syntheticDataOnly=$true;throughBackend=$true}
+        try{
+            $headers=@{Authorization=('Bearer '+$auth.token)}
+            $offers=Invoke-RestMethod -Uri 'http://127.0.0.1:18081/api/offers' -Headers $headers
+            $candidates=Invoke-RestMethod -Uri 'http://127.0.0.1:18081/api/candidates' -Headers $headers
+            $body=@{offerId=$offers[0].id;candidateId=$candidates[0].id;messages=@(@{role='user';content='Cite deux competences explicitement presentes dans ce CV avec une citation exacte. Ne suppose aucune autre competence.'})}|ConvertTo-Json -Depth 6
+            $reply=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/agent/chat' -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 80
+            if(-not $reply.reply -or $reply.reply -notmatch 'Java' -or $reply.reply -notmatch 'PostgreSQL'){throw 'Reponse recue mais les competences attendues du CV fictif ne sont pas citees.'}
+            $live.status='PASS'
+            Write-Host 'Gemini reel : reponse contextuelle obtenue via le backend avec un CV fictif.'
+        }catch{
+            $live.reason=$_.Exception.Message
+            Write-Host ('Gemini reel non valide : '+$_.Exception.Message)
+        }
+        $live|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $qaRoot 'live-ai-result.json') -Encoding UTF8
+        if($live.status -ne 'PASS'){throw 'Le test Gemini demande a echoue. Voir le rapport local live-ai-result.json.'}
+    }
     Write-Host 'Tests UI réussis avec PostgreSQL et envoi SMTP réel vers Mailpit local. Aucune livraison vers une boîte externe nʼa été testée.' -ForegroundColor Green
 } finally {
     foreach($process in $processes){if(-not $process.HasExited){Stop-Process -Id $process.Id -ErrorAction SilentlyContinue}}
