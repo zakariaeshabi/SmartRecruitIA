@@ -61,13 +61,9 @@ public class DashboardController {
       .filter(m -> offerIds.contains(m.getOfferId()))
       .toList();
     List<Interview> is = interviews
-      .findAll()
+      .findByOwnerIdOrderByStartsAtAsc(access.id())
       .stream()
-      .filter(
-        i ->
-          Objects.equals(i.getOwnerId(), access.id()) &&
-          !"CANCELLED".equals(i.getStatus())
-      )
+      .filter(i -> !"CANCELLED".equals(i.getStatus()))
       .toList();
     var apps = applications.findByOwnerId(access.id());
     LocalDateTime now = LocalDateTime.now();
@@ -177,7 +173,6 @@ public class DashboardController {
     List<Map<String, Object>> upcoming = is
       .stream()
       .filter(i -> i.getStartsAt() != null && i.getStartsAt().isAfter(now))
-      .sorted(Comparator.comparing(Interview::getStartsAt))
       .limit(5)
       .map(i -> {
         Candidate c = candById.get(i.getCandidateId());

@@ -74,24 +74,90 @@ export function Feedback({
     </>
   );
 }
+interface RecruiterVisibility {
+  id: number;
+  name: string;
+  company: string;
+  shared: boolean;
+  canUnshare: boolean;
+}
+
 function ProfileSharing() {
-  const recruiters = useRemote<{id:number;name:string;company:string;shared:boolean}[]>("/api/candidate/recruiters");
-  const [selected,setSelected] = useState(""); const [busy,setBusy]=useState(false); const [error,setError]=useState("");
-  async function share(id:number, remove=false) {
-    setBusy(true);setError("");
-    try { const r=remove ? await api.del("/api/candidate/recruiters/"+id+"/profile") : await api.post("/api/candidate/recruiters/"+id+"/profile",{});
-      toast(r?.message ?? "Partage mis à jour."); await recruiters.load();
-    } catch(e){setError(message(e));} finally{setBusy(false);}
+  const recruiters = useRemote<RecruiterVisibility[]>("/api/candidate/recruiters");
+  const [selected, setSelected] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const list = recruiters.data ?? [];
+
+  async function share(id: number, remove = false) {
+    setBusy(true);
+    setError("");
+    try {
+      const path = "/api/candidate/recruiters/" + id + "/profile";
+      const result = remove ? await api.del(path) : await api.post(path, {});
+      if (!remove) setSelected("");
+      toast(result?.message ?? "Partage mis à jour.");
+      await recruiters.load();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="sr-card product-panel profile-sharing"><span className="section-tag">VISIBILITÉ DE VOTRE PROFIL</span>
-    <h3>Faites-vous connaître des recruteurs</h3><p className="muted">Créer un compte ne constitue pas une candidature. Partagez votre profil et vos CV avec le recruteur de votre choix, ou postulez à une offre. Votre dossier apparaîtra alors dans son espace.</p>
-    <form className="sharing-actions" onSubmit={e=>{e.preventDefault();if(selected)share(Number(selected));}}>
-      <select aria-label="Recruteur destinataire" required value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choisir un recruteur</option>
-      {(recruiters.data??[]).filter(r=>!r.shared).map(r=><option key={r.id} value={r.id}>{r.name}{r.company ? " — "+r.company : ""}</option>)}</select>
-      <button className="sr-primary" disabled={busy||!selected}>Partager mon profil et mes CV</button></form>
-    {(recruiters.data??[]).filter(r=>r.shared).map(r=><div className="list-row" key={r.id}><span><strong>{r.name}</strong><small>Votre profil est visible par ce recruteur.</small></span><button className="sr-ghost" disabled={busy} onClick={()=>share(r.id,true)}>Retirer le partage</button></div>)}
-    <Feedback error={error||recruiters.error} loading={recruiters.loading}/>
-  </section>;
+
+  return (
+    <section className="sr-card product-panel profile-sharing">
+      <span className="section-tag">VISIBILITÉ DE VOTRE PROFIL</span>
+      <h3>Faites-vous connaître des recruteurs</h3>
+      <p className="muted">
+        Créer un compte ne constitue pas une candidature. Lorsque vous partagez
+        votre profil ou postulez à une offre, le recruteur concerné accède à
+        votre dossier. Vos coordonnées et vos CV restent synchronisés avec lui.
+      </p>
+      <form
+        className="sharing-actions"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (selected) share(Number(selected));
+        }}
+      >
+        <select
+          aria-label="Recruteur destinataire"
+          required
+          disabled={busy}
+          value={selected}
+          onChange={(e) => setSelected(e.target.value)}
+        >
+          <option value="">Choisir un recruteur</option>
+          {list.filter((r) => !r.shared).map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}{r.company ? " — " + r.company : ""}
+            </option>
+          ))}
+        </select>
+        <button className="sr-primary" disabled={busy || !selected}>
+          Partager mon profil et mes CV
+        </button>
+      </form>
+      {list.filter((r) => r.shared).map((r) => (
+        <div className="list-row" key={r.id}>
+          <span>
+            <strong>{r.name}</strong>
+            <small>Votre profil est visible par ce recruteur.</small>
+            {r.canUnshare === false && (
+              <small>Pour retirer ce dossier lié à une candidature, contactez le recruteur.</small>
+            )}
+          </span>
+          {r.canUnshare !== false && (
+            <button className="sr-ghost" disabled={busy} onClick={() => share(r.id, true)}>
+              Retirer le partage
+            </button>
+          )}
+        </div>
+      ))}
+      <Feedback error={error || recruiters.error} loading={recruiters.loading} />
+    </section>
+  );
 }
 
 export function CandidateDashboard() {
@@ -197,7 +263,7 @@ export function CandidateDashboard() {
                 <small>{new Date(i.startsAt).toLocaleString("fr-FR")}</small>
               </div>
               <span className="badge">
-                {i.status === "CONFIRMED" ? "Confirmé" : "À traiter"}
+                {interviewLabel(i.status)}
               </span>
             </Link>
           ))}
@@ -438,8 +504,9 @@ export function CandidateOffers() {
                   />
                 </label>
                 <p className="sr-note">
-                  Votre profil et votre dernier CV seront transmis au recruteur.
-                  Importez un CV avant de postuler.
+                  Importez un CV avant de postuler. Le recruteur recevra votre
+                  profil et votre dernier CV. Les nouveaux CV seront ensuite
+                  synchronisés avec son dossier.
                 </p>
                 <button className="sr-primary" disabled={busy} onClick={apply}>
                   <Send size={17} />
@@ -654,8 +721,9 @@ export function CandidateInterviews() {
     try {
       await api.post("/api/candidate/interviews/" + i.id + "/respond", {
         status,
-        message: reply[i.id] ?? "",
+        message: status === "RESCHEDULE_REQUESTED" ? reply[i.id]?.trim() : "",
       });
+      setReply((v) => ({ ...v, [i.id]: "" }));
       await remote.load();
       toast("Réponse enregistrée et recruteur notifié.");
     } catch (e) {

@@ -128,47 +128,47 @@ export default function Interviews() {
               {i.candidateReply && (
                 <p>Réponse du candidat : {i.candidateReply}</p>
               )}
-              <div className="sr-actions">
-                <button
-                  className="sr-ghost"
-                  onClick={() =>
-                    downloadInterview(
-                      i,
-                      "Entretien — " + (a?.candidate ?? "Candidat"),
-                    )
-                  }
-                >
-                  Exporter au calendrier
-                </button>
-                {i.status !== "CANCELLED" && (
-                  <>
-                    <button
-                      className="sr-ghost"
-                      onClick={() => setEditing(editing === i.id ? null : i.id)}
-                    >
-                      Modifier le créneau
-                    </button>
-                    <button
-                      className="sr-ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Annuler cet entretien et notifier le candidat ?",
-                          )
+              {i.status !== "CANCELLED" && (
+                <div className="sr-actions">
+                  <button
+                    className="sr-ghost"
+                    onClick={() =>
+                      downloadInterview(
+                        i,
+                        "Entretien — " + (a?.candidate ?? "Candidat"),
+                      )
+                    }
+                  >
+                    Exporter au calendrier
+                  </button>
+                  <button
+                    className="sr-ghost"
+                    disabled={busy}
+                    onClick={() => setEditing(editing === i.id ? null : i.id)}
+                  >
+                    Modifier le créneau
+                  </button>
+                  <button
+                    className="sr-ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Annuler cet entretien et notifier le candidat ?",
                         )
-                          run(async () => {
-                            await api.del("/api/interviews/" + i.id);
-                            toast("Entretien annulé.");
-                          });
-                      }}
-                    >
-                      Annuler
-                    </button>
-                  </>
-                )}
-              </div>
-              {editing === i.id && (
+                      )
+                        run(async () => {
+                          await api.del("/api/interviews/" + i.id);
+                          setEditing((current) => current === i.id ? null : current);
+                          toast("Entretien annulé.");
+                        });
+                    }}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              )}
+              {i.status !== "CANCELLED" && editing === i.id && (
                 <form
                   className="filter-bar"
                   onSubmit={(e) => {

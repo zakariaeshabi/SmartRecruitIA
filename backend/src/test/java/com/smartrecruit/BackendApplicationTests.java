@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 
 import com.smartrecruit.model.*;
 import com.smartrecruit.repository.*;
+import com.smartrecruit.security.AuthThrottle;
+import com.smartrecruit.security.JwtService;
 import com.smartrecruit.service.*;
 import java.net.*;
 import java.net.http.*;
@@ -62,6 +64,9 @@ class BackendApplicationTests {
   UserRepository users;
 
   @Autowired
+  JwtService jwt;
+
+  @Autowired
   JobOfferRepository offers;
 
   @Autowired
@@ -106,7 +111,9 @@ class BackendApplicationTests {
 
   record Reply(int status, String text) {
     Map<String, Object> map() {
-      return JsonMapper.builder().build().readValue(text, Map.class);
+      return JsonMapper.builder().build().readValue(
+        text, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}
+      );
     }
 
     long id() {
@@ -1420,6 +1427,126 @@ class BackendApplicationTests {
     assertEquals(403, req("POST", "/api/candidate/recruiters/"+recruiterId+"/profile", recruiter, Map.of()).status);
     assertEquals(200, req("DELETE", "/api/candidate/recruiters/"+recruiterId+"/profile", token, null).status);
     assertFalse(req("GET", "/api/candidates", recruiter, null).text.contains("shared-profile@smartrecruit.test"));
+  }
+
+  // These scenarios test business actions. Registration and OTP have their own
+  // tests and a shared per-minute limit that must remain enabled.
+  private String fixtureSession(String email, Role role) {
+    User user = users.saveAndFlush(User.builder()
+      .email(email).fullName("Compte de test").role(role).emailVerified(true)
+      .password(UUID.randomUUID().toString()).build());
+    return jwt.generateToken(user);
+  }
+
+  @Test @Order(24)
+  void linkedProfileCannotBeWithdrawnAsAnIndependentShare() throws Exception {
+    String ownerEmail = "sharing-owner@smartrecruit.test";
+    String owner = fixtureSession(ownerEmail, Role.RECRUITER);
+    long ownerId = users.findByEmail(ownerEmail).orElseThrow().getId();
+    String candidate = fixtureSession("sharing-guest@smartrecruit.test", Role.CANDIDATE);
+    String path = "/api/candidate/recruiters/" + ownerId + "/profile";
+    assertEquals(200, req("POST", path, candidate, Map.of()).status);
+    assertTrue(canUnshare(candidate, ownerId));
+    long offer = req("POST", "/api/offers/full", owner, Map.of(
+      "title", "Java", "description", "Service Java", "requiredSkills", "Java", "status", "OPEN"
+    )).id();
+    long profile = json.readTree(req("GET", "/api/candidates", owner, null).text).get(0).get("id").asLong();
+    assertEquals(200, req("POST", "/api/applications", owner,
+      Map.of("offerId", offer, "candidateId", profile)).status);
+    assertFalse(canUnshare(candidate, ownerId));
+    assertEquals(409, req("DELETE", path, candidate, null).status);
+  }
+
+  private boolean canUnshare(String token, long ownerId) throws Exception {
+    var list = json.readTree(req("GET", "/api/candidate/recruiters", token, null).text);
+    for (var item : list) {
+      if (item.get("id").asLong() == ownerId) {
+        assertTrue(item.get("shared").asBoolean());
+        return item.get("canUnshare").asBoolean();
+      }
+    }
+    throw new AssertionError("Recruteur absent");
+  }
+
+  private record CalendarFixture(String token, long offer, long person) {
+    Map<String, Object> slot(String time) {
+      return Map.of("offerId", offer, "candidateId", person, "startsAt", time);
+    }
+  }
+
+  private CalendarFixture calendar(String tag) throws Exception {
+    String token = fixtureSession("calendar-" + tag + "@smartrecruit.test", Role.RECRUITER);
+    long offer = req("POST", "/api/offers/full", token, Map.of(
+      "title", "Java", "description", "Service Java", "requiredSkills", "Java", "status", "OPEN"
+    )).id();
+    long person = req("POST", "/api/candidates/full", token, Map.of(
+      "fullName", "Profil calendrier", "email", tag + "@example.org"
+    )).id();
+    Reply associated = req("POST", "/api/applications", token, Map.of("offerId", offer, "candidateId", person));
+    assertEquals(200, associated.status, associated.text);
+    return new CalendarFixture(token, offer, person);
+  }
+
+  @Test @Order(25)
+  void authThrottleEnforcesTheWindowWithoutBlockingBusinessRequests() throws Exception {
+    var throttle = new AuthThrottle();
+    for (int i = 1; i <= 62; i++) {
+      String route = i <= 61 ? "/api/auth/login" : "/api/health";
+      var request = new org.springframework.mock.web.MockHttpServletRequest("POST", route);
+      var response = new org.springframework.mock.web.MockHttpServletResponse();
+      throttle.doFilter(request, response, (req, res) -> response.setStatus(204));
+      assertEquals(i == 61 ? 429 : 204, response.getStatus());
+    }
+  }
+
+  @Test @Order(21)
+  void interviewInvalidDatesReturnAnActionableClientError() throws Exception {
+    var c = calendar("dates");
+    for (String date : List.of("", "2027-02-30T09:00", "invalide")) {
+      Reply invalid = req("POST", "/api/interviews", c.token, c.slot(date));
+      assertEquals(400, invalid.status, invalid.text);
+    }
+    var missing = Map.of("offerId", c.offer, "candidateId", c.person);
+    assertEquals(400, req("POST", "/api/interviews", c.token, missing).status);
+    var slot = c.slot(LocalDateTime.now().plusDays(1).toString());
+    long id = req("POST", "/api/interviews", c.token, slot).id();
+    assertEquals(400, req("PUT", "/api/interviews/" + id, c.token, Map.of()).status);
+  }
+
+  @Test @Order(22)
+  void interviewCancellationIsFinalAndReleasesItsSlot() throws Exception {
+    var c = calendar("cancel");
+    var slot = c.slot(LocalDateTime.now().plusDays(1).toString());
+    String path = "/api/interviews/" + req("POST", "/api/interviews", c.token, slot).id();
+    assertEquals(200, req("DELETE", path, c.token, null).status);
+    assertEquals(200, req("DELETE", path, c.token, null).status);
+    assertEquals(409, req("PUT", path, c.token, slot).status);
+    assertEquals(409, req("POST", path + "/confirm", c.token, Map.of()).status);
+    assertEquals(200, req("POST", "/api/interviews", c.token, slot).status);
+  }
+
+  @Test @Order(23)
+  void interviewCompetingRequestsReserveOnlyOneHour() throws Exception {
+    var c = calendar("race");
+    var time = LocalDateTime.now().plusDays(1).withSecond(0).withNano(0);
+    var gate = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(4);
+    try {
+      var futures = new ArrayList<Future<Integer>>();
+      for (int i = 0; i < 4; i++) futures.add(pool.submit(() -> {
+        gate.await();
+        return req("POST", "/api/interviews", c.token, c.slot(time.toString())).status;
+      }));
+      gate.countDown();
+      var results = new ArrayList<Integer>();
+      for (var task : futures) results.add(task.get(25, TimeUnit.SECONDS));
+      Collections.sort(results);
+      assertEquals(List.of(200, 409, 409, 409), results);
+    } finally {
+      pool.shutdownNow();
+    }
+    assertEquals(409, req("POST", "/api/interviews", c.token, c.slot(time.plusMinutes(59).toString())).status);
+    assertEquals(200, req("POST", "/api/interviews", c.token, c.slot(time.plusHours(1).toString())).status);
   }
 
 }

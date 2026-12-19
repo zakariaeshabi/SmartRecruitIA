@@ -92,6 +92,20 @@ test("navigation entre rôles et assistant sans CV : refus compréhensible", asy
   await expect(page.getByRole("button", { name: "Envoyer", exact: true })).toBeEnabled();
 });
 
+test("une ancienne réponse 401 préserve la nouvelle session", async ({ page, request }) => {
+  const first = await account(request, "RECRUITER");
+  const next = await account(request, "RECRUITER");
+  await session(page, first);
+  await page.route("**/api/candidates/summary**", async (route) => {
+    expect(route.request().headers().authorization === "Bearer " + first).toBe(true);
+    await page.evaluate(value => sessionStorage.setItem("token", value), next);
+    await route.fulfill({ status: 401, json: { error: "Ancienne session expirée" } });
+  });
+  await page.goto("/candidates");
+  await expect(page.getByText("Ancienne session expirée", { exact: true })).toBeVisible();
+  expect(await page.evaluate(value => sessionStorage.getItem("token") === value, next)).toBe(true);
+});
+
 test("panne réseau : message lisible, récupération sans perte de session", async ({ page, request }) => {
   await session(page, await account(request, "RECRUITER"));
   await page.route("**/api/candidates/summary**", route => route.abort("failed"));

@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import Avatar from "../Avatar";
+import { interviewLabel } from "../../utils/interviews";
 import type { UpcomingInterview } from "../../dashboardTypes";
 
 export default function UpcomingInterviews({
@@ -44,9 +45,7 @@ export default function UpcomingInterviews({
               <div className="sr-interview-body">
                 <strong>{i.candidate}</strong>
                 <span>{i.offer}</span>
-                <span>
-                  {i.status === "CONFIRMED" ? "Confirmé" : "À confirmer"}
-                </span>
+                <span>{interviewLabel(i.status)}</span>
               </div>
             </div>
           );

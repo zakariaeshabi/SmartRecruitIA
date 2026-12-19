@@ -15,17 +15,46 @@ import org.springframework.web.bind.annotation.*;
 public class InterviewController {
 
   private final InterviewRepository repo;
+  private final UserRepository users;
   private final Access access;
   private final JobApplicationRepository apps;
   private final Events events;
 
   @GetMapping("/interviews")
   public List<Interview> all() {
-    return repo
-      .findAllByOrderByStartsAtAsc()
-      .stream()
-      .filter(i -> Objects.equals(i.getOwnerId(), access.id()))
-      .toList();
+    return repo.findByOwnerIdOrderByStartsAtAsc(access.id());
+  }
+
+  private LocalDateTime requestedStart(Map<String, Object> body) {
+    String value = Fields.text(body, "startsAt");
+    Fields.required(value, "La date de l’entretien");
+    LocalDateTime start;
+    try {
+      start = LocalDateTime.parse(value);
+    } catch (java.time.format.DateTimeParseException ex) {
+      throw Access.error(400, "Date ou heure d’entretien invalide.");
+    }
+    if (!start.isAfter(LocalDateTime.now()))
+      throw Access.error(400, "La date de l’entretien doit être dans le futur.");
+    return start;
+  }
+
+  private void lockCalendar() {
+    // The first appointment has no row to lock. Serialize slot checks per recruiter.
+    users.findLockedById(access.id()).orElseThrow(() -> Access.error(401, "Session expirée."));
+  }
+
+  private void checkSlot(LocalDateTime start, Long excludedId) {
+    boolean overlaps = all().stream().anyMatch(i ->
+      !Objects.equals(i.getId(), excludedId) && !"CANCELLED".equals(i.getStatus()) &&
+      i.getStartsAt() != null && Math.abs(Duration.between(i.getStartsAt(), start).toMinutes()) < 60
+    );
+    if (overlaps) throw Access.error(409, "Ce créneau chevauche un autre entretien.");
+  }
+
+  private void requireActive(Interview i) {
+    if ("CANCELLED".equals(i.getStatus()))
+      throw Access.error(409, "Cet entretien a été annulé. Proposez un nouvel entretien.");
   }
 
   @PostMapping("/interviews")
@@ -35,20 +64,9 @@ public class InterviewController {
       candidateId = Fields.id(b, "candidateId");
     JobOffer o = access.offer(offerId);
     Candidate c = access.candidate(candidateId);
-    LocalDateTime start = LocalDateTime.parse(Fields.text(b, "startsAt"));
-    if (!start.isAfter(LocalDateTime.now())) throw Access.error(
-      400,
-      "La date doit être dans le futur (heure locale du serveur)."
-    );
-    if (
-      all()
-        .stream()
-        .anyMatch(
-          i ->
-            !"CANCELLED".equals(i.getStatus()) &&
-            Math.abs(Duration.between(i.getStartsAt(), start).toMinutes()) < 60
-        )
-    ) throw Access.error(409, "Ce créneau chevauche un autre entretien.");
+    LocalDateTime start = requestedStart(b);
+    lockCalendar();
+    checkSlot(start, null);
     var a = apps
       .findByOfferIdAndCandidateId(offerId, candidateId)
       .orElseThrow(() ->
@@ -88,26 +106,16 @@ public class InterviewController {
   }
 
   @PutMapping("/interviews/{id}")
+  @Transactional
   public Interview reschedule(
     @PathVariable Long id,
     @RequestBody Map<String, Object> b
   ) {
+    lockCalendar();
     Interview i = owned(id);
-    LocalDateTime start = LocalDateTime.parse(Fields.text(b, "startsAt"));
-    if (!start.isAfter(LocalDateTime.now())) throw Access.error(
-      400,
-      "Le créneau doit être dans le futur."
-    );
-    if (
-      all()
-        .stream()
-        .anyMatch(
-          x ->
-            !Objects.equals(x.getId(), id) &&
-            !"CANCELLED".equals(x.getStatus()) &&
-            Math.abs(Duration.between(x.getStartsAt(), start).toMinutes()) < 60
-        )
-    ) throw Access.error(409, "Chevauchement avec un autre entretien.");
+    requireActive(i);
+    LocalDateTime start = requestedStart(b);
+    checkSlot(start, id);
     i.setStartsAt(start);
     i.setStatus("PROPOSED");
     i.setCandidateReply(null);
@@ -126,14 +134,20 @@ public class InterviewController {
 
   private Interview owned(Long id) {
     return repo
-      .findById(id)
+      .findLockedById(id)
       .filter(i -> Objects.equals(i.getOwnerId(), access.id()))
       .orElseThrow(() -> Access.error(404, "Entretien introuvable."));
   }
 
   @PostMapping("/interviews/{id}/confirm")
+  @Transactional
   public Interview confirm(@PathVariable Long id) {
     Interview i = owned(id);
+    requireActive(i);
+    if (i.getApplicationId() == null)
+      throw Access.error(409, "Candidature associée introuvable.");
+    if (i.getStartsAt() == null || !i.getStartsAt().isAfter(LocalDateTime.now()))
+      throw Access.error(409, "Cet entretien n’accepte plus de confirmation.");
     var a = apps
       .findById(i.getApplicationId())
       .orElseThrow(() ->
@@ -148,11 +162,13 @@ public class InterviewController {
   }
 
   @DeleteMapping("/interviews/{id}")
+  @Transactional
   public Map<String, String> cancel(@PathVariable Long id) {
     Interview i = owned(id);
+    if ("CANCELLED".equals(i.getStatus())) return Map.of("message", "Entretien annulé.");
     i.setStatus("CANCELLED");
     repo.save(i);
-    apps
+    if (i.getApplicationId() != null) apps
       .findById(i.getApplicationId())
       .ifPresent(a ->
         events.notify(
@@ -167,10 +183,10 @@ public class InterviewController {
   public List<Map<String, Object>> candidateInterviews() {
     Set<Long> mine = new HashSet<>();
     apps.findByAccountId(access.id()).forEach(a -> mine.add(a.getId()));
+    if (mine.isEmpty()) return List.of();
     return repo
-      .findAllByOrderByStartsAtAsc()
+      .findByApplicationIdInOrderByStartsAtAsc(mine)
       .stream()
-      .filter(i -> mine.contains(i.getApplicationId()))
       .map(i -> {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", i.getId());
@@ -185,12 +201,14 @@ public class InterviewController {
   }
 
   @PostMapping("/candidate/interviews/{id}/respond")
+  @Transactional
   public Map<String, String> respond(
     @PathVariable Long id,
     @RequestBody Map<String, String> b
   ) {
     Interview i = repo
-      .findById(id)
+      .findLockedById(id)
+      .filter(row -> row.getApplicationId() != null)
       .orElseThrow(() -> Access.error(404, "Entretien introuvable."));
     var a = apps
       .findById(i.getApplicationId())
@@ -198,7 +216,7 @@ public class InterviewController {
       .orElseThrow(() -> Access.error(404, "Entretien introuvable."));
     if (
       "CANCELLED".equals(i.getStatus()) ||
-      !i.getStartsAt().isAfter(LocalDateTime.now())
+      i.getStartsAt() == null || !i.getStartsAt().isAfter(LocalDateTime.now())
     ) throw Access.error(409, "Cet entretien n'accepte plus de réponse.");
     String status = Fields.allowed(
       b.get("status"),

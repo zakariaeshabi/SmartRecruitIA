@@ -55,7 +55,8 @@ async function request(
     if (url.startsWith("/api/auth/") && [404, 502, 503, 504].includes(r.status)) {
       message = "Le service de connexion SmartRecruit est indisponible. Relancez SmartRecruitIA et attendez le démarrage du backend.";
     }
-    if (r.status === 401 && token && !url.startsWith("/api/auth/")) {
+    // A delayed response from a previous account must not end the current session.
+    if (r.status === 401 && token && token === sessionStorage.getItem("token") && !url.startsWith("/api/auth/")) {
       sessionStorage.removeItem("token");
       window.dispatchEvent(new Event("session-expired"));
     }
