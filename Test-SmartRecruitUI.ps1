@@ -81,7 +81,18 @@ services:
             Write-Host 'Gemini reel : reponse contextuelle obtenue via le backend avec un CV fictif.'
         }catch{
             $live.reason=$_.Exception.Message
-            Write-Host ('Gemini reel non valide : '+$_.Exception.Message)
+            # Report only the application's own diagnostic, never a raw provider response.
+            $details=$_.ErrorDetails.Message
+            if($details){
+                try{
+                    $reason=($details | ConvertFrom-Json -ErrorAction Stop).error
+                    if($reason -match '^Fournisseur IA indisponible \(HTTP [0-9]{3}\)\.$' -or
+                        $reason -match '^(Quota IA|Clé IA|Réponse IA|Connexion IA|Format de réponse IA) '){
+                        $live.reason=$reason
+                    }
+                }catch{}
+            }
+            Write-Host ('Gemini reel non valide : '+$live.reason)
         }
         $live|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $qaRoot 'live-ai-result.json') -Encoding UTF8
         if($live.status -ne 'PASS'){throw 'Le test Gemini demande a echoue. Voir le rapport local live-ai-result.json.'}

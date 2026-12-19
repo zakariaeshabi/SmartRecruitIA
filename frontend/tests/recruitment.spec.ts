@@ -203,6 +203,8 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await candidate.getByRole("combobox", {name:"Recruteur destinataire"}).selectOption({label:"Recruteur QA modifié"});
   await candidate.getByRole("button",{name:"Partager mon profil et mes CV"}).click();
   await expect(candidate.getByText("Votre profil est visible par ce recruteur.")).toBeVisible();
+  await expect(candidate.getByRole("button", { name: "Retirer le partage" })).toBeVisible();
+  await expect(candidate.getByRole("button", { name: "Partager mon profil et mes CV" })).toBeDisabled();
   await recruiter.goto("/candidates");
   await expect(recruiter.getByRole("row",{name:"Consulter le profil de Alice QA",exact:true})).toBeVisible();
   await candidate.goto("/candidate/resumes");
@@ -238,6 +240,9 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await expect(
     candidate.getByText("Vous avez postulé à cette offre.", { exact: false }),
   ).toBeVisible();
+  await candidate.goto("/candidate");
+  await expect(candidate.getByText("Pour retirer ce dossier lié à une candidature", { exact: false })).toBeVisible();
+  await expect(candidate.getByRole("button", { name: "Retirer le partage" })).toHaveCount(0);
   await candidate.goto("/candidate/applications");
   await expect(candidate.getByText("Nouveau", { exact: true })).toBeVisible();
   await recruiter.goto("/applications");
@@ -298,6 +303,26 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await expect(candidate.getByText("Confirmé", { exact: true })).toBeVisible();
   await recruiter.reload();
   await expect(recruiter.getByText("Confirmé", { exact: true })).toBeVisible();
+  const availability = candidate.getByLabel("Proposer d’autres disponibilités");
+  await availability.fill("Je suis disponible le lendemain à 11 h.");
+  await candidate.getByRole("button", { name: "Demander un autre créneau" }).click();
+  await expect(availability).toHaveValue("");
+  await expect(candidate.getByText("Nouveau créneau demandé", { exact: true })).toBeVisible();
+  await candidate.goto("/candidate");
+  await expect(candidate.getByText("Nouveau créneau demandé", { exact: true })).toBeVisible();
+  await recruiter.goto("/");
+  await expect(recruiter.getByText("Nouveau créneau demandé", { exact: true })).toBeVisible();
+  await recruiter.goto("/interviews");
+  await recruiter.getByRole("button", { name: "Modifier le créneau" }).click();
+  await expect(recruiter.getByLabel("Nouveau créneau", { exact: true })).toBeVisible();
+  recruiter.once("dialog", dialog => dialog.accept());
+  await recruiter.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(recruiter.getByText("Annulé", { exact: true })).toBeVisible();
+  await expect(recruiter.getByLabel("Nouveau créneau", { exact: true })).toHaveCount(0);
+  await expect(recruiter.getByRole("button", { name: "Exporter au calendrier" })).toHaveCount(0);
+  await candidate.goto("/candidate/interviews");
+  await expect(candidate.getByText("Annulé", { exact: true })).toBeVisible();
+  await expect(candidate.getByRole("button", { name: "Confirmer ma disponibilité" })).toHaveCount(0);
   await recruiter.goto("/notifications");
   await expect(
     recruiter.getByText("Alice QA : entretien confirmé", { exact: true }),

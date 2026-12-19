@@ -29,11 +29,23 @@ public class CandidatePortalController {
 
   @GetMapping("/recruiters")
   public List<Map<String, Object>> recruiters() {
-    Set<Long> shared = new HashSet<>();
-    candidates.findByAccountId(access.id()).stream().filter(c -> c.getOwnerId() != null).forEach(c -> shared.add(c.getOwnerId()));
+    Long accountId = access.id();
+    Map<Long, Candidate> shared = new HashMap<>();
+    for (Candidate c : candidates.findByAccountId(accountId)) {
+      if (c.getOwnerId() != null) shared.put(c.getOwnerId(), c);
+    }
+    Set<Long> linked = new HashSet<>();
+    apps.findByAccountId(accountId).forEach(a -> linked.add(a.getCandidateId()));
     return users.findAll().stream().filter(u -> u.getRole() == Role.RECRUITER && u.isEmailVerified() && !u.isDisabled()).map(u -> {
-      Map<String, Object> m = new LinkedHashMap<>(); m.put("id",u.getId()); m.put("name",u.getFullName());
-      m.put("company",Objects.toString(u.getCompany(),"")); m.put("shared",shared.contains(u.getId())); return m;
+      Candidate profile = shared.get(u.getId());
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put("id", u.getId());
+      m.put("name", u.getFullName());
+      m.put("company", Objects.toString(u.getCompany(), ""));
+      m.put("shared", profile != null);
+      m.put("canUnshare", profile != null && "PROFILE_SHARE".equals(profile.getSource())
+        && !linked.contains(profile.getId()));
+      return m;
     }).toList();
   }
 
