@@ -9,9 +9,9 @@ import assert from "node:assert/strict";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const [command, revision] = process.argv.slice(2);
-if (!["check", "up", "deploy", "down", "status"].includes(command) ||
+if (!["check", "up", "deploy", "down", "status", "monitor"].includes(command) ||
     (command === "deploy" && !/^[0-9a-f]{40}$/.test(revision ?? ""))) {
-  console.error("Usage: node devops/stage.mjs check | up | deploy <full-git-sha> | status | down");
+  console.error("Usage: node devops/stage.mjs check | up | deploy <full-git-sha> | status | monitor | down");
   process.exit(2);
 }
 const disposable = command === "check";
@@ -30,7 +30,7 @@ const secrets = () => ({
 function settings() {
   if (disposable) return secrets();
   if (!existsSync(file)) {
-    if (command === "down" || command === "status") return secrets();
+    if (command === "down" || command === "status" || command === "monitor") return secrets();
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     writeFileSync(file, JSON.stringify(secrets()), { flag: "wx", mode: 0o600 });
   }
@@ -51,7 +51,7 @@ function run(bin, args, options = {}) {
   if (result.status !== 0) throw new Error(bin + " failed (" + result.status + ")");
 }
 function compose(...args) {
-  run("docker", ["compose", "-p", project, "-f", "compose.devops.yml", ...args]);
+  run("docker", ["compose", "-p", project, "-f", "compose.devops.yml", "-f", "devops/monitoring/compose.yml", ...args]);
 }
 async function json(endpoint, opts = {}) {
   // Child processes and Compose restarts can outlive an idle HTTP connection.
@@ -108,7 +108,24 @@ async function test() {
   console.log("PASS: user and session retained after PostgreSQL, API and web restart.");
 }
 try {
-  if (command === "down") compose("down");
+  if (command === "down") compose("--profile", "monitoring", "down");
+  else if (command === "monitor") {
+    await ready();
+    compose("--profile", "monitoring", "up", "-d", "--wait", "grafana");
+    const endpoint = "http://127.0.0.1:13000";
+    let online = false;
+    for (let i = 0; i < 45 && !online; i++) {
+      await wait(2000);
+      try {
+        const probes = await json("http://127.0.0.1:19090/api/v1/query?query=probe_success");
+        const panel = await json(endpoint + "/api/dashboards/uid/smartrecruit");
+        const ok = new Set(probes.data.result.filter(r => r.value[1] === "1").map(r => r.metric.service));
+        online = !!panel.dashboard && ok.has("Web") && ok.has("API");
+      } catch { /* Grafana and Prometheus initialize independently. */ }
+    }
+    assert.ok(online, "Check Grafana and Prometheus logs or inspect localhost:19090/targets");
+    console.log("Grafana OK", endpoint + "/d/smartrecruit");
+  }
   else if (command === "status") {
     compose("ps");
     await ready();

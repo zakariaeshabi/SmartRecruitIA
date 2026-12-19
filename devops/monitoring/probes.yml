@@ -1,0 +1,17 @@
+modules:
+  api:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp:
+        - '"service"\s*:\s*"smartrecruit-api"'
+        - '"status"\s*:\s*"UP"'
+  web:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ['id="root"']

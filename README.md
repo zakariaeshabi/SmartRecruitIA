@@ -5,6 +5,12 @@
   <p>Plateforme de recrutement avec espaces candidat et recruteur, analyse de CV explicable et suivi des candidatures.</p>
   <p>React · TypeScript · Spring Boot · Java 17 · PostgreSQL · Gemini · Docker</p>
   <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
+  <p>
+    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops" alt="État de la chaîne CI/CD sur devops" /></a>
+    · <a href="docs/DEVOPS.md">Guide DevOps</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-api">Image API</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-web">Image web</a>
+  </p>
 </div>
 
 ## Le projet
@@ -42,6 +48,21 @@ Les captures ci-dessous utilisent des données de démonstration. Les comptes, m
 ![Email de confirmation avec code fictif](docs/screenshots/confirmation-email.jpg)
 
 </details>
+
+## DevOps et livraison
+
+Le [workflow GitHub Actions](.github/workflows/ci.yml) vérifie Java, React et les secrets, déploie une pile Docker éphémère et exécute les parcours Chrome. Après le test de redémarrage et le contrôle Trivy, un push validé publie les deux images testées dans GitHub Container Registry. Leur étiquette contient le SHA du commit.
+
+**Démonstration sur le PC du PFA** après compilation, à la racine du dépôt.
+
+~~~powershell
+node devops/stage.mjs up
+node devops/stage.mjs monitor
+~~~
+
+Ouvrir [le site de test](http://127.0.0.1:15174/login), [Mailpit](http://127.0.0.1:18026) et [Grafana](http://127.0.0.1:13000/d/smartrecruit). La commande `node devops/stage.mjs down` arrête la démonstration et conserve sa base dédiée. La configuration IntelliJ du PFA reste indépendante.
+
+Le [guide de soutenance DevOps](docs/DEVOPS.md) présente le diagramme, les preuves à montrer, les commandes pour un nouveau clone et le retour à une version précédente.
 
 ## Démarrage
 
@@ -160,7 +181,9 @@ SmartRecruitIA/
 ├── scripts/                 # Chargement et protection des secrets
 ├── .run/                    # Configurations IntelliJ
 ├── docker-compose.yml       # PostgreSQL uniquement
-└── .github/workflows/       # Vérification CI
+├── compose.devops.yml       # Préproduction isolée
+├── devops/                  # Déploiement, supervision et analyse des images
+└── .github/workflows/       # Intégration et livraison continues
 ~~~
 
 ## Configuration
