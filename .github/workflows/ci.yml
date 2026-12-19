@@ -1,33 +1,173 @@
-name: SmartRecruit validation
-on: [push, pull_request]
+name: SmartRecruit CI/CD
+
+on:
+  push:
+    branches: [main, devops]
+  pull_request:
+    branches: [main, devops]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smartrecruit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
+  hygiene:
+    name: Secrets
+    uses: ./.github/workflows/repository-hygiene.yml
+
   backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
+    name: Java 17 · PostgreSQL · JUnit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - run: chmod +x mvnw
-      - run: ./mvnw -B -ntp verify
+      - name: Compiler et tester avec Testcontainers
+        working-directory: backend
+        run: bash ./mvnw -B -ntp verify
+      - name: Résumé des tests JUnit
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          from xml.etree import ElementTree
+          print("## Backend\n| Suite | Tests | Échecs | Erreurs | Ignorés |\n|---|---:|---:|---:|---:|")
+          for file in sorted(Path("backend/target/surefire-reports").glob("TEST-*.xml")):
+              s = ElementTree.parse(file).getroot()
+              print("|", s.get("name").split(".")[-1], "|", " | ".join(s.get(k, "0") for k in ["tests","failures","errors","skipped"]), "|")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-jar
+          path: backend/target/backend-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 2
+
   frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+    name: React · TypeScript · tests de démarrage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run test:startup
-      - run: npm run build
+      - name: Vérifier les dépendances, les types, les tests et la compilation
+        working-directory: frontend
+        run: |
+          npm ci --no-fund --no-audit
+          npm audit --audit-level=high
+          npm run lint -- --deny-warnings
+          ./node_modules/.bin/tsc -p tsconfig.tests.json
+          npm run test:startup
+          npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: react-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 2
+
+  staging:
+    name: Déploiement de test · Chrome · Trivy
+    runs-on: ubuntu-24.04
+    needs: [hygiene, backend, frontend]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: backend/target
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: react-dist
+          path: frontend/dist
+      - name: Préparer Playwright
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Déployer, tester les parcours et vérifier la persistance
+        env:
+          PW_CHANNEL: chrome
+        run: node devops/stage.mjs check
+      - name: Vérifier les images et générer les inventaires CycloneDX
+        run: bash devops/scan-images.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: inventaires-et-controles
+          path: devops-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Conserver les deux images testées
+        if: github.event_name == 'push'
+        run: |
+          docker save smartrecruitia-api:check smartrecruitia-web:check | gzip -1 > images.tar.gz
+          sha256sum images.tar.gz > images.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: verified-images
+          path: |
+            images.tar.gz
+            images.sha256
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  delivery:
+    name: Livraison · GitHub Container Registry
+    if: github.event_name == 'push' && github.repository == 'zakariaeshabi/SmartRecruitIA' && (github.ref == 'refs/heads/devops' || github.ref == 'refs/heads/main')
+    needs: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-images
+      - name: Vérifier le transfert
+        run: |
+          sha256sum --check images.sha256
+          docker load -i images.tar.gz
+      - name: Publier la paire d’images versionnées sans reconstruction
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          echo '## Images livrées' >> "$GITHUB_STEP_SUMMARY"
+          for service in api web; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}-${service}:sha-${GITHUB_SHA}"
+            docker tag "smartrecruitia-${service}:check" "$image"
+            docker push "$image"
+            echo "- \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "Déployer en préproduction avec \`node devops/stage.mjs deploy $GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"

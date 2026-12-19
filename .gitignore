@@ -80,3 +80,8 @@ Thumbs.db
 # Keep credential-free templates available at every depth
 !.env.example
 !**/.env.example
+
+# CI evidence and temporary image archives
+/devops-reports/
+/images.tar.gz
+/images.sha256
