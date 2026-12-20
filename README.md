@@ -4,14 +4,24 @@
   <p><strong>Le talent rencontre l’intelligence.</strong></p>
   <p>Plateforme de recrutement avec espaces candidat et recruteur, analyse de CV explicable et suivi des candidatures.</p>
   <p>React · TypeScript · Spring Boot · Java 17 · PostgreSQL · Gemini · Docker</p>
-  <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
+  <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#devops-et-livraison">CI/CD</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
   <p>
-    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops" alt="État de la chaîne CI/CD sur devops" /></a>
-    · <a href="docs/DEVOPS.md">Guide DevOps</a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-api">Image API</a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-web">Image web</a>
+    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops" alt="État du workflow DevOps" /></a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops/docs/DEVOPS.md">Guide DevOps</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/tree/devops">Branche devops</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/runs/50541521759">Exécution de référence</a>
   </p>
 </div>
+
+## Quel environnement lancer ?
+
+| Objectif | Services à lancer | Accès local |
+|---|---|---|
+| Développer ou présenter le PFA | Docker Desktop pour PostgreSQL, puis **SmartRecruitIA** dans IntelliJ | [Application](http://127.0.0.1:5173/login) |
+| Démontrer la livraison sur la [branche devops](https://github.com/zakariaeshabi/SmartRecruitIA/tree/devops) | Docker Compose via le script de préproduction | [Site de test](http://127.0.0.1:15174/login) et [Mailpit](http://127.0.0.1:18026) |
+| Observer la préproduction | Profil de supervision de la branche devops | [Grafana](http://127.0.0.1:13000/d/smartrecruit) et [Prometheus](http://127.0.0.1:19090/alerts) |
+
+**Un seul environnement suffit.** Chaque base conserve ses propres comptes et ses CV. Si la connexion échoue, vérifier d’abord le port du site. La préproduction utilise Mailpit pour les codes et désactive les appels externes à Gemini.
 
 ## Le projet
 
@@ -51,18 +61,33 @@ Les captures ci-dessous utilisent des données de démonstration. Les comptes, m
 
 ## DevOps et livraison
 
-Le [workflow GitHub Actions](.github/workflows/ci.yml) vérifie Java, React et les secrets, déploie une pile Docker éphémère et exécute les parcours Chrome. Après le test de redémarrage et le contrôle Trivy, un push validé publie les deux images testées dans GitHub Container Registry. Leur étiquette contient le SHA du commit.
+La branche [devops](https://github.com/zakariaeshabi/SmartRecruitIA/tree/devops) reprend le PFA et ajoute le [workflow GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops/.github/workflows/ci.yml). Le [guide de déploiement](https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops/docs/DEVOPS.md) décrit la préparation du JAR et du site React, la configuration de la supervision et le retour à une révision précédente.
 
-**Démonstration sur le PC du PFA** après compilation, à la racine du dépôt.
+~~~mermaid
+flowchart LR
+    G["Gitleaks"] --> D["Recette Docker"]
+    J["Java et PostgreSQL"] --> D
+    F["React et TypeScript"] --> D
+    D --> P["Chrome et redémarrage"]
+    P --> T["Trivy et CycloneDX"]
+    T -->|Push autorisé| R["Registre GHCR"]
+    R -->|Révision choisie| S["Préproduction locale"]
+    S --> M["Prometheus et Grafana"]
+~~~
+
+Après avoir compilé les deux composants **sur la branche devops**, lancer ces commandes depuis la racine du projet.
 
 ~~~powershell
 node devops/stage.mjs up
 node devops/stage.mjs monitor
+node devops/stage.mjs status
 ~~~
 
-Ouvrir [le site de test](http://127.0.0.1:15174/login), [Mailpit](http://127.0.0.1:18026) et [Grafana](http://127.0.0.1:13000/d/smartrecruit). La commande `node devops/stage.mjs down` arrête la démonstration et conserve sa base dédiée. La configuration IntelliJ du PFA reste indépendante.
+La commande `node devops/stage.mjs check` lance une recette isolée et éphémère. Pour arrêter la démonstration en conservant ses volumes, utiliser `node devops/stage.mjs down`.
 
-Le [guide de soutenance DevOps](docs/DEVOPS.md) présente le diagramme, les preuves à montrer, les commandes pour un nouveau clone et le retour à une version précédente.
+Lors de [l’exécution du 19 décembre 2026](https://github.com/zakariaeshabi/SmartRecruitIA/actions/runs/50541521759), les cinq tâches ont réussi sur la révision `d2956cf`. Le registre a reçu les deux images testées. Trivy n’a signalé aucune alerte élevée ou critique sur ces images lors de ce contrôle. Une demande de fusion vérifie le code sans publier d’images. Le choix de la révision à déployer en préproduction reste manuel.
+
+**Paquets GitHub Container Registry** · [API](https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-api) · [Site web](https://github.com/zakariaeshabi/SmartRecruitIA/pkgs/container/smartrecruitia-web)
 
 ## Démarrage
 
@@ -70,12 +95,12 @@ Le [guide de soutenance DevOps](docs/DEVOPS.md) présente le diagramme, les preu
 
 - Windows PowerShell 5.1 pour les lanceurs et le stockage local DPAPI.
 - Java 17, Node.js 24 et Docker Desktop en mode conteneurs Linux.
-- Une clé Gemini et un serveur SMTP ; Gmail nécessite un mot de passe d’application.
+- Une clé Gemini pour l’assistant et un serveur SMTP pour les courriels du PFA. La démonstration DevOps utilise Mailpit et fonctionne sans ces identifiants.
 
 ### Installation locale
 
 ~~~powershell
-git clone https://github.com/zakariaeshabi/SmartRecruitIA.git
+git clone --branch devops https://github.com/zakariaeshabi/SmartRecruitIA.git
 cd SmartRecruitIA
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruit.ps1
@@ -91,15 +116,15 @@ Le premier lancement installe les dépendances, compile et exécute les tests. A
 
 Dans Docker Desktop, le groupe **smartrecruitia** contient uniquement **db (PostgreSQL)**. Le frontend et le backend s'exécutent dans IntelliJ ou via le lanceur. Le volume existant et les CV sont conservés. Les anciens conteneurs web, api et database ne sont plus nécessaires.
 
-**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise localhost:5432 ; les identifiants restent dans la configuration privée.
+**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise localhost:5432. Les identifiants restent dans la configuration privée.
 
 ### Exécuter dans IntelliJ IDEA
 
 1. Ouvrir le dossier racine et importer backend/pom.xml comme module Maven.
 2. Choisir un JDK 17 et le Node.js local.
-3. Sélectionner **SmartRecruitIA**, puis **Run** : les configurations **Backend Spring Boot** et **Frontend React** démarrent ensemble.
+3. Sélectionner **SmartRecruitIA**, puis **Run**. Les configurations **Backend Spring Boot** et **Frontend React** démarrent ensemble.
 
-PostgreSQL démarre automatiquement si nécessaire. Le backend charge les secrets DPAPI à chaque Run. Le frontend attend une réponse contenant status=UP et service=smartrecruit-api avant de démarrer ; il n'accepte pas la réponse d'un autre projet. Le port 18080 évite le conflit avec les applications utilisant 8080, notamment Med-RDV. Un port occupé par un autre programme provoque un message explicite ; aucun processus étranger n'est arrêté.
+PostgreSQL démarre automatiquement si nécessaire. Le backend charge les secrets DPAPI à chaque Run. Le frontend attend une réponse contenant status=UP et service=smartrecruit-api avant de démarrer. Il n'accepte pas la réponse d'un autre projet. Le port 18080 évite le conflit avec les applications utilisant 8080, notamment Med-RDV. Un port occupé par un autre programme provoque un message explicite. Aucun processus étranger n'est arrêté.
 
 Ne pas lancer simultanément les configurations individuelles et le groupe complet. Pour relancer, arrêter le groupe puis utiliser Run ; la préparation sait aussi fermer les anciens services de ce même dossier.
 
@@ -190,15 +215,27 @@ SmartRecruitIA/
 
 Les valeurs attendues sont décrites dans [docs/CONFIGURATION.md](docs/CONFIGURATION.md). La configuration locale est chiffrée pour le compte Windows dans .smartrecruit/settings.secrets.xml. Docker reçoit uniquement le mot de passe PostgreSQL. Les secrets IA et SMTP restent côté backend, dans un dossier protégé et ignoré par Git.
 
-La clé Gemini n’est jamais envoyée au navigateur. Les mots de passe de connexion sont hachés ; les codes OTP sont hachés, limités dans le temps et en nombre d’essais.
+La clé Gemini n’est jamais envoyée au navigateur. Les mots de passe de connexion sont hachés. Les codes OTP sont hachés, limités dans le temps et en nombre d’essais.
 
 ## Analyse des CV
 
-Les PDF contenant du texte et les DOCX sont extraits côté serveur. La couverture des compétences requises est calculée à partir des mentions textuelles ; Gemini fournit des explications et des suggestions. Les citations sont confrontées au contenu du CV. Les erreurs de clé, de quota et de délai sont affichées clairement.
+Les PDF contenant du texte et les DOCX sont extraits côté serveur. La couverture des compétences requises est calculée à partir des mentions textuelles. Gemini fournit des explications et des suggestions. Les citations sont confrontées au contenu du CV. Les erreurs de clé, de quota et de délai sont affichées clairement.
 
 Le score mesure une couverture textuelle, pas la compétence globale, la personnalité ou l’aptitude professionnelle. Aucune décision d’embauche n’est automatisée.
 
 ## Validation
+
+**51 tests distincts réussis le 19 décembre 2026** sur la [révision d2956cf](https://github.com/zakariaeshabi/SmartRecruitIA/commit/d2956cf5aa11b9ff14c4bc76f186af17fdfff674) de la branche devops.
+
+| Suite | Résultat | Périmètre |
+|---|---:|---|
+| Java et PostgreSQL | 26/26 | Comptes, rôles, offres, candidatures, entretiens et migrations |
+| Contrat IA | 4/4 | Contexte, erreurs du fournisseur et quotas simulés |
+| Extraction de CV | 5/5 | PDF, DOCX et fichiers invalides |
+| Démarrage React | 4/4 | Identité de l’API et disponibilité au démarrage |
+| Playwright avec Chrome | 12/12 | Parcours candidat et recruteur, mobile, mode sombre et reprise après incident |
+
+Les mêmes parcours Chrome ont réussi en local et dans Docker. Le décompte les inclut une seule fois. Des contrôles complémentaires ont vérifié la session après redémarrage, la restauration des 12 tables PostgreSQL dans une base temporaire et une requête Gemini depuis le backend avec des données fictives. La réception des codes a été vérifiée dans Mailpit. La délivrabilité externe et la tenue en charge restent à mesurer.
 
 Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les étapes dans l’ordre pour que Playwright utilise le dernier JAR et la dernière version de l’interface.
 
@@ -207,10 +244,12 @@ Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les é
 .\mvnw.cmd -B -ntp verify
 
 # Depuis frontend
-npm ci
-npm run lint
-npm run test:startup
-npm run build
+npm.cmd ci
+npm.cmd audit --audit-level=high
+npm.cmd run lint -- --deny-warnings
+.\node_modules\.bin\tsc.cmd -p tsconfig.tests.json
+npm.cmd run test:startup
+npm.cmd run build
 
 # Depuis la racine, ports de test libres
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitUI.ps1
@@ -219,7 +258,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitUI.ps
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SmartRecruitRecovery.ps1
 ~~~
 
-Les tests backend utilisent PostgreSQL dans Testcontainers. Les parcours navigateur utilisent une base isolée et un serveur Mailpit pour vérifier réellement le passage du code par SMTP, sans envoyer d’emails de test à une boîte externe. Voir [docs/VALIDATION.md](docs/VALIDATION.md) pour les résultats et limites de la livraison.
+Les tests backend utilisent PostgreSQL dans Testcontainers. Les parcours navigateur utilisent une base isolée et un serveur Mailpit pour vérifier réellement le passage du code par SMTP, sans envoyer d’emails de test à une boîte externe. Voir [docs/VALIDATION.md](docs/VALIDATION.md) pour le détail des contrôles du 16 décembre.
 
 L’option `-CheckLiveAi` du script UI ajoute un appel réel à Gemini sur un CV fictif et utilise le quota du compte configuré. Le test de restauration compare les tables de la base locale à une copie temporaire, puis supprime cette copie. Éviter les écritures pendant cette comparaison.
 
@@ -227,7 +266,9 @@ Si la connexion est refusée, vérifier le mot de passe proposé par le navigate
 
 ## Données et sauvegardes
 
-Le dossier demo contient 12 profils et CV fictifs ainsi que 6 offres pour la présentation. Les comptes réels, données PostgreSQL, uploads personnels, journaux et sauvegardes ne sont pas publiés. Les sauvegardes PostgreSQL locales sont chiffrées ; Read-SmartRecruitBackup.ps1 permet leur lecture autorisée par le même compte Windows.
+Utiliser uniquement des valeurs fictives dans les exemples et les captures. Conserver les paramètres locaux dans `.smartrecruit/`, hors du dépôt. Ne jamais publier les clés, les identifiants SMTP, les fichiers de session, les CV réels ou les sauvegardes. En cas d’exposition, révoquer la valeur concernée et la remplacer dans la configuration locale. Voir les [consignes de sécurité](SECURITY.md).
+
+Le dossier demo contient 12 profils et CV fictifs ainsi que 6 offres pour la présentation. Les comptes réels, données PostgreSQL, uploads personnels, journaux et sauvegardes ne sont pas publiés. Les sauvegardes PostgreSQL locales sont chiffrées. Read-SmartRecruitBackup.ps1 permet leur lecture autorisée par le même compte Windows.
 
 **Équipe : [Zakariae SHABI](https://github.com/zakariaeshabi), Mohamed ARHAM et El Mehdi OUKADA** · EMSI, DSIO-G2 · 2026–2027.
 
