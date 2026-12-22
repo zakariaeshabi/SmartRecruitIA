@@ -69,20 +69,32 @@ services:
     if($me.fullName -ne 'Recruteur QA modifié' -or $me.phone -ne '+212600000000' -or $me.theme -ne 'dark' -or $me.compactView){throw 'La persistance après redémarrage du backend a échoué.'}
     Write-Host 'Persistance après redémarrage du backend : profil, téléphone, préférences et session JWT vérifiés.'
     if($CheckLiveAi){
-        $live=[ordered]@{status='FAIL';model=$env:OPENAI_MODEL;syntheticDataOnly=$true;throughBackend=$true}
+        $live=[ordered]@{status='FAIL';configuredAnalysisModel=$env:OPENAI_MODEL;syntheticDataOnly=$true;throughBackend=$true}
         try{
             $headers=@{Authorization=('Bearer '+$auth.token)}
             $offers=Invoke-RestMethod -Uri 'http://127.0.0.1:18081/api/offers' -Headers $headers
             $candidates=Invoke-RestMethod -Uri 'http://127.0.0.1:18081/api/candidates' -Headers $headers
             $body=@{offerId=$offers[0].id;candidateId=$candidates[0].id;messages=@(@{role='user';content='Cite deux competences explicitement presentes dans ce CV avec une citation exacte. Ne suppose aucune autre competence.'})}|ConvertTo-Json -Depth 6
+            $elapsed=[Diagnostics.Stopwatch]::StartNew()
             $reply=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/agent/chat' -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 80
+            $live.latencyMs=$elapsed.ElapsedMilliseconds
+            if($reply.reply -match 'aide locale'){
+                if($reply.reply -match 'limite de requ'){throw 'Quota IA atteint. Le secours local fonctionne.'}
+                if($reply.reply -match 'tarde'){throw 'Delai IA depasse. Le secours local fonctionne.'}
+                throw 'Fournisseur IA indisponible. Le secours local fonctionne.'
+            }
             if(-not $reply.reply -or $reply.reply -notmatch 'Java' -or $reply.reply -notmatch 'PostgreSQL'){throw 'Reponse recue mais les competences attendues du CV fictif ne sont pas citees.'}
+            $question=@{messages=@(@{role='user';content='Propose deux questions ouvertes pour un entretien Java. Mentionne Java.'})}|ConvertTo-Json -Depth 5
+            $elapsed.Restart()
+            $general=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/me/assistant/chat' -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($question)) -TimeoutSec 20
+            $live.generalLatencyMs=$elapsed.ElapsedMilliseconds
+            if(-not $general.reply -or $general.reply -match 'aide locale' -or $general.reply -notmatch 'Java'){throw 'Reponse recue sans validation du chat general.'}
             $live.status='PASS'
-            Write-Host 'Gemini reel : reponse contextuelle obtenue via le backend avec un CV fictif.'
+            Write-Host 'Gemini reel : discussion generale et reponse sur CV fictif validees via le backend.'
         }catch{
-            $live.reason=$_.Exception.Message
+            $live.reason=if($_.Exception.Message -match '^(Quota IA atteint|Delai IA depasse|Fournisseur IA indisponible|Reponse recue)'){ $_.Exception.Message }else{ 'Echec du controle IA.' }
             # Report only the application's own diagnostic, never a raw provider response.
-            $details=$_.ErrorDetails.Message
+            $details=if($_.ErrorDetails){$_.ErrorDetails.Message}else{''}
             if($details){
                 try{
                     $reason=($details | ConvertFrom-Json -ErrorAction Stop).error

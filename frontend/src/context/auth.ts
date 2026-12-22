@@ -8,6 +8,7 @@ interface AuthCtx {
   login: (email: string, password: string) => Promise<void>;
   acceptSession: (token: string) => Promise<void>;
   refresh: () => Promise<void>;
+  clear: () => void;
   logout: () => Promise<void>;
 }
 export const Ctx = createContext<AuthCtx>({} as AuthCtx);

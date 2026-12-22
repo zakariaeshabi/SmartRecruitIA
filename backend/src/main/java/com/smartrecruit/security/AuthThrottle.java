@@ -31,7 +31,8 @@ public class AuthThrottle extends OncePerRequestFilter {
     FilterChain chain
   ) throws ServletException, IOException {
     if (
-      request.getRequestURI().startsWith("/api/auth/") &&
+      (request.getRequestURI().startsWith("/api/auth/") ||
+        request.getRequestURI().startsWith("/api/me/closure/")) &&
       !"OPTIONS".equals(request.getMethod())
     ) {
       long now = System.currentTimeMillis();
@@ -44,7 +45,7 @@ public class AuthThrottle extends OncePerRequestFilter {
       }
       if (
         !buckets
-          .computeIfAbsent(request.getRemoteAddr(), k -> new Bucket())
+          .computeIfAbsent(request.getRemoteAddr() + (request.getRequestURI().startsWith("/api/me/") ? ":closure" : ":auth"), k -> new Bucket())
           .allow(now)
       ) {
         response.setStatus(429);

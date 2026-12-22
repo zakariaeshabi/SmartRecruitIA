@@ -37,6 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
   properties = {
     "app.jwt.secret=VGVzdE9ubHlOb3RQcm9kdWN0aW9uS2V5MzJCeXRlc01pbmltdW0=",
     "app.openai.api-key=",
+    "app.receipts.initial=3600000",
     "app.mail.from=tests@smartrecruit.test",
     "app.upload.dir=target/test-uploads",
   }
@@ -92,6 +93,12 @@ class BackendApplicationTests {
     when(mail.createMimeMessage()).thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
     doAnswer(inv -> {
       MimeMessage m = inv.getArgument(0);
+      if (m.getSubject().contains("a été")) {
+        String content = mailText(m.getContent());
+        assertTrue(content.contains("<html") && !content.contains("{{") && !content.contains("VOTRE CODE DE CONFIRMATION"));
+        delivered.put(((jakarta.mail.internet.InternetAddress)m.getAllRecipients()[0]).getAddress(),content);
+        return null;
+      }
       Matcher match = Pattern.compile("[0-9]{6}").matcher(
         mailText(m.getContent())
       );
@@ -1013,7 +1020,7 @@ class BackendApplicationTests {
         .table("smartrecruit_schema_history")
         .locations("classpath:db/migration")
         .load();
-      assertEquals(2, flyway.migrate().migrationsExecuted);
+      assertEquals(3, flyway.migrate().migrationsExecuted);
       assertEquals(0, flyway.migrate().migrationsExecuted);
       try (
         var conn = java.sql.DriverManager.getConnection(
@@ -1549,4 +1556,89 @@ class BackendApplicationTests {
     assertEquals(200, req("POST", "/api/interviews", c.token, c.slot(time.plusHours(1).toString())).status);
   }
 
+
+  @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+  @Autowired ClosureReceipts receipts;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+  final Map<String, String> delivered = new HashMap<>();
+  static final String REQUEST = "/api/me/closure/request", CONFIRM = "/api/me/closure/confirm";
+  static final String PASSWORD = "Local-Closure-Test-016!";
+
+  private void setPassword(String email) {
+    var u = users.findByEmail(email).orElseThrow();
+    u.setPassword(encoder.encode(PASSWORD));
+    users.saveAndFlush(u);
+  }
+
+  @Test @Order(31)
+  void deleteRecruiterRequiresOwnCodeAndPreservesApplications() throws Exception {
+    var team = calendar("departure");
+    var email = "calendar-departure@smartrecruit.test";
+    setPassword(email);
+    String token = team.token();
+    assertEquals(200, req("POST", "/api/interviews", token,
+      team.slot(LocalDateTime.now().plusDays(4).withNano(0).toString())).status);
+    assertEquals(401, req("POST", REQUEST, null, Map.of("action","DELETE","password",PASSWORD)).status);
+    assertEquals(403, req("POST", REQUEST, token, Map.of("action","ARCHIVE","password",PASSWORD)).status);
+    assertEquals(400, req("POST", REQUEST, token, Map.of("action","DELETE","password","wrong")).status);
+    assertFalse(codes.containsKey(email));
+    var input = Map.of("action","DELETE","password",PASSWORD);
+    assertEquals(200, req("POST", REQUEST, token, input).status);
+    assertEquals(429, req("POST", REQUEST, token, input).status);
+    String code = codes.get(email);
+    String bad = code.equals("000000") ? "111111" : "000000";
+    assertEquals(400, req("POST", CONFIRM, token, Map.of("action","DELETE","code",bad)).status);
+    assertEquals(1, db.queryForObject("select attempts from otp_challenges where email=?", Integer.class,email));
+    assertTrue(users.findByEmail(email).isPresent());
+    var proof = Map.of("action","DELETE","code",code);
+    assertEquals(200, req("POST", CONFIRM, token, proof).status);
+    assertTrue(users.findByEmail(email).isEmpty());
+    assertEquals(401, req("POST", CONFIRM, token, proof).status);
+    assertEquals("ARCHIVED", offers.findById(team.offer()).orElseThrow().getStatus());
+    assertEquals("ARCHIVED", db.queryForObject("select status from job_applications where offer_id=?", String.class,team.offer()));
+    assertEquals("CANCELLED", db.queryForObject("select status from interviews where offer_id=?", String.class,team.offer()));
+    assertTrue(delivered.isEmpty());
+    receipts.deliver();
+    assertTrue(delivered.get(email).contains("supprimé"));
+    assertEquals(0, db.queryForObject("select count(*) from closure_receipts", Integer.class));
+  }
+
+  @Test @Order(32)
+  void archiveCandidateRetainsHistoryRevokesSessionsAndRetriesReceipt() throws Exception {
+    String email = "archive@smartrecruit.test";
+    String token = fixtureSession(email, Role.CANDIDATE);
+    setPassword(email);
+    var user = users.findByEmail(email).orElseThrow();
+    var second = jwt.generateToken(user);
+    assertEquals(200, req("GET","/api/candidate/resumes",token,null).status);
+    assertEquals(403, req("POST", REQUEST, token, Map.of("action","DELETE","password",PASSWORD)).status);
+    assertEquals(200, req("POST", REQUEST, token, Map.of("action","ARCHIVE","password",PASSWORD)).status);
+    assertEquals(403, req("POST", CONFIRM, token, Map.of("action","DELETE","code",codes.get(email))).status);
+    assertEquals(200, req("POST", CONFIRM, token, Map.of("action","ARCHIVE","code",codes.get(email))).status);
+    var archived = users.findByEmail(email).orElseThrow();
+    assertTrue(archived.isDisabled());
+    assertNotNull(archived.getArchivedAt());
+    assertEquals(1, db.queryForObject("select count(*) from candidate where account_id=?", Integer.class,user.getId()));
+    assertEquals(401, req("GET","/api/me",second,null).status);
+    assertEquals(401, req("POST","/api/auth/login",null,Map.of("email",email,"password",PASSWORD)).status);
+    assertEquals(0, db.queryForObject("select count(*) from otp_challenges where email=?", Integer.class,email));
+    doThrow(new org.springframework.mail.MailSendException("SMTP test")).when(mail).send(any(MimeMessage.class));
+    receipts.deliver();
+    assertEquals(1, db.queryForObject("select attempts from closure_receipts where recipient=?",Integer.class,email));
+    capture();
+    db.update("update closure_receipts set due_at=now() where recipient=?",email);
+    receipts.deliver();
+    assertTrue(delivered.get(email).contains("archivé"));
+  }
+
+  @Test @Order(33)
+  void unsuccessfulDeliveryDoesNotCloseAccountOrLeaveChallenge() throws Exception {
+    String email = "undelivered@smartrecruit.test";
+    String token = fixtureSession(email, Role.CANDIDATE);
+    setPassword(email);
+    doThrow(new org.springframework.mail.MailSendException("SMTP test")).when(mail).send(any(MimeMessage.class));
+    assertEquals(503, req("POST", REQUEST, token, Map.of("action","ARCHIVE","password",PASSWORD)).status);
+    assertEquals(200, req("GET","/api/me",token,null).status);
+    assertEquals(0, db.queryForObject("select count(*) from otp_challenges where email=?", Integer.class,email));
+  }
 }

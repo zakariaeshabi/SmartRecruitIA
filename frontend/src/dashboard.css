@@ -945,20 +945,6 @@
 .sr-drawer-head .sr-icon-btn:hover {
   background: rgba(255, 255, 255, 0.12);
 }
-.sr-chat-selects {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.sr-chat-selects select {
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 13px;
-  width: 100%;
-}
 .sr-chat-body {
   flex: 1;
   overflow-y: auto;

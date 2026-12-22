@@ -81,4 +81,11 @@ public class User {
 
   @JsonIgnore
   private String pendingEmail;
+
+  @JsonIgnore
+  private LocalDateTime archivedAt;
+
+  @JsonIgnore
+  @Version
+  private long rowVersion;
 }

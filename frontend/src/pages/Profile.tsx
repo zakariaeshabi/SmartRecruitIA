@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Save, UserRound } from "lucide-react";
+import AccountClosure from "../components/AccountClosure";
+import { useRef, useState } from "react";
+import { Camera, Save, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { api } from "../api/client";
 import { toast } from "../toast";
@@ -34,6 +35,9 @@ const blank: Form = {
 export default function Profile() {
   const { user, refresh } = useAuth();
   const [form, setForm] = useState<Form>(() => Object.fromEntries(Object.keys(blank).map((k) => [k, user?.[k as keyof typeof user] ?? ""])) as Form);
+  const picker = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set =
@@ -57,20 +61,32 @@ export default function Profile() {
   async function photo(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
+    e.target.value = "";
+    setPhotoError("");
     if (
       !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
       f.size > 1000000
     ) {
-      setError("Choisissez une image PNG, JPEG ou WebP de 1 Mo maximum.");
+      setPhotoError("Choisissez une image PNG, JPEG ou WebP de 1 Mo maximum.");
       return;
     }
-    const value = await new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result));
-      r.onerror = reject;
-      r.readAsDataURL(f);
-    });
-    setForm((v) => ({ ...v, avatar: value }));
+    setReading(true);
+    try {
+      const value = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(f);
+      });
+      const image = new Image();
+      image.src = value;
+      await image.decode();
+      setForm((v) => ({ ...v, avatar: value }));
+    } catch {
+      setPhotoError("Impossible de lire cette image. Choisissez un autre fichier.");
+    } finally {
+      setReading(false);
+    }
   }
   const input = (key: keyof Form, label: string, required = false) => (
     <label>
@@ -102,23 +118,24 @@ export default function Profile() {
           ) : (
             <span>{user?.fullName?.slice(0, 1)}</span>
           )}
-          <label>
-            Photo de profil
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={photo}
-            />
-          </label>
-          {form.avatar && (
-            <button
-              type="button"
-              className="sr-ghost"
-              onClick={() => setForm((v) => ({ ...v, avatar: "" }))}
-            >
-              Retirer
+          <strong id="photo-heading">Photo de profil</strong>
+          <div className="photo-actions" role="group" aria-labelledby="photo-heading">
+            <input hidden ref={picker} aria-label="Photo de profil" type="file"
+              accept="image/png,image/jpeg,image/webp" onChange={photo} />
+            <button type="button" className="sr-ghost photo-choose" aria-describedby="photo-info"
+              disabled={busy || reading} onClick={() => picker.current?.click()}>
+              <Camera size={17} aria-hidden />
+              {reading ? "Lecture…" : form.avatar ? "Changer la photo" : "Choisir une photo"}
             </button>
-          )}
+            {form.avatar && (
+              <button type="button" className="sr-ghost" disabled={busy || reading}
+                onClick={() => { setPhotoError(""); setForm((v) => ({ ...v, avatar: "" })); }}>
+                <Trash2 size={16} aria-hidden /> Retirer
+              </button>
+            )}
+          </div>
+          <small id="photo-info">PNG, JPEG ou WebP · 1 Mo maximum</small>
+          {photoError && <div className="product-error" role="alert">{photoError}</div>}
         </div>
         {input("fullName", "Nom affiché", true)}
         <div className="of-two">
@@ -177,7 +194,7 @@ export default function Profile() {
             {error}
           </div>
         )}
-        <button className="sr-primary" disabled={busy}>
+        <button className="sr-primary" disabled={busy || reading}>
           <Save size={18} />
           {busy ? "Enregistrement…" : "Enregistrer mon profil"}
         </button>
@@ -186,6 +203,7 @@ export default function Profile() {
           de passe, ouvrez Paramètres.
         </p>
       </form>
+      <AccountClosure />
     </section>
   );
 }

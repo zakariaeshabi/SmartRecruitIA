@@ -6,7 +6,6 @@ import {
   Outlet,
   useLocation,
   Link,
-  useNavigate,
 } from "react-router-dom";
 import {
   Bell,
@@ -78,7 +77,6 @@ function useClickOutside(
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const candidate = user?.role === "CANDIDATE";
   const prefix = candidate ? "/candidate" : "";
   const NAV = candidate
@@ -134,7 +132,8 @@ export default function Layout() {
       ]
     : RECRUITER_NAV;
   const { pathname } = useLocation();
-  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState({ page: pathname, value: "" });
+  const search = query.page === pathname ? query.value : "";
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -245,13 +244,12 @@ export default function Layout() {
         <div className="sr-assist">
           <BrandMark assistant size={58} />
           <p>
-            Des réponses basées sur les CV pour préparer vos prochaines étapes.
+            Un conseil ou une question sur le recrutement ?
           </p>
           <button
             className="sr-teal-btn"
             onClick={() => {
-              if (candidate) navigate("/candidate/assistant");
-              else setAssistantOpen(true);
+              setAssistantOpen(true);
               setMenuOpen(false);
             }}
           >
@@ -297,7 +295,7 @@ export default function Layout() {
                 }
                 aria-label="Rechercher"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => setQuery({ page: pathname, value: e.target.value })}
               />
             </label>
           )}
@@ -422,9 +420,7 @@ export default function Layout() {
         </main>
       </div>
 
-      {!candidate && (
-        <AssistantPanel open={assistantOpen} onClose={closeAssistant} />
-      )}
+      <AssistantPanel key={user?.id} candidate={candidate} open={assistantOpen} onClose={closeAssistant} />
     </div>
   );
 }

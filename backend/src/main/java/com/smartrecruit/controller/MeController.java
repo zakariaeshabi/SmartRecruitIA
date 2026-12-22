@@ -24,6 +24,15 @@ public class MeController {
   private final NoticeRepository notices;
   private final AuditEventRepository activities;
 
+  private final Conversation conversation;
+
+  public record Question(@NotEmpty @Size(max = 20) List<Map<String, String>> messages) {}
+
+  @PostMapping("/me/assistant/chat")
+  public Map<String, String> general(@Valid @RequestBody Question input) {
+    return Map.of("reply", conversation.general(access.user().getRole(), input.messages()));
+  }
+
   @GetMapping("/health")
   public Map<String, String> health() {
     try {

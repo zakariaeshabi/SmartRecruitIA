@@ -1,58 +1,32 @@
+import ReactMarkdown from "react-markdown";
+import { useConversation } from "../hooks/useConversation";
 import BrandMark from "./BrandMark";
-import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
-import { api } from "../api/client";
-import type { Candidate, JobOffer } from "../types";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
-
-const SUGGESTIONS = [
-  "Résume l'adéquation de ce candidat avec l'offre.",
-  "Quelles compétences de l'offre ne sont pas dans le CV ?",
-  "Propose 5 questions d'entretien ciblées.",
-];
+import { useEffect, useRef } from "react";
 
 export default function AssistantPanel({
+  candidate,
   open,
   onClose,
 }: {
+  candidate: boolean;
   open: boolean;
   onClose: () => void;
 }) {
-  const [offers, setOffers] = useState<JobOffer[]>([]);
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [offerId, setOfferId] = useState<number | "">("");
-  const [candidateId, setCandidateId] = useState<number | "">("");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { messages, input, setInput, busy: loading, send, error: chatError } = useConversation("general");
   const bottom = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const suggestions = candidate
+    ? ["Comment préparer un entretien ?", "Comment structurer mon CV ?", "Comment répondre à une offre ?"]
+    : ["Comment rédiger une offre ?", "Comment préparer un entretien ?", "Quels éléments vérifier sur un CV ?"];
 
   useEffect(() => {
-    if (!open) return;
-    api
-      .get("/api/offers")
-      .then((o: JobOffer[]) => {
-        setOffers(o);
-        if (o.length) setOfferId((prev) => (prev === "" ? o[0].id : prev));
-      })
-      .catch((e: Error) => setError(e.message));
-    api
-      .get("/api/candidates")
-      .then((c: Candidate[]) => {
-        setCandidates(c);
-        if (c.length) setCandidateId((prev) => (prev === "" ? c[0].id : prev));
-      })
-      .catch((e: Error) => setError(e.message));
-  }, [open]);
+    if (open && !loading) field.current?.focus({ preventScroll: true });
+  }, [open, loading]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, loading, open, chatError]);
 
   useEffect(() => {
     if (!open) return;
@@ -63,47 +37,9 @@ export default function AssistantPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  async function send(text: string) {
-    if (!text.trim() || offerId === "" || candidateId === "" || loading) return;
-    const next: Message[] = [
-      ...messages,
-      { role: "user" as const, content: text },
-    ].slice(-19);
-    setMessages(next);
-    setInput("");
-    setLoading(true);
-    try {
-      const r = await api.post("/api/agent/chat", {
-        offerId,
-        candidateId,
-        messages: next,
-      });
-      setMessages([
-        ...next,
-        { role: "assistant", content: String(r.reply).replace(/\*\*/g, "") },
-      ]);
-    } catch (err) {
-      setMessages([
-        ...next,
-        {
-          role: "assistant",
-          content:
-            "Erreur : " + (err instanceof Error ? err.message : "indisponible"),
-        },
-      ]);
-    }
-    setLoading(false);
-  }
-
-
   if (!open) return null;
   return (
     <aside className="sr-drawer" role="dialog" aria-label="Assistant IA">
-      {error && (
-        <p className="product-error" role="alert">
-          {error}
-        </p>
-      )}
       <div className="sr-drawer-head">
         <h2>
           <BrandMark assistant size={34} /> <span className="sr-sr-only">Assistant IA</span>
@@ -116,59 +52,36 @@ export default function AssistantPanel({
           <X size={18} />
         </button>
       </div>
-      <div className="sr-chat-selects">
-        <select
-          aria-label="Offre"
-          value={offerId}
-          onChange={(e) => {
-            setOfferId(Number(e.target.value));
-            setMessages([]);
-            setError("");
-          }}
-        >
-          {offers.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.title}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Candidat"
-          value={candidateId}
-          onChange={(e) => {
-            setCandidateId(Number(e.target.value));
-            setMessages([]);
-            setError("");
-          }}
-        >
-          {candidates.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.fullName}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="sr-chat-body">
+      <div className="sr-chat-body" role="log" aria-label="Discussion générale">
         {messages.length === 0 && (
-          <div className="sr-chips">
-            {SUGGESTIONS.map((s) => (
-              <button key={s} className="sr-chip" onClick={() => send(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="sr-bubble bot">
+              <p>Bonjour ! Que souhaitez-vous savoir ?</p>
+              <p>Cette discussion n’utilise aucun dossier. {candidate
+                ? "Pour une question sur votre CV, ouvrez « Assistant carrière »."
+                : "Pour examiner une candidature, ouvrez « Agent IA »."}</p>
+            </div>
+            <div className="sr-chips">
+              {suggestions.map((s) => (
+                <button key={s} className="sr-chip" onClick={() => send(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
         )}
         {messages.map((m, i) => (
           <div
             key={i}
             className={"sr-bubble " + (m.role === "user" ? "user" : "bot")}
           >
-            {m.content}
+            {m.role === "user" ? m.content : <ReactMarkdown skipHtml disallowedElements={["img"]}>{m.content}</ReactMarkdown>}
           </div>
         ))}
         {loading && (
-          <div className="sr-bubble bot">L'assistant analyse le CV...</div>
+          <div role="status" className="sr-bubble bot">Je prépare votre réponse…</div>
         )}
+        {chatError && <div className="product-error" role="alert">{chatError}</div>}
         <div ref={bottom} />
       </div>
       <form
@@ -179,6 +92,9 @@ export default function AssistantPanel({
         }}
       >
         <input
+          ref={field}
+          maxLength={4000}
+          disabled={loading}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Posez une question..."
@@ -188,7 +104,7 @@ export default function AssistantPanel({
           type="submit"
           className="sr-primary"
           aria-label="Envoyer"
-          disabled={loading}
+          disabled={loading || !input.trim()}
         >
           <Send size={16} />
         </button>

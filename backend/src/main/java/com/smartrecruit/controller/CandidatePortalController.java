@@ -24,6 +24,7 @@ public class CandidatePortalController {
   private final FavoriteRepository favorites;
   private final ResumeService resumes;
   private final AiService ai;
+  private final Conversation conversation;
   private final UserRepository users;
   private final CandidateRepository candidates;
 
@@ -163,14 +164,8 @@ public class CandidatePortalController {
 
   @PostMapping("/chat")
   public Map<String, String> chat(@Valid @RequestBody Chat r) {
-    String cv = resumes.latest(portal.self().getId()).getExtractedText();
-    return Map.of(
-      "reply",
-      ai.chat(
-        "CV\n" + cv.substring(0, Math.min(cv.length(), 24000)),
-        r.messages()
-      )
-    );
+    return Map.of("reply", conversation.reply(null,
+      () -> resumes.latest(portal.self().getId()).getExtractedText(), r.messages()));
   }
 
   @GetMapping("/recommendations")

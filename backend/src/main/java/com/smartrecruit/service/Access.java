@@ -22,7 +22,15 @@ public class Access {
     if (auth == null) throw error(401, "Session requise");
     return users
       .findByEmail(auth.getName())
+      .filter(u -> !u.isDisabled())
       .orElseThrow(() -> error(401, "Session expirée"));
+  }
+
+  public User lockedUser() {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    return users.findLockedByEmailIgnoreCase(auth.getName())
+      .filter(u -> !u.isDisabled() && u.isEmailVerified())
+      .orElseThrow(() -> error(401, "Session expirée."));
   }
 
   public Long id() {

@@ -1,3 +1,4 @@
+import { useConversation } from "../hooks/useConversation";
 import { useRemote } from "../hooks/useRemote";
 import { interviewLabel, downloadInterview } from "../utils/interviews";
 import { useMemo, useState } from "react";
@@ -803,30 +804,7 @@ export function CandidateInterviews() {
   );
 }
 export function CandidateAssistant() {
-  const [text, setText] = useState("");
-  const [messages, setMessages] = useState<
-    { role: "user" | "assistant"; content: string }[]
-  >([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function send(q: string) {
-    if (!q.trim() || busy) return;
-    const next = [...messages, { role: "user" as const, content: q }].slice(
-      -19,
-    );
-    setMessages(next);
-    setText("");
-    setBusy(true);
-    setError("");
-    try {
-      const r = await api.post("/api/candidate/chat", { messages: next });
-      setMessages([...next, { role: "assistant", content: r.reply }]);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { messages, input: text, setInput: setText, busy, send, error } = useConversation("career");
   return (
     <section className="sr-card product-panel">
       <h2>Préparer la suite avec l’IA</h2>
@@ -862,7 +840,7 @@ export function CandidateAssistant() {
         {messages.map((m, i) => (
           <article className={"chat-message " + m.role} key={i}>
             <small>{m.role === "user" ? "Vous" : "Assistant IA"}</small>
-            <ReactMarkdown>{m.content}</ReactMarkdown>
+            <ReactMarkdown skipHtml disallowedElements={["img"]}>{m.content}</ReactMarkdown>
           </article>
         ))}
         {!messages.length && (
@@ -887,6 +865,7 @@ export function CandidateAssistant() {
         <input
           required
           maxLength={4000}
+          disabled={busy}
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label="Votre question"

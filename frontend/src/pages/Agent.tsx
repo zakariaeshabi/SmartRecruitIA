@@ -1,46 +1,16 @@
+import { useConversation } from "../hooks/useConversation";
 import { useState } from "react";
 import { Send, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { api } from "../api/client";
 import { useRemote } from "../hooks/useRemote";
 import { Feedback } from "./CandidateSpace";
 import type { Candidate, JobOffer } from "../types";
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
 export default function Agent() {
   const offers = useRemote<JobOffer[]>("/api/offers");
   const candidates = useRemote<Candidate[]>("/api/candidates");
   const [offerId, setOffer] = useState("");
   const [candidateId, setCandidate] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function send(text: string) {
-    if (!text.trim() || busy || !offerId || !candidateId) return;
-    const next: Message[] = [
-      ...messages,
-      { role: "user" as const, content: text },
-    ].slice(-19);
-    setMessages(next);
-    setInput("");
-    setError("");
-    setBusy(true);
-    try {
-      const r = await api.post("/api/agent/chat", {
-        offerId: Number(offerId),
-        candidateId: Number(candidateId),
-        messages: next,
-      });
-      setMessages([...next, { role: "assistant", content: r.reply }]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Assistant indisponible");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { messages, input, setInput, busy, send, error, reset } = useConversation({ offerId: Number(offerId), candidateId: Number(candidateId) });
   return (
     <section className="sr-card product-panel">
       <span className="section-tag">DES FAITS POUR ÉCLAIRER VOS ÉCHANGES</span>
@@ -56,10 +26,10 @@ export default function Agent() {
       <div className="filter-bar">
         <label>
           Offre
-          <select
+          <select disabled={busy}
             required
             value={offerId}
-            onChange={(e) => {setOffer(e.target.value);setMessages([]);setError("");}}
+            onChange={(e) => {setOffer(e.target.value);reset();}}
           >
             <option value="">Choisir une offre</option>
             {(offers.data ?? []).map((o) => (
@@ -71,10 +41,10 @@ export default function Agent() {
         </label>
         <label>
           Candidat
-          <select
+          <select disabled={busy}
             required
             value={candidateId}
-            onChange={(e) => {setCandidate(e.target.value);setMessages([]);setError("");}}
+            onChange={(e) => {setCandidate(e.target.value);reset();}}
           >
             <option value="">Choisir un candidat</option>
             {(candidates.data ?? []).map((c) => (
@@ -112,12 +82,14 @@ export default function Agent() {
         {messages.map((m, i) => (
           <article className={"chat-message " + m.role} key={i}>
             <small>{m.role === "user" ? "Vous" : "Assistant IA"}</small>
-            <ReactMarkdown>{m.content}</ReactMarkdown>
+            <ReactMarkdown skipHtml disallowedElements={["img"]}>{m.content}</ReactMarkdown>
           </article>
         ))}
         {!messages.length && (
           <p className="muted">
-            Choisissez une offre et un candidat ayant un CV importé.
+            {offerId && candidateId
+              ? "Posez une question sur ce CV ou choisissez une suggestion."
+              : "Choisissez une offre et un candidat ayant un CV importé."}
           </p>
         )}
         {busy && <p role="status">Analyse du contexte en cours…</p>}
@@ -130,6 +102,7 @@ export default function Agent() {
         }}
       >
         <input
+          disabled={busy || !offerId || !candidateId}
           value={input}
           maxLength={4000}
           required
@@ -139,7 +112,7 @@ export default function Agent() {
         />
         <button
           className="sr-primary"
-          disabled={busy || !offerId || !candidateId}
+          disabled={busy || !offerId || !candidateId || !input.trim()}
         >
           <Send size={17} />
           Envoyer

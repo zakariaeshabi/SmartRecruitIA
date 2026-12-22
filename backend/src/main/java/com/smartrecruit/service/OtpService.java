@@ -51,13 +51,34 @@ public class OtpService {
     repo.save(c);
     String title = "RESET".equals(purpose) ? "Réinitialisez votre mot de passe" : purpose.startsWith("EMAIL_") ? "Confirmez votre nouvelle adresse" : "Confirmez votre adresse email";
     String intro = "RESET".equals(purpose) ? "Vous avez demandé la réinitialisation de votre mot de passe SmartRecruit IA." : purpose.startsWith("EMAIL_") ? "Pour sécuriser votre compte, confirmez votre nouvelle adresse email." : "Bienvenue sur SmartRecruit IA. Une dernière étape pour accéder à votre espace de recrutement.";
+    if (purpose.startsWith("DELETE_")) {
+      title = "Confirmez la suppression de votre compte recruteur";
+      intro = "La suppression est définitive. Vos offres seront archivées et vos prochains entretiens annulés. Les candidats garderont leur historique. Saisissez le code uniquement si vous souhaitez supprimer votre compte.";
+    } else if (purpose.startsWith("ARCHIVE_")) {
+      title = "Confirmez l’archivage de votre compte candidat";
+      intro = "L’archivage désactive votre accès à SmartRecruit IA. Votre profil, vos CV et vos candidatures restent dans l’historique. Saisissez le code uniquement si vous souhaitez archiver votre compte.";
+    }
     String text = title + "\n\n" + intro + "\n\nVotre code de confirmation : " + code +
       "\nCe code est valable 10 minutes et ne peut être utilisé qu’une seule fois.\n\n" +
       "Saisissez-le dans la page de confirmation SmartRecruit IA. Ne communiquez jamais ce code. Notre équipe ne vous le demandera jamais.\n" +
       "Si vous n’êtes pas à l’origine de cette demande, ignorez cet email.\n\nSmartRecruit IA — Le talent rencontre l’intelligence.";
+    send(email, title, intro, text, code);
+  }
+
+  void receipt(String email, boolean deleted) {
+    String title = deleted ? "Votre compte recruteur a été supprimé" : "Votre compte candidat a été archivé";
+    String intro = deleted
+      ? "Nous avons supprimé définitivement votre compte recruteur et fermé toutes vos sessions. Vos offres ont été archivées et vos prochains entretiens annulés. L’historique des candidatures reste disponible pour les candidats concernés."
+      : "Nous avons archivé votre compte candidat et fermé toutes vos sessions. Votre accès est désactivé. Votre profil, vos CV et l’historique de vos candidatures sont conservés. Les dossiers déjà transmis restent accessibles aux recruteurs concernés.";
+    String text = title + "\n\n" + intro + "\n\nSi vous n’êtes pas à l’origine de cette opération, contactez immédiatement le responsable de la plateforme.\n\nL’équipe SmartRecruit IA";
+    send(email, title, intro, text, null);
+  }
+
+  private void send(String email, String title, String intro, String text, String code) {
     try {
-      String html = new ClassPathResource("mail/confirmation.html").getContentAsString(StandardCharsets.UTF_8)
-        .replace("{{TITLE}}", title).replace("{{INTRO}}", intro).replace("{{CODE}}", code);
+      String template = code == null ? "mail/receipt.html" : "mail/confirmation.html";
+      String html = new ClassPathResource(template).getContentAsString(StandardCharsets.UTF_8)
+        .replace("{{TITLE}}", title).replace("{{INTRO}}", intro).replace("{{CODE}}", code == null ? "" : code);
       var message = mail.createMimeMessage();
       var helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
       helper.setFrom(from, "SmartRecruit IA"); helper.setTo(email);
