@@ -16,6 +16,7 @@ class AiServiceContractTests {
   HttpServer server;
   AiService ai;
   int status;
+  volatile boolean delay;
   String body, sent;
   AtomicInteger calls = new AtomicInteger();
   final List<Map<String, String>> question = List.of(Map.of("role", "user", "content", "Citer les compétences."));
@@ -26,6 +27,7 @@ class AiServiceContractTests {
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     server.createContext("/chat/completions", exchange -> {
       calls.incrementAndGet();
+      if (delay) try { Thread.sleep(2600); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
       sent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
       exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -34,6 +36,10 @@ class AiServiceContractTests {
     });
     server.start();
     ai = new AiService();
+    configure();
+  }
+
+  void configure() {
     ReflectionTestUtils.setField(ai, "key", "synthetic-provider-key");
     ReflectionTestUtils.setField(ai, "model", "synthetic-model");
     ReflectionTestUtils.setField(ai, "baseUrl", "http://127.0.0.1:" + server.getAddress().getPort());
@@ -83,5 +89,71 @@ class AiServiceContractTests {
       assertEquals(400, failure.getStatusCode().value());
     }
     assertEquals(0, calls.get());
+  }
+
+  @Test void greetingsDoNotReadOrTransmitCV() {
+    var dialogue = new com.smartrecruit.service.Conversation(ai);
+    for (String text : List.of("hello","Cava ?","Ça va ?","Bonjour !","merci")) {
+      String answer = dialogue.reply(null, () -> fail("Le CV ne doit pas être lu"),
+        List.of(Map.of("role","user","content",text)));
+      assertFalse(answer.isBlank());
+    }
+    assertEquals(0,calls.get());
+  }
+
+  @Test void chatUsesOnlyRecentHistoryAndFallsBackToEvidence() {
+    var dialogue = new com.smartrecruit.service.Conversation(ai);
+    var offer = com.smartrecruit.model.JobOffer.builder().title("Dev").requiredSkills("Java, Docker").build();
+    var history = new ArrayList<>(Collections.nCopies(10, question.get(0)));
+    assertEquals("Java est mentionné.", dialogue.reply(offer, () -> "Java", history));
+    assertEquals(8, ((List<?>) JsonMapper.builder().build().readValue(sent, Map.class).get("messages")).size());
+    status = 429;
+    var reply = dialogue.reply(offer, () -> "Java", question);
+    assertTrue(reply.contains("50 %") && reply.contains("Docker") && reply.contains("locale"));
+    assertTrue(dialogue.reply(null, () -> "Java", question).contains("locale"));
+  }
+
+  @Test void fastGenerationIsLimitedToCompatibleChatRequests() {
+    var json = JsonMapper.builder().build();
+    ai.answer("CV fictif", question);
+    assertFalse(json.readValue(sent, Map.class).containsKey("reasoning_effort"));
+    ReflectionTestUtils.setField(ai, "model", "gemini-3.5-flash");
+    ai.answer("CV fictif", question);
+    var payload = json.readValue(sent, Map.class);
+    assertEquals("minimal", payload.get("reasoning_effort"));
+    assertEquals(800, payload.get("max_tokens"));
+    ReflectionTestUtils.setField(ai, "baseUrl", "https://generativelanguage.googleapis.com/v1beta/openai");
+    assertEquals("gemini-3.1-flash-lite", ReflectionTestUtils.invokeMethod(ai, "interactiveModel"));
+    configure();
+    ReflectionTestUtils.setField(ai, "chatModel", "synthetic-fast");
+    ai.general("Espace candidat", question);
+    assertEquals("synthetic-fast", json.readValue(sent, Map.class).get("model"));
+    ai.chat("CV fictif", question);
+    assertFalse(json.readValue(sent, Map.class).containsKey("reasoning_effort"));
+    assertFalse(json.readValue(sent, Map.class).containsKey("max_tokens"));
+    assertEquals("synthetic-model", json.readValue(sent, Map.class).get("model"));
+  }
+
+  @Test void generalChatDoesNotUseACandidateFile() {
+    var dialogue = new com.smartrecruit.service.Conversation(ai);
+    var request = List.of(Map.of("role","user","content","Comment préparer un entretien ?"));
+    dialogue.general(com.smartrecruit.model.Role.RECRUITER, request);
+    assertTrue(sent.contains("aucun dossier"));
+    assertFalse(sent.contains("CONTEXTE"));
+    assertFalse(sent.contains("candidateId"));
+    assertFalse(sent.contains("offerId"));
+    status = 429;
+    assertTrue(dialogue.general(com.smartrecruit.model.Role.CANDIDATE, request).contains("Relisez l’offre"));
+    assertTrue(dialogue.general(com.smartrecruit.model.Role.RECRUITER, request).contains("même grille"));
+  }
+
+  @Test void slowProviderHasABoundedWait() {
+    ai = new AiService(java.time.Duration.ofMillis(150));
+    configure();
+    delay = true;
+    var dialogue = new com.smartrecruit.service.Conversation(ai);
+    var answer = assertTimeout(java.time.Duration.ofSeconds(2),
+      () -> dialogue.reply(null, () -> "Java", question));
+    assertTrue(answer.contains("tarde à répondre"),answer);
   }
 }

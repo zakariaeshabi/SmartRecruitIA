@@ -10,7 +10,7 @@ public class AgentService {
 
   private final Access access;
   private final ResumeService resumes;
-  private final AiService ai;
+  private final Conversation conversation;
 
   public String chat(
     Long offerId,
@@ -19,9 +19,6 @@ public class AgentService {
   ) {
     var offer = access.offer(offerId);
     access.candidate(candidateId);
-    return ai.chat(
-      ai.context(offer, resumes.latest(candidateId).getExtractedText()),
-      history
-    );
+    return conversation.reply(offer, () -> resumes.latest(candidateId).getExtractedText(), history);
   }
 }

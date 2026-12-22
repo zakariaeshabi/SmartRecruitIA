@@ -138,6 +138,7 @@ small.block,
 }
 .profile-photo {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   align-items: center;
   padding: 15px 0 22px;
@@ -154,6 +155,16 @@ small.block,
   font-size: 38px;
   color: #2938d8;
 }
+.photo-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.photo-actions .sr-ghost { justify-content: center; }
+.profile-photo img, .profile-photo > span { flex-shrink: 0; }
+.profile-photo .product-error { flex-basis: 100%; }
+.profile-photo #photo-info { font-size: 13px; color: var(--muted); }
 .navbar-photo {
   width: 42px;
   height: 42px;
@@ -891,9 +902,9 @@ small.block,
     gap: 14px;
     flex-wrap: wrap;
   }
-  .profile-photo input {
-    max-width: 230px;
-  }
+  .profile-photo img, .profile-photo > span { width: 66px; height: 66px; }
+  .photo-actions { flex-basis: 100%; gap: 8px; }
+  .photo-actions .sr-ghost { padding-inline: 10px; gap: 6px; font-size: 13px; flex-grow: 1; }
   .product-panel {
     padding: 18px;
   }
@@ -1013,3 +1024,110 @@ small.block,
     margin-bottom: 6px;
   }
 }
+
+/* Keep icons and controls on one baseline, even with vertical form labels. */
+label.sr-search,
+label.sr-select {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  gap: 10px;
+  padding-inline: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.sr-search svg, .sr-select svg { flex: 0 0 18px; }
+.sr-search input, .sr-select select {
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+  font-weight: 400;
+}
+.sr-search input::placeholder { color: var(--muted); opacity: 1; }
+.sr-select:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(49,85,231,.15);
+}
+.sr-select select:focus { outline: none; }
+[data-theme="dark"] .sr-select select { color-scheme: dark; }
+
+.account-closure {
+  --action: #b32637;
+  max-width: 820px;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.account-closure.archive { --action: #284bc1; }
+.account-closure h3 { margin: 0; color: inherit; font-size: 19px; }
+.account-closure p {
+  margin: 10px 0 18px;
+  line-height: 1.6;
+  font-size: 15px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.closure-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 11px 17px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--action);
+  border: 1px solid currentColor;
+  font-size: 15px;
+  font-weight: 600;
+}
+.closure-action svg { flex-shrink: 0; }
+.closure-action:hover { background: color-mix(in srgb, var(--action) 8%, transparent); }
+.closure-action.confirm { color: white; background: var(--action); border-color: transparent; }
+.closure-action.confirm:hover { filter: brightness(.91); }
+.account-closure dialog {
+  background: white;
+  color: #0c1c40;
+  width: min(490px, calc(100% - 28px));
+  max-height: calc(100dvh - 40px);
+  border: 1px solid var(--border);
+  padding: clamp(20px,4vw,30px);
+  border-radius: 20px;
+  box-shadow: 0 24px 72px #07133f38;
+}
+.account-closure dialog::backdrop { background: #050f2f88; }
+.account-closure dialog .sr-form { display: flex; flex-direction: column; gap: 14px; }
+.account-closure dialog .sr-form p { margin: 0; color: inherit; }
+.account-closure input[name="code"] { font-variant-numeric: tabular-nums; font-size: 20px; letter-spacing: .32em; }
+.account-closure input[name="code"]::placeholder { letter-spacing: normal; font-size: 15px; }
+.closure-buttons, .closure-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.closure-heading { color: var(--action); margin-bottom: 14px; }
+.closure-buttons { margin-top: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.closure-retry { align-self: flex-start; color: var(--blue); background: transparent; padding: 3px 0; }
+[data-theme="dark"] .account-closure dialog { background: #18223a; color: #e5ebfb; }
+[data-theme="dark"] .account-closure.delete { --action: #ffabb4; }
+[data-theme="dark"] .account-closure.archive,
+[data-theme="dark"] .closure-retry { --action: #adc4ff; color: #adc4ff; }
+[data-theme="dark"] .account-closure .confirm { color: #081638; }
+@media(max-width: 480px) {
+  .closure-buttons > button, .account-closure > .closure-action { width: 100%; }
+}
+.sr-chips .sr-chip { padding: 9px 13px; font-size: 14px; text-align: left; }
+.sr-chat-input input { min-width: 0; text-overflow: ellipsis; }
+.sr-bubble, .chat-message { overflow-wrap: anywhere; }
+.sr-bubble.bot { white-space: normal; }
+.sr-bubble.bot p { margin: 0 0 8px; }
+.sr-bubble.bot > :last-child { margin-bottom: 0; }
+.sr-bubble.bot :is(ul,ol) { padding-left: 20px; }
+.sr-bubble pre, .chat-message pre { white-space: pre-wrap; }
+[data-theme="dark"] .sr-drawer,
+[data-theme="dark"] .sr-chat-input,
+[data-theme="dark"] .sr-bubble.bot,
+[data-theme="dark"] .sr-chip { background: #18223a; color: #e5ebfb; }
+[data-theme="dark"] .sr-chat-body { background: #101a30; }
+[data-theme="dark"] .chat-message small { color: #b7cdff; }

@@ -109,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         acceptSession,
         refresh,
+        clear,
         logout,
       }}
     >

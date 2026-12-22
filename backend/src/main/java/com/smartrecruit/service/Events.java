@@ -17,7 +17,7 @@ public class Events {
     if (userId == null) return;
     users
       .findById(userId)
-      .filter(User::isNotificationsEnabled)
+      .filter(u -> !u.isDisabled() && u.isNotificationsEnabled())
       .ifPresent(u -> {
         Notice n = new Notice();
         n.setUserId(userId);

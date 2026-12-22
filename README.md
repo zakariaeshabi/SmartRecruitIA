@@ -215,25 +215,40 @@ Les valeurs attendues sont décrites dans [docs/CONFIGURATION.md](docs/CONFIGURA
 
 La clé Gemini n’est jamais envoyée au navigateur. Les mots de passe de connexion sont hachés. Les codes OTP sont hachés, limités dans le temps et en nombre d’essais.
 
+## Gestion du compte
+
+Dans **Mon profil**, la photo peut être remplacée ou retirée. Enregistrez le profil pour conserver le changement. Les fichiers PNG, JPEG et WebP sont acceptés jusqu’à 1 Mo.
+
+| Rôle | Action dans Mon profil | Effets après confirmation |
+|---|---|---|
+| Recruteur | Supprimer définitivement mon compte | Le compte disparaît. Les offres et les candidatures en cours sont archivées, les entretiens à venir sont annulés et les candidats conservent leur historique. |
+| Candidat | Archiver mon compte | L’accès est désactivé. Le profil, les CV et les candidatures sont conservés. Les recruteurs gardent accès aux dossiers déjà transmis. L’adresse reste associée au compte archivé. |
+
+La saisie du mot de passe actuel déclenche l’envoi d’un code à six chiffres. Le code est lié au compte et à l’action, valable dix minutes et limité à cinq essais. Le compte reste actif tant que le code n’a pas été validé. Après confirmation, les sessions sont révoquées. Un second email confirme l’opération. Si le serveur SMTP est indisponible, SmartRecruit réessaie d’envoyer ce reçu pendant 24 heures.
+
 ## Analyse des CV
 
 Les PDF contenant du texte et les DOCX sont extraits côté serveur. La couverture des compétences requises est calculée à partir des mentions textuelles. Gemini fournit des explications et des suggestions. Les citations sont confrontées au contenu du CV. Les erreurs de clé, de quota et de délai sont affichées clairement.
 
 Le score mesure une couverture textuelle, pas la compétence globale, la personnalité ou l’aptitude professionnelle. Aucune décision d’embauche n’est automatisée.
 
+Le bouton **Poser une question** ouvre une discussion générale pour les deux rôles. Aucun dossier n’est chargé et seuls les derniers messages de cette discussion accompagnent la question. **Agent IA** analyse un dossier explicitement choisi par le recruteur. **Assistant carrière** utilise le dernier CV du candidat. Les conversations sont séparées.
+
+Les salutations et les demandes simples de score reçoivent une réponse locale. Pour une question personnalisée, l’assistant transmet au fournisseur le contexte du dossier et les sept derniers messages au maximum. Avec la configuration Google par défaut, le chat utilise Gemini 3.1 Flash-Lite et les analyses détaillées gardent Gemini 3.5 Flash. La variable `OPENAI_CHAT_MODEL` permet de choisir le modèle du chat indépendamment. Le délai de lecture des réponses du chat est fixé à 12 secondes. Si le service tarde à répondre, est indisponible ou atteint son quota, la réponse indique explicitement qu’il s’agit d’une aide locale.
+
 ## Validation
 
-**51 tests distincts réussis le 19 décembre 2026** sur la [révision d2956cf](https://github.com/zakariaeshabi/SmartRecruitIA/commit/d2956cf5aa11b9ff14c4bc76f186af17fdfff674) de la branche devops.
+La suite comporte **61 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
-| Suite | Résultat | Périmètre |
+| Suite | Tests | Périmètre |
 |---|---:|---|
-| Java et PostgreSQL | 26/26 | Comptes, rôles, offres, candidatures, entretiens et migrations |
-| Contrat IA | 4/4 | Contexte, erreurs du fournisseur et quotas simulés |
-| Extraction de CV | 5/5 | PDF, DOCX et fichiers invalides |
-| Démarrage React | 4/4 | Identité de l’API et disponibilité au démarrage |
-| Playwright avec Chrome | 12/12 | Parcours candidat et recruteur, mobile, mode sombre et reprise après incident |
+| Java et PostgreSQL | 29 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
+| Contrat IA | 9 | Contexte, réponses locales, délai, quotas et erreurs simulées |
+| Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
+| Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
+| Playwright avec Chrome | 14 | Parcours candidat et recruteur, affichage mobile, thème sombre, photo, confirmation par code et reçu |
 
-Les mêmes parcours Chrome ont réussi en local et dans Docker. Le décompte les inclut une seule fois. Des contrôles complémentaires ont vérifié la session après redémarrage, la restauration des 12 tables PostgreSQL dans une base temporaire et une requête Gemini depuis le backend avec des données fictives. La réception des codes a été vérifiée dans Mailpit. La délivrabilité externe et la tenue en charge restent à mesurer.
+Les parcours utilisent des comptes fictifs et Mailpit pour contrôler les messages SMTP. La délivrabilité dans une boîte externe et la tenue en charge restent à mesurer. Le contrôle facultatif du fournisseur IA utilise un CV fictif et distingue les réponses locales des réponses du modèle.
 
 Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les étapes dans l’ordre pour que Playwright utilise le dernier JAR et la dernière version de l’interface.
 

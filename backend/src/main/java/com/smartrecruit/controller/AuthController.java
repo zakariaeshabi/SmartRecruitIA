@@ -122,6 +122,7 @@ public class AuthController {
     otp.consume(e, "VERIFY", r.code());
     User u = users
       .findByEmailIgnoreCase(e)
+      .filter(account -> !account.isDisabled())
       .orElseThrow(() -> Access.error(400, "Vérification impossible."));
     u.setEmailVerified(true);
     users.save(u);
@@ -146,7 +147,7 @@ public class AuthController {
     String e = email(r.email());
     users
       .findByEmailIgnoreCase(e)
-      .filter(u -> !u.isDisabled())
+      .filter(account -> !account.isDisabled())
       .ifPresent(u -> otp.issue(e, "RESET"));
     return Map.of(
       "message",
@@ -160,6 +161,7 @@ public class AuthController {
     otp.consume(e, "RESET", r.code());
     User u = users
       .findByEmailIgnoreCase(e)
+      .filter(account -> !account.isDisabled())
       .orElseThrow(() -> Access.error(400, "Réinitialisation impossible."));
     u.setPassword(encoder.encode(r.password()));
     u.setEmailVerified(true);

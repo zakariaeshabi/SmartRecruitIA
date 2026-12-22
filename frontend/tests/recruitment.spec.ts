@@ -327,6 +327,23 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await expect(
     recruiter.getByText("Alice QA : entretien confirmé", { exact: true }),
   ).toBeVisible();
+  await recruiter.goto("/agent");
+  await recruiter.getByRole("combobox", {name:"Offre", exact:true}).selectOption({index: 1});
+  await recruiter.getByRole("combobox", {name:"Candidat", exact:true}).selectOption({index: 1});
+  await recruiter.getByLabel("Votre question", {exact:true}).fill("Quel est le score ?");
+  await recruiter.getByRole("button", {name:"Envoyer", exact:true}).click();
+  await expect(recruiter.getByText(/Couverture du CV/)).toBeVisible();
+  await recruiter.getByRole("button", { name: "Poser une question" }).click();
+  const chat = recruiter.getByRole("dialog", {name:"Assistant IA"});
+  await expect(chat.getByRole("combobox")).toHaveCount(0);
+  const requestSent = recruiter.waitForRequest(r => r.url().endsWith("/api/me/assistant/chat"));
+  await chat.getByLabel("Votre question").fill("Ça va ?");
+  await chat.getByRole("button", {name:"Envoyer"}).click();
+  expect((await requestSent).postDataJSON()).toEqual({ messages: [{role:"user",content:"Ça va ?"}] });
+  await expect(chat.getByText(/Très bien, merci/)).toBeVisible();
+  await expect(chat.getByText(/Couverture du CV/)).toHaveCount(0);
+  await chat.getByRole("button", {name:"Fermer l'assistant"}).click();
+  await expect(recruiter.getByText(/Couverture du CV/)).toBeVisible();
   await recruiter.goto("/reports");
   await expect(
     recruiter.getByRole("heading", {
@@ -492,3 +509,95 @@ test("mode sombre, contraste des boutons et identité visuelle", async ({page, r
  await page.getByRole("link",{name:"Voir tout",exact:true}).click();
  await expect(page).toHaveURL(new RegExp('/interviews$'));
 });
+
+async function aligned(page: Page, selector: string) {
+  const field = page.locator(selector);
+  await expect(field).toBeVisible();
+  const icon = await field.locator("svg").boundingBox();
+  const input = await field.locator("input,select").boundingBox();
+  if (!icon || !input) throw new Error("Contrôle invisible");
+  expect(icon.x + icon.width).toBeLessThanOrEqual(input.x);
+  expect(Math.abs(icon.y + icon.height / 2 - input.y - input.height / 2)).toBeLessThan(3);
+}
+
+for (const role of ["candidate", "recruiter"] as const) {
+  test("Profil, confirmation et reçu par email – " + role, async ({ page, request }) => {
+    const archive = role === "candidate";
+    const email = "closure-" + role + "-" + run + "@smartrecruit.test";
+    await register(page, request, email, role);
+    await page.getByRole("button", {name: "Poser une question"}).click();
+    const panel = page.getByRole("dialog", {name:"Assistant IA"});
+    await expect(panel.getByRole("combobox")).toHaveCount(0);
+    await panel.getByRole("button", {name: "Comment préparer un entretien ?"}).click();
+    await expect(panel.getByText(/aide locale/)).toBeVisible();
+    await expect(panel.getByText(archive ? /Relisez l’offre/ : /même grille/)).toBeVisible();
+    await panel.getByRole("button", {name: "Fermer l'assistant"}).click();
+    if (archive) {
+      await page.goto("/candidate/assistant");
+      await page.getByLabel("Votre question", { exact: true }).fill("Cava ?");
+      await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+      await expect(page.getByText(/Très bien, merci/)).toBeVisible();
+      await page.goto("/candidate/offers");
+    }
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 880 });
+      await aligned(page, ".sr-search");
+      if (!archive) await aligned(page, ".sr-select");
+    }
+    await page.goto(archive ? "/candidate/profile" : "/profile");
+    const photo = page.locator(".profile-photo");
+    const chooser = page.waitForEvent("filechooser");
+    await photo.getByRole("button", {name: "Choisir une photo"}).click();
+    const file = {
+      name: "test.png", mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"),
+    };
+    await (await chooser).setFiles(file);
+    await expect(photo.getByAltText("Votre photo")).toBeVisible();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({width, height: 880});
+      const change = await photo.getByRole("button", {name: "Changer la photo"}).boundingBox();
+      const remove = await photo.getByRole("button", {name: "Retirer"}).boundingBox();
+      if (!change || !remove) throw new Error("Photo non modifiable");
+      expect(Math.abs(change.y - remove.y)).toBeLessThan(2);
+      expect(change.x + change.width).toBeLessThan(remove.x);
+      expect(remove.x + remove.width).toBeLessThanOrEqual(width);
+    }
+    const save = page.getByRole("button", { name: "Enregistrer mon profil" });
+    await save.click();
+    await expect(page.getByText("Profil enregistré dans votre compte.")).toBeVisible();
+    await page.reload();
+    await expect(photo.getByAltText("Votre photo")).toBeVisible();
+    await photo.getByRole("button", {name: "Retirer"}).click();
+    await expect(photo.getByAltText("Votre photo")).toHaveCount(0);
+    await save.click();
+    await expect(page.getByText("Profil enregistré dans votre compte.")).toBeVisible();
+    await page.reload();
+    await expect(photo.getByRole("button", {name: "Choisir une photo"})).toBeVisible();
+    const start = page.getByRole("button", {name: archive ? "Archiver mon compte" : "Supprimer définitivement mon compte"});
+    await start.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", {name: "Annuler"}).click();
+    await expect(dialog).toBeHidden();
+    await start.click();
+    await dialog.getByLabel("Mot de passe actuel").fill(password);
+    await dialog.getByRole("button", {name: "Recevoir le code"}).click();
+    const code = await otp(request, email, archive ? "Confirmez l’archivage" : "Confirmez la suppression");
+    await dialog.getByLabel("Code de confirmation").fill(code);
+    await dialog.getByRole("button", {name: archive ? "Confirmer l’archivage" : "Supprimer définitivement"}).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.poll(async () => {
+      const list = await (await request.get(mailpitUrl + "/api/v1/messages")).json();
+      const receipt = list.messages.find((m: { To: {Address:string}[]; Subject:string }) =>
+        m.To.some(t => t.Address === email) && m.Subject.includes(archive ? "a été archivé" : "a été supprimé"));
+      if (!receipt) return false;
+      const body = await (await request.get(mailpitUrl + "/api/v1/message/" + receipt.ID)).json();
+      return body.HTML.includes("SmartRecruit") && body.Text.includes("responsable") &&
+        !body.HTML.includes("{{") && !body.Text.includes(code);
+    }, { timeout: 20000 }).toBe(true);
+    await login(page, email);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+}
