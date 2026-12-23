@@ -15,12 +15,23 @@ public class ApplicationController {
   private final PortalService portal;
   private final JobApplicationRepository apps;
 
+  private final MatchRecordRepository matches;
+
   @GetMapping
   public List<Map<String, Object>> all() {
+    Long ownerId = access.id();
+    Map<Long, Integer> scores = new HashMap<>();
+    matches.scoresForOwner(ownerId).forEach(row ->
+      scores.put(row.getApplicationId(), row.getScore())
+    );
     return apps
-      .findByOwnerId(access.id())
+      .findByOwnerId(ownerId)
       .stream()
-      .map(a -> portal.view(a, true))
+      .map(a -> {
+        var view = portal.view(a, true);
+        if (scores.containsKey(a.getId())) view.put("score", scores.get(a.getId()));
+        return view;
+      })
       .toList();
   }
 

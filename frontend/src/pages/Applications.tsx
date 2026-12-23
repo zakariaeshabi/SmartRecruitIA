@@ -7,18 +7,9 @@ import { Feedback } from "./CandidateSpace";
 import { STATUS_ORDER, statusLabel } from "../candidatesTypes";
 import type { Candidate, JobOffer } from "../types";
 import type { LayoutContext } from "../layoutContext";
-interface Application {
-  id: number;
-  offerId: number;
-  candidateId: number;
-  offer: string;
-  candidate: string;
-  email: string;
-  status: string;
-  source: string;
-  coverLetter: string;
-  createdAt: string;
-}
+import ApplicationBoard from "../components/ApplicationBoard";
+import { useApplications, type Application, type ApplicationFeed } from "../hooks/useApplications";
+import { Columns3, List } from "lucide-react";
 const sourceLabels: Record<string, string> = {
   PROFILE_SHARE: "Profil partagé",
   DIRECT: "Candidature directe",
@@ -29,14 +20,23 @@ const sourceLabels: Record<string, string> = {
   UNKNOWN: "Source inconnue",
 };
 export default function Applications() {
-  const { search } = useOutletContext<LayoutContext>();
-  const remote = useRemote<Application[]>("/api/applications", true);
+  const remote = useApplications();
   const candidates = useRemote<Candidate[]>("/api/candidates");
+  return <ApplicationPanel remote={remote} candidates={candidates} />;
+}
+
+export function ApplicationPanel({ remote, candidates }: {
+  remote: ApplicationFeed;
+  candidates?: { data: Candidate[] | null; error: string };
+}) {
+  const [board, setBoard] = useState(!candidates);
+  const { search } = useOutletContext<LayoutContext>();
   const offers = useRemote<JobOffer[]>("/api/offers");
   const [candidateId, setCandidate] = useState("");
   const [offerId, setOffer] = useState(
     () => new URLSearchParams(location.search).get("offer") ?? "",
   );
+  const [offerFilter, setOfferFilter] = useState(offerId);
   const [source, setSource] = useState("MANUAL");
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,8 @@ export default function Applications() {
         source,
       });
       await remote.load();
+      setOfferFilter(offerId);
+      setFilter("");
       toast("Candidature associée.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Association impossible");
@@ -82,15 +84,15 @@ export default function Applications() {
           .join(" ")
           .toLowerCase()
           .includes(search.toLowerCase())) &&
-      (!offerId || a.offerId === Number(offerId)),
+      (!offerFilter || a.offerId === Number(offerFilter)),
   );
   return (
     <div className="product-stack">
       <Feedback
-        error={error || remote.error || candidates.error || offers.error}
+        error={error || remote.error || candidates?.error || offers.error}
         loading={remote.loading}
       />
-      <section className="sr-card product-panel">
+      {candidates && <section className="sr-card product-panel">
         <h2>Associer un candidat à une offre</h2>
         <form className="filter-bar" onSubmit={associate}>
           <label>
@@ -115,7 +117,7 @@ export default function Applications() {
               value={offerId}
               onChange={(e) => setOffer(e.target.value)}
             >
-              <option value="">Toutes les offres / choisir</option>
+              <option value="">Choisir une offre</option>
               {(offers.data ?? []).map((o) => (
                 <option value={o.id} key={o.id}>
                   {o.title}
@@ -140,10 +142,18 @@ export default function Applications() {
             Associer
           </button>
         </form>
-      </section>
-      <section className="sr-card product-panel">
-        <div className="product-heading">
-          <h2>Pipeline des candidatures</h2>
+      </section>}
+      <section className="sr-card product-panel flow-panel">
+        <div className="flow-controls">
+          <h2>Suivi des candidatures</h2>
+          <div className="flow-switch" role="group" aria-label="Vue des candidatures">
+            <button aria-pressed={!board} onClick={() => setBoard(false)}><List size={16} />Liste</button>
+            <button aria-pressed={board} onClick={() => setBoard(true)}><Columns3 size={16} />Kanban</button>
+          </div>
+          <select aria-label="Filtrer par offre" value={offerFilter} onChange={e => setOfferFilter(e.target.value)}>
+            <option value="">Toutes les offres</option>
+            {offers.data?.map(o => <option key={o.id} value={o.id}>{o.title}</option>)}
+          </select>
           <select
             aria-label="Filtrer par statut"
             value={filter}
@@ -157,6 +167,7 @@ export default function Applications() {
             ))}
           </select>
         </div>
+        {board ? <ApplicationBoard list={list} busy={busy} move={status} /> : <>
         <p className="sr-note">
           Le statut appartient à chaque candidature. Une modification est
           visible dans l’espace du candidat après actualisation.
@@ -209,6 +220,7 @@ export default function Applications() {
             </tbody>
           </table>
         </div>
+        </>}
         {!list.length && !remote.loading && (
           <p className="muted">Aucune candidature pour ces critères.</p>
         )}

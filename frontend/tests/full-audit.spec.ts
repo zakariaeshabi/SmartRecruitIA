@@ -32,7 +32,7 @@ async function session(page: Page, token: string) {
 const recruiterRoutes = ["/", "/offers", "/candidates", "/applications", "/ranking", "/agent",
   "/interviews", "/reports", "/profile", "/settings", "/notifications", "/activity"];
 const candidateRoutes = ["/candidate", "/candidate/offers", "/candidate/resumes", "/candidate/applications",
-  "/candidate/interviews", "/candidate/assistant", "/candidate/profile", "/candidate/settings",
+  "/candidate/interviews", "/candidate/simulation", "/candidate/assistant", "/candidate/profile", "/candidate/settings",
   "/candidate/notifications", "/candidate/activity"];
 
 for (const [role, routes] of [["RECRUITER", recruiterRoutes], ["CANDIDATE", candidateRoutes]] as const) {
@@ -67,7 +67,7 @@ for (const [role, routes] of [["RECRUITER", recruiterRoutes], ["CANDIDATE", cand
 }
 
 test("visiteur et session invalide : les pages privées restent fermées", async ({ page }) => {
-  for (const route of ["/reports", "/agent", "/candidate/resumes", "/candidate/settings"]) {
+  for (const route of ["/reports", "/agent", "/candidate/simulation", "/candidate/resumes", "/candidate/settings"]) {
     await page.goto(route);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();

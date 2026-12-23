@@ -32,7 +32,7 @@ async function request(
       method,
       headers,
       body: payload,
-      signal: AbortSignal.timeout(url.endsWith("/chat") ? 18000 : 75000),
+      signal: AbortSignal.timeout((url.endsWith("/chat") || url.startsWith("/api/candidate/simulation/")) ? 18000 : 75000),
     });
   } catch (e) {
     throw new Error(

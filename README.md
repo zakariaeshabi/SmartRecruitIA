@@ -36,10 +36,19 @@ SmartRecruit IA est un PFA de développement full stack consacré au parcours de
 | Partage volontaire avec un recruteur choisi | Réception des profils partagés et candidatures |
 | Recherche d’offres et favoris | Association d’un candidat à une offre |
 | Candidature et suivi du statut | Comparaison CV/offre et extraits justificatifs |
-| Confirmation ou demande de déplacement d’un entretien | Planification et suivi des entretiens |
+| Calendrier personnel, confirmation et demande de déplacement | Calendrier interactif, proposition de créneaux et contrôle des conflits |
+| Simulation privée en cinq questions avec conseils et bilan | Suivi Kanban et mise à jour des candidatures |
 | Conseils sur le CV et assistant contextuel | Indicateurs et rapports issus de la base |
 
 Un compte candidat nouvellement créé reste personnel. Il devient visible dans l’espace d’un recruteur après un **partage explicite** ou une **candidature à l’une de ses offres**. Les CV et coordonnées sont synchronisés avec les dossiers concernés.
+
+### Préparer et suivre un entretien
+
+- **Recruteur · Tableau de bord → Suivi** ou **Candidatures → Kanban**. Filtrez par offre, puis faites glisser une carte ou utilisez son menu de statut. Les huit étapes restent accessibles par défilement horizontal. Chaque carte représente une candidature. Un score n’apparaît que si ce CV a déjà été analysé pour cette offre. Le candidat retrouve le statut dans son espace après actualisation.
+- **Entretiens**. Naviguez par jour, semaine ou mois. Un clic sur une date ouvre la journée. Une case libre préremplit la date et l’heure côté recruteur. Sélectionnez un rendez-vous pour afficher ses actions. Le serveur contrôle les conflits sur des créneaux d’une heure. Les annulations restent dans la liste. Le candidat peut confirmer ou proposer un autre horaire depuis **Mes entretiens**.
+- **Candidat · Simulation IA**. Choisissez une offre ouverte ou démarrez depuis sa fiche. Répondez aux cinq questions et consultez les conseils après chaque réponse. Le bilan disparaît en quittant la page. Aucune réponse ne rejoint le dossier du recruteur.
+
+En mode IA, le serveur transmet au fournisseur le descriptif du poste, les compétences et, pour chaque conseil, la question et la réponse. Le CV et les coordonnées du profil sont exclus de la requête. Évitez les informations personnelles dans vos réponses. Le **mode local** utilise des règles sans appel au modèle et prend le relais en cas d’indisponibilité. La dictée facultative dépend du navigateur et de son service de transcription.
 
 ## Aperçu
 
@@ -240,17 +249,17 @@ Les salutations et les demandes simples de score reçoivent une réponse locale.
 
 ## Validation
 
-La suite comporte **61 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
+La suite comporte **65 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
 | Suite | Tests | Périmètre |
 |---|---:|---|
-| Java et PostgreSQL | 29 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
-| Contrat IA | 9 | Contexte, réponses locales, délai, quotas et erreurs simulées |
+| Java et PostgreSQL | 31 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
+| Contrat IA | 11 | Contexte, réponses locales, délai, quotas et erreurs simulées |
 | Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
 | Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
-| Playwright avec Chrome | 14 | Parcours candidat et recruteur, affichage mobile, thème sombre, photo, confirmation par code et reçu |
+| Playwright avec Chrome | 14 | Parcours candidat et recruteur, Kanban, calendrier, simulation, mobile, thème sombre, profil et emails |
 
-Les parcours utilisent des comptes fictifs et Mailpit pour contrôler les messages SMTP. La délivrabilité dans une boîte externe et la tenue en charge restent à mesurer. Le contrôle facultatif du fournisseur IA utilise un CV fictif et distingue les réponses locales des réponses du modèle.
+Les parcours utilisent des comptes fictifs et Mailpit pour contrôler les messages SMTP. La délivrabilité dans une boîte externe et la tenue en charge restent à mesurer. Le contrôle facultatif du fournisseur IA utilise un CV et des réponses d’entretien fictifs et distingue les réponses locales des réponses du modèle.
 
 Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les étapes dans l’ordre pour que Playwright utilise le dernier JAR et la dernière version de l’interface.
 

@@ -1,9 +1,13 @@
+import { ApplicationPanel } from "./Applications";
+import { InterviewPanel } from "./Interviews";
+import { useApplications } from "../hooks/useApplications";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Briefcase,
   CalendarDays,
   CalendarRange,
+  Columns3,
   Gauge,
   Info,
   Plus,
@@ -43,9 +47,18 @@ function DashboardSkeleton() {
   );
 }
 
+function Tracking() {
+  const apps = useApplications();
+  return <div className="product-stack">
+    <ApplicationPanel remote={apps} />
+    <InterviewPanel apps={apps} embedded />
+  </div>;
+}
+
 export default function Dashboard() {
   const { search } = useOutletContext<LayoutContext>();
   const navigate = useNavigate();
+  const [tracking, setTracking] = useState(false);
   const [months, setMonths] = useState(6);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,7 +145,11 @@ export default function Dashboard() {
         </div>
       )}
       <div className="sr-toolbar">
-        <label className="sr-select">
+        <div className="flow-switch" role="group" aria-label="Vue du tableau de bord">
+          <button aria-pressed={!tracking} onClick={() => { if (tracking) {setTracking(false); load();} }}><Gauge size={16} />Synthèse</button>
+          <button aria-pressed={tracking} onClick={() => setTracking(true)}><Columns3 size={16} />Suivi</button>
+        </div>
+        {!tracking && <label className="sr-select">
           <CalendarRange size={18} aria-hidden="true" />
           <span className="sr-sr-only">Période</span>
           <select
@@ -145,12 +162,13 @@ export default function Dashboard() {
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         <button className="sr-primary" onClick={() => setOfferOpen(true)}>
           <Plus size={18} aria-hidden="true" /> Nouvelle offre
         </button>
       </div>
 
+      {tracking ? <Tracking /> : <>
       <div className="sr-kpis">
         <KpiCard
           title="Profils candidats"
@@ -210,6 +228,7 @@ export default function Dashboard() {
         </span>
       </div>
 
+      </>}
       <CandidateDetails
         candidate={selected}
         onClose={() => setSelected(null)}

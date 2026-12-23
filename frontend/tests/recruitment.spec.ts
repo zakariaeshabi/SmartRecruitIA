@@ -243,9 +243,54 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await candidate.goto("/candidate");
   await expect(candidate.getByText("Pour retirer ce dossier lié à une candidature", { exact: false })).toBeVisible();
   await expect(candidate.getByRole("button", { name: "Retirer le partage" })).toHaveCount(0);
+  await test.step("Simulation privée de cinq questions sur mobile", async () => {
+    await candidate.setViewportSize({ width: 390, height: 844 });
+    await candidate.goto("/candidate/simulation");
+    const selector = candidate.getByLabel("Offre à préparer");
+    await expect(selector.locator("option").filter({ hasText: title })).toHaveCount(1);
+    await selector.selectOption({ index: 1 });
+    await candidate.getByRole("button", { name: "Mode local" }).click();
+    await candidate.getByRole("button", { name: "Commencer la simulation" }).click();
+    for (let step = 1; step <= 5; step++) {
+      await expect(candidate.getByText("Question " + step + " sur 5", {exact:true})).toBeVisible();
+      const send = candidate.getByRole("button", {name:"Envoyer ma réponse"});
+      await expect(send).toBeDisabled();
+      await candidate.getByLabel("Votre réponse", {exact:true}).fill("Exemple personnel Java " + step);
+      if (step === 3 && process.env.SR_PREVIEW) await candidate.screenshot({path:"../.smartrecruit/simulation.png"});
+      await send.click();
+      await expect(candidate.getByText("Conseil pour progresser", {exact:true})).toBeVisible();
+      await candidate.getByRole("button", {name: step === 5 ? "Voir mon bilan" : "Question suivante"}).click();
+    }
+    await expect(candidate.locator(".practice-turn")).toHaveCount(5);
+    expect(await candidate.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await candidate.getByRole("button", {name:"Nouvelle simulation"}).click();
+    await expect(candidate.locator(".practice-turn")).toHaveCount(0);
+    await candidate.getByRole("button", { name: "Avec IA" }).click();
+    await candidate.getByRole("button", { name: "Commencer la simulation" }).click();
+    await expect(candidate.getByText("IA indisponible · Mode local", { exact: true })).toBeVisible();
+    await candidate.reload();
+    await expect(candidate.getByLabel("Offre à préparer")).toBeVisible();
+    await expect(candidate.getByText("Exemple personnel Java 1")).toHaveCount(0);
+    await candidate.setViewportSize({ width: 1440, height: 1000 });
+  });
   await candidate.goto("/candidate/applications");
   await expect(candidate.getByText("Nouveau", { exact: true })).toBeVisible();
+  await test.step("Kanban du tableau de bord et synchronisation", async () => {
+    await recruiter.goto("/");
+    await recruiter.getByRole("button", { name: "Suivi", exact: true }).click();
+    const board = recruiter.getByRole("region", { name: "Tableau Kanban" });
+    const ticket = board.locator('[data-stage="NEW"] article').filter({ hasText: "Alice QA" });
+    await expect(ticket).toBeVisible();
+    await ticket.dragTo(board.locator('[data-stage="REVIEWING"]'));
+    await expect(board.locator('[data-stage="REVIEWING"] article')).toContainText("Alice QA");
+    if (process.env.SR_PREVIEW) await recruiter.screenshot({path:"../.smartrecruit/kanban.png"});
+    await candidate.reload();
+    await expect(candidate.getByText("En analyse", { exact: true })).toBeVisible();
+  });
   await recruiter.goto("/applications");
+  await recruiter.getByRole("button", {name: "Kanban", exact:true}).click();
+  await expect(recruiter.locator('[data-stage="REVIEWING"] article')).toContainText("Alice QA");
+  await recruiter.getByRole("button",{name: "Liste", exact:true}).click();
   await expect(
     recruiter.locator("tbody strong").filter({ hasText: /^Alice QA$/ }),
   ).toBeVisible();
@@ -278,7 +323,9 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
       exact: true,
     }),
   ).toBeVisible();
-  await recruiter.goto("/interviews");
+  await recruiter.goto("/");
+  await recruiter.getByRole("button", {name:"Suivi", exact:true}).click();
+  await recruiter.getByRole("button", {name:"Planifier un entretien", exact:true}).click();
   await recruiter
     .getByRole("combobox", { name: "Candidature", exact: true })
     .selectOption({ label: "Alice QA — " + title });
@@ -287,6 +334,9 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
+  await recruiter.getByRole("button", {name:"Période suivante"}).click();
+  await recruiter.locator('.cal-slot[aria-label$="10:00"]').first().click();
+  await expect(recruiter.getByLabel("Date et heure locale")).toHaveValue(/T10:00$/);
   await recruiter.getByLabel("Date et heure locale").fill(local);
   await recruiter
     .getByRole("button", { name: "Proposer cet entretien", exact: true })
@@ -296,18 +346,33 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
       exact: true,
     }),
   ).toBeVisible();
+  await expect(recruiter.locator('[data-stage="INTERVIEW"] article')).toContainText("Alice QA");
+  const appointment = recruiter.locator(".cal-event").filter({ hasText: "Alice QA" });
+  await expect(appointment).toBeVisible();
+  await appointment.click();
+  await expect(recruiter.locator(".interview-item[data-current=true]")).toContainText("Alice QA");
+  if (process.env.SR_PREVIEW) await recruiter.locator(".interview-cal").screenshot({path:"../.smartrecruit/calendar.png"});
+  await recruiter.getByRole("button", {name:"Mois", exact:true}).click();
+  await expect(appointment).toBeVisible();
+  await recruiter.getByRole("button", {name:"Jour", exact:true}).click();
+  await expect(appointment).toBeVisible();
   await candidate.goto("/candidate/interviews");
+  await candidate.getByRole("button", {name:"Période suivante"}).click();
+  await candidate.locator(".cal-event").filter({hasText:title}).click();
+  await expect(candidate.locator(".cal-slot")).toHaveCount(0);
+  await expect(candidate.locator(".interview-item[data-current=true]")).toContainText(title);
   await candidate
     .getByRole("button", { name: "Confirmer ma disponibilité", exact: true })
     .click();
-  await expect(candidate.getByText("Confirmé", { exact: true })).toBeVisible();
-  await recruiter.reload();
+  await expect(candidate.locator(".cal-event[data-status=CONFIRMED]")).toBeVisible();
+  await expect(candidate.locator(".interview-item .badge")).toHaveText("Confirmé");
+  await recruiter.goto("/interviews");
   await expect(recruiter.getByText("Confirmé", { exact: true })).toBeVisible();
   const availability = candidate.getByLabel("Proposer d’autres disponibilités");
   await availability.fill("Je suis disponible le lendemain à 11 h.");
   await candidate.getByRole("button", { name: "Demander un autre créneau" }).click();
   await expect(availability).toHaveValue("");
-  await expect(candidate.getByText("Nouveau créneau demandé", { exact: true })).toBeVisible();
+  await expect(candidate.locator(".interview-item .badge")).toHaveText("Nouveau créneau demandé");
   await candidate.goto("/candidate");
   await expect(candidate.getByText("Nouveau créneau demandé", { exact: true })).toBeVisible();
   await recruiter.goto("/");
@@ -315,6 +380,13 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await recruiter.goto("/interviews");
   await recruiter.getByRole("button", { name: "Modifier le créneau" }).click();
   await expect(recruiter.getByLabel("Nouveau créneau", { exact: true })).toBeVisible();
+  await recruiter.getByLabel("Nouveau créneau", {exact:true}).fill(local.slice(0, 11) + "11:30");
+  await recruiter.getByRole("button", {name:"Proposer le nouveau créneau"}).click();
+  await expect(recruiter.locator('.cal-event[data-status="PROPOSED"]')).toContainText("11:30");
+  await candidate.goto("/candidate/interviews");
+  await candidate.getByRole("button", {name:"Période suivante"}).click();
+  await expect(candidate.locator(".cal-event")).toContainText("11:30");
+  await recruiter.getByRole("button", { name: "Modifier le créneau" }).click();
   recruiter.once("dialog", dialog => dialog.accept());
   await recruiter.getByRole("button", { name: "Annuler", exact: true }).click();
   await expect(recruiter.getByText("Annulé", { exact: true })).toBeVisible();
