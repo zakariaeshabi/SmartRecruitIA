@@ -1,5 +1,5 @@
 import BrandMark from "./BrandMark";
-import { Bot } from "lucide-react";
+import { Bot, MessagesSquare } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   NavLink,
@@ -109,6 +109,12 @@ export default function Layout() {
           to: "/candidate/interviews",
           label: "Mes entretiens",
           icon: CalendarDays,
+          end: false,
+        },
+        {
+          to: "/candidate/simulation",
+          label: "Simulation IA",
+          icon: MessagesSquare,
           end: false,
         },
         {

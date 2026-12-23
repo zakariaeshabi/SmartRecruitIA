@@ -89,6 +89,15 @@ services:
             $general=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/me/assistant/chat' -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($question)) -TimeoutSec 20
             $live.generalLatencyMs=$elapsed.ElapsedMilliseconds
             if(-not $general.reply -or $general.reply -match 'aide locale' -or $general.reply -notmatch 'Java'){throw 'Reponse recue sans validation du chat general.'}
+            $trainee=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/auth/login' -ContentType 'application/json' -Body (@{email=($qaEmail -replace '^recruiter-', 'candidate-');password='SmartRecruitQa123!'}|ConvertTo-Json)
+            $privateHeaders=@{Authorization=('Bearer '+$trainee.token)}
+            $practiceUri='http://127.0.0.1:18081/api/candidate/simulation'
+            $practice=Invoke-RestMethod -Method Post -Uri "$practiceUri/start" -Headers $privateHeaders -ContentType 'application/json' -Body (@{offerId=$offers[0].id;useAi=$true}|ConvertTo-Json) -TimeoutSec 22
+            if(-not $practice.generated -or $practice.questions.Count -ne 5){throw 'Reponse recue sans validation des questions IA.'}
+            $answer=@{offerId=$offers[0].id;step=1;question=$practice.questions[0];answer='Je souhaite concevoir des API Java. Pendant un projet de formation, nous avons teste une API avec JUnit.';useAi=$true}|ConvertTo-Json
+            $review=Invoke-RestMethod -Method Post -Uri "$practiceUri/review" -Headers $privateHeaders -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($answer)) -TimeoutSec 22
+            if(-not $review.generated -or -not $review.feedback){throw 'Reponse recue sans validation du conseil IA.'}
+            Write-Host 'Simulation IA reelle : cinq questions et retour personnalise valides.'
             $live.status='PASS'
             Write-Host 'Gemini reel : discussion generale et reponse sur CV fictif validees via le backend.'
         }catch{

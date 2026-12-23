@@ -1,17 +1,11 @@
+import InterviewCalendar from "../components/InterviewCalendar";
 import { useState } from "react";
 import { api } from "../api/client";
 import { toast } from "../toast";
 import { useRemote } from "../hooks/useRemote";
 import { interviewLabel, downloadInterview } from "../utils/interviews";
 import { Feedback } from "./CandidateSpace";
-interface Application {
-  id: number;
-  candidateId: number;
-  offerId: number;
-  candidate: string;
-  offer: string;
-  status: string;
-}
+import { useApplications, type ApplicationFeed } from "../hooks/useApplications";
 interface Interview {
   id: number;
   candidateId: number;
@@ -21,8 +15,22 @@ interface Interview {
   candidateReply: string;
 }
 export default function Interviews() {
+  const apps = useApplications();
+  return <InterviewPanel apps={apps} />;
+}
+
+export function InterviewPanel({ apps, embedded = false }: { apps: ApplicationFeed; embedded?: boolean }) {
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [selected, setSelected] = useState<number>();
+  const [planning, setPlanning] = useState(!embedded);
+  function reveal(target: string) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById(target);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center" });
+    });
+  }
   const remote = useRemote<Interview[]>("/api/interviews", true);
-  const apps = useRemote<Application[]>("/api/applications");
   const [id, setId] = useState("");
   const [when, setWhen] = useState("");
   const [notes, setNotes] = useState("");
@@ -35,20 +43,45 @@ export default function Interviews() {
     setError("");
     try {
       await fn();
-      await remote.load();
+      await Promise.all([remote.load(), apps.load()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action impossible");
+      reveal("meeting-error");
     } finally {
       setBusy(false);
     }
   }
   return (
     <div className="product-stack">
+      {error && <div id="meeting-error" tabIndex={-1} role="alert" className="product-error">{error}</div>}
       <Feedback
-        error={error || remote.error || apps.error}
+        error={remote.error || apps.error}
         loading={remote.loading}
       />
       <section className="sr-card product-panel">
+        <div className="flow-controls">
+          <h2>Calendrier des entretiens</h2>
+          <button className="sr-ghost" onClick={() => {setPlanning(true); reveal("planner");}}>Planifier un entretien</button>
+        </div>
+        <InterviewCalendar
+          focus={calendarDate} setFocus={setCalendarDate}
+          selected={selected}
+          events={(remote.data ?? []).map(i => {
+            const a = apps.data?.find(a => a.offerId === i.offerId && a.candidateId === i.candidateId);
+            return { ...i, title: a?.candidate ?? "Entretien", detail: a?.offer };
+          })}
+          onSlot={at => {
+            setPlanning(true);
+            setWhen(at);
+            reveal("planner");
+          }}
+          onOpen={key => {
+            setSelected(key);
+            reveal("meeting-" + key);
+          }}
+        />
+      </section>
+      {planning && <section className="sr-card product-panel" id="planner" tabIndex={-1}>
         <h2>Planifier un entretien</h2>
         <p className="muted">
           Associez d’abord le candidat à une offre dans Candidatures. Le
@@ -61,12 +94,14 @@ export default function Interviews() {
             run(async () => {
               const a = apps.data?.find((a) => a.id === Number(id));
               if (!a) throw new Error("Choisissez une candidature.");
-              await api.post("/api/interviews", {
+              const created = await api.post("/api/interviews", {
                 candidateId: a.candidateId,
                 offerId: a.offerId,
                 startsAt: when,
                 notes,
               });
+              setSelected(created.id);
+              setCalendarDate(new Date(created.startsAt));
               setWhen("");
               setNotes("");
               toast("Entretien proposé et notification enregistrée.");
@@ -107,15 +142,15 @@ export default function Interviews() {
             Proposer cet entretien
           </button>
         </form>
-      </section>
-      <section className="sr-card product-panel">
-        <h2>Calendrier des entretiens</h2>
-        {(remote.data ?? []).map((i) => {
+      </section>}
+      {(!embedded || selected != null) && <section className="sr-card product-panel">
+        <h2>{embedded ? "Détail de l’entretien" : "Liste des entretiens"}</h2>
+        {(remote.data ?? []).filter(i => !embedded || i.id === selected).map((i) => {
           const a = apps.data?.find(
             (a) => a.offerId === i.offerId && a.candidateId === i.candidateId,
           );
           return (
-            <article className="interview-item" key={i.id}>
+            <article className="interview-item" id={"meeting-" + i.id} tabIndex={-1} data-current={selected === i.id} key={i.id}>
               <div className="product-heading">
                 <div>
                   <h3>
@@ -177,6 +212,8 @@ export default function Interviews() {
                       await api.put("/api/interviews/" + i.id, {
                         startsAt: dates[i.id],
                       });
+                      setCalendarDate(new Date(dates[i.id]));
+                      setSelected(i.id);
                       setEditing(null);
                       toast("Nouveau créneau proposé au candidat.");
                     });
@@ -202,7 +239,7 @@ export default function Interviews() {
         {remote.data?.length === 0 && (
           <p className="muted">Aucun entretien planifié.</p>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

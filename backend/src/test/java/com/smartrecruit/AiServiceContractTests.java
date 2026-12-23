@@ -156,4 +156,31 @@ class AiServiceContractTests {
       () -> dialogue.reply(null, () -> "Java", question));
     assertTrue(answer.contains("tarde à répondre"),answer);
   }
+
+  @Test void coachUsesTheOfferAndKeepsUntrustedTextOutsideSystemPrompt() {
+    var practice = new com.smartrecruit.service.InterviewPractice(ai);
+    var offer = com.smartrecruit.model.JobOffer.builder().title("QA").requiredSkills("Java, SQL").build();
+    body = "{\"choices\":[{\"message\":{\"content\":\"1. Pourquoi QA ?\\nJava ?\\nSQL ?\\nÉquipe ?\\nProjet ?\"}}]}";
+    var session = practice.start(offer, true);
+    assertTrue(session.generated());
+    assertEquals("Pourquoi QA ?", session.questions().get(0));
+    assertTrue(sent.contains("Java, SQL"));
+    body = "{\"choices\":[{\"message\":{\"content\":\"Donnez un exemple concret.\"}}]}";
+    var feedback = practice.review(offer, 1, "Pourquoi ?", "Mon choix personnel", true);
+    assertTrue(feedback.generated());
+    assertEquals("Donnez un exemple concret.", feedback.feedback());
+    assertTrue(sent.indexOf("Mon choix personnel") > sent.indexOf("\"user\""));
+  }
+
+  @Test void localCoachDoesNotCallTheProviderAndHandlesOutages() {
+    var practice = new com.smartrecruit.service.InterviewPractice(ai);
+    var offer = com.smartrecruit.model.JobOffer.builder().title("QA").build();
+    assertEquals(5, practice.start(offer, false).questions().size());
+    assertFalse(practice.review(offer, 2, "Pourquoi ?", "Exemple", false).generated());
+    assertEquals(0, calls.get());
+    assertFalse(practice.start(offer, true).generated());
+    status = 429;
+    assertFalse(practice.start(offer, true).generated());
+    assertFalse(practice.review(offer, 1, "Projet ?", "QA", true).generated());
+  }
 }

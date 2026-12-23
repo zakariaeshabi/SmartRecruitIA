@@ -1,3 +1,4 @@
+import InterviewCalendar from "../components/InterviewCalendar";
 import { useConversation } from "../hooks/useConversation";
 import { useRemote } from "../hooks/useRemote";
 import { interviewLabel, downloadInterview } from "../utils/interviews";
@@ -182,6 +183,15 @@ export function CandidateDashboard() {
         <Link className="sr-primary" to="/candidate/offers">
           Explorer les offres
           <ArrowUpRight size={18} />
+        </Link>
+      </section>
+      <section className="sr-card product-panel flow-controls">
+        <div>
+          <h2>Simulation d’entretien IA</h2>
+          <p className="muted">Cinq questions sur une offre et des conseils après chaque réponse.</p>
+        </div>
+        <Link className="sr-ghost" to="/candidate/simulation">
+          <Sparkles size={18} /> M’entraîner
         </Link>
       </section>
       <ProfileSharing />
@@ -488,6 +498,9 @@ export function CandidateOffers() {
             <p className="pre-wrap">{selected.description}</p>
             <h4>Compétences recherchées</h4>
             <p>{selected.requiredSkills}</p>
+            <Link className="sr-ghost" to={"/candidate/simulation?offer=" + selected.id}>
+              <Sparkles size={16} /> Simuler un entretien pour ce poste
+            </Link>
             {apps.data?.some((a) => a.offerId === selected.id) ? (
               <div className="product-success">
                 Vous avez postulé à cette offre.{" "}
@@ -711,6 +724,8 @@ export function CandidateResumes() {
   );
 }
 export function CandidateInterviews() {
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [selected, setSelected] = useState<number>();
   const remote = useRemote<Interview[]>("/api/candidate/interviews", true);
   const apps = useRemote<Application[]>("/api/candidate/applications");
   const [reply, setReply] = useState<Record<number, string>>({});
@@ -743,8 +758,18 @@ export function CandidateInterviews() {
         error={error || remote.error || apps.error}
         loading={remote.loading}
       />
+      <InterviewCalendar focus={calendarDate} setFocus={setCalendarDate} selected={selected}
+        events={(remote.data ?? []).map(i => ({
+          ...i, title: apps.data?.find(a => a.offerId === i.offerId)?.offer ?? "Entretien"
+        }))}
+        onOpen={id => {
+          setSelected(id);
+          const el = document.getElementById("meeting-" + id);
+          el?.focus({ preventScroll: true });
+          el?.scrollIntoView({ block: "center" });
+        }} />
       {(remote.data ?? []).map((i) => (
-        <article className="interview-item" key={i.id}>
+        <article className="interview-item" key={i.id} id={"meeting-" + i.id} tabIndex={-1} data-current={selected === i.id}>
           <div className="product-heading">
             <div>
               <h3>

@@ -1641,4 +1641,61 @@ class BackendApplicationTests {
     assertEquals(200, req("GET","/api/me",token,null).status);
     assertEquals(0, db.queryForObject("select count(*) from otp_challenges where email=?", Integer.class,email));
   }
+
+  @Autowired
+  com.smartrecruit.repository.MatchRecordRepository practiceMatches;
+
+  @Test @Order(34)
+  void boardOnlyReportsTheOwnersActualScore() throws Exception {
+    var first = calendar("board");
+    var other = calendar("other-board");
+    var match = new com.smartrecruit.model.MatchRecord();
+    match.setOfferId(first.offer);
+    match.setCandidateId(first.person);
+    match.setScore(73);
+    practiceMatches.saveAndFlush(match);
+    var rows = json.readTree(req("GET", "/api/applications", first.token, null).text);
+    assertEquals(1, rows.size());
+    assertEquals(73, rows.get(0).get("score").asInt());
+    var hidden = json.readTree(req("GET", "/api/applications", other.token, null).text);
+    assertEquals(1, hidden.size());
+    assertFalse(hidden.get(0).has("score"));
+  }
+
+  @Test @Order(35)
+  void practiceIsPrivateAndRestrictedToPublishedOffers() throws Exception {
+    var owner = calendar("practice");
+    String guest = fixtureSession("practice@smartrecruit.test", Role.CANDIDATE);
+    String base = "/api/candidate/simulation/";
+    var start = Map.of("offerId", owner.offer, "useAi", false);
+    assertEquals(403, req("POST", base + "start", owner.token, start).status);
+    assertEquals(404, req("POST", base + "start", guest, Map.of("offerId", 99999999)).status);
+    var result = req("POST", base + "start", guest, start);
+    assertEquals(200, result.status, result.text);
+    var session = json.readTree(result.text);
+    assertEquals(5, session.get("questions").size());
+    assertTrue(session.get("questions").get(1).asText().contains("Java"));
+    assertFalse(session.get("generated").asBoolean());
+    var input = new HashMap<String, Object>();
+    input.put("offerId", owner.offer);
+    input.put("step", 2);
+    input.put("question", "Quel projet ?");
+    input.put("answer", "Mon exemple confidentiel de simulation.");
+    assertEquals(403, req("POST", base + "review", owner.token, input).status);
+    var review = req("POST", base + "review", guest, input);
+    assertEquals(200, review.status, review.text);
+    assertTrue(review.text.contains("technique"));
+    assertFalse(req("GET", "/api/applications", owner.token, null).text.contains("confidentiel"));
+    input.put("step", 6);
+    assertEquals(400, req("POST", base + "review", guest, input).status);
+    input.put("step", 1);
+    input.put("answer", "  ");
+    assertEquals(400, req("POST", base + "review", guest, input).status);
+    input.put("answer", "x".repeat(2001));
+    assertEquals(400, req("POST", base + "review", guest, input).status);
+    var offer = offers.findById(owner.offer).orElseThrow();
+    offer.setStatus("CLOSED");
+    offers.saveAndFlush(offer);
+    assertEquals(404, req("POST", base + "start", guest, start).status);
+  }
 }

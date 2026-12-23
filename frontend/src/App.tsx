@@ -24,6 +24,8 @@ const Reports = lazy(() => import("./pages/Reports"));
 import { CandidateDashboard, CandidateOffers, CandidateApplications, CandidateResumes, CandidateInterviews, CandidateAssistant } from "./pages/CandidateSpace";
 import "./product.css";
 import "./brand.css";
+import "./features.css";
+const Simulation = lazy(() => import("./pages/Simulation"));
 function Protected({ candidate = false }: { candidate?: boolean }) {
   const { user, token, loading, error, refresh } = useAuth();
   if (loading)
@@ -85,6 +87,7 @@ export default function App() {
               <Route path="applications" element={<CandidateApplications />} />
               <Route path="resumes" element={<CandidateResumes />} />
               <Route path="interviews" element={<CandidateInterviews />} />
+              <Route path="simulation" element={<Simulation />} />
               <Route path="assistant" element={<CandidateAssistant />} />
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<Settings />} />
