@@ -169,7 +169,12 @@ class AiServiceContractTests {
     var feedback = practice.review(offer, 1, "Pourquoi ?", "Mon choix personnel", true);
     assertTrue(feedback.generated());
     assertEquals("Donnez un exemple concret.", feedback.feedback());
-    assertTrue(sent.indexOf("Mon choix personnel") > sent.indexOf("\"user\""));
+    var messages = JsonMapper.builder().build().readTree(sent).get("messages");
+    assertEquals(2, messages.size());
+    assertEquals("system", messages.get(0).get("role").asText());
+    assertFalse(messages.get(0).get("content").asText().contains("Mon choix personnel"));
+    assertEquals("user", messages.get(1).get("role").asText());
+    assertTrue(messages.get(1).get("content").asText().contains("Mon choix personnel"));
   }
 
   @Test void localCoachDoesNotCallTheProviderAndHandlesOutages() {
