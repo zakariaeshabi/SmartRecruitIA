@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { interviewLabel } from "../utils/interviews";
 
@@ -30,7 +30,12 @@ export default function InterviewCalendar({ events, onSlot, onOpen, selected, fo
   const [mode, setMode] = useState<View>(() => window.matchMedia("(max-width: 700px)").matches ? "Jour" : "Semaine");
   const month = mode === "Mois";
   const week = mode === "Semaine";
-  const today = dayKey(new Date());
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const today = dayKey(now);
   const first = new Date(focus.getFullYear(), focus.getMonth(), 1, 12);
   const start = month ? monday(first) : week ? monday(focus) : focus;
   const last = new Date(focus.getFullYear(), focus.getMonth() + 1, 0, 12);
@@ -92,7 +97,7 @@ export default function InterviewCalendar({ events, onSlot, onOpen, selected, fo
             {days.map(d => {
               const at = dayKey(d) + "T" + pad(hour);
               const appointments = active.filter(i => i.startsAt.startsWith(at));
-              const available = onSlot && new Date(at + ":00").getTime() > Date.now() &&
+              const available = onSlot && new Date(at + ":00").getTime() > now.getTime() &&
                 !active.some(i => Math.abs(new Date(i.startsAt).getTime() - new Date(at + ":00").getTime()) < 3600000);
               return <div className="cal-cell" key={at} data-today={dayKey(d) === today}>
                 {appointments.map(event)}
