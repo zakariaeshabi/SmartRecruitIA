@@ -71,7 +71,7 @@ Terminer chaque étape avec succès avant de poursuivre. La commande `check` uti
 
 | Environnement | Application | Email | Données |
 |---|---|---|---|
-| PFA dans IntelliJ | 5173, API 18080 | SMTP configuré par le propriétaire | PostgreSQL 5432 et CV habituels |
+| PFA dans IntelliJ | 5173, API 18080 | SMTP configuré par le propriétaire | PostgreSQL 15432 et CV habituels |
 | Démonstration Docker | 15174 | Mailpit 18026 | Volumes `stage_pg` et `stage_cv` du groupe de démonstration |
 | Test éphémère | 15175 | Mailpit 18027 | Base et fichiers temporaires, détruits à la fin |
 
