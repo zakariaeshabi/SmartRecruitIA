@@ -1,4 +1,24 @@
-# SmartRecruit IA · Validation du 16 décembre 2026
+# SmartRecruit IA · Validation
+
+## Version du 24 décembre 2026
+
+La suite regroupe **65 tests automatisés**. Les essais qui écrivent des données utilisent une base isolée et des comptes fictifs.
+
+| Suite | Nombre | Contrôles |
+|---|---:|---|
+| Spring Boot et PostgreSQL | 31 | Comptes, droits d’accès, isolation des offres, scores, rendez-vous, historique et migrations |
+| Service IA | 11 | Contexte transmis, séparation des messages, questions d’entretien, conseils et repli local |
+| Importation de CV | 5 | PDF, DOCX, fichiers vides ou invalides |
+| Démarrage de React | 4 | Disponibilité et identité de l’API |
+| Chrome et Playwright | 14 | Parcours des deux rôles, Kanban, agenda, simulation, mode sombre, affichage mobile et emails dans Mailpit |
+
+Pour le développement quotidien, Docker Desktop héberge uniquement **smartrecruitia-db**. Le port Windows **15432** correspond au port PostgreSQL **5432** dans le conteneur. La configuration IntelliJ reconnaît aussi les anciennes adresses locales. La vérification de restauration a comparé les 13 tables de la base et de sa copie temporaire. Les deux jeux de données étaient identiques.
+
+Les contrôles GitHub Actions utilisent une pile temporaire. Les commandes de reproduction figurent dans le [README](../README.md#validation).
+
+---
+
+## Historique du 16 décembre 2026
 
 **51 tests automatisés réussis** sous Windows avec Java 17, Node.js, Chrome, Docker Desktop et PostgreSQL 16. Les contrôles de restauration, des services externes, des dépendances et de disponibilité sont comptés séparément. Les tests qui créent ou modifient des dossiers utilisent une base isolée et des données fictives.
 

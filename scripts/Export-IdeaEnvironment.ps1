@@ -9,6 +9,7 @@ $names=@('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','UPLOAD_DIR','OPENAI_API_
 foreach($key in $names){
  if(-not $settings.ContainsKey($key)){continue}
  $value=Get-PlainText $settings[$key]
+ if($key -eq 'DB_URL'){ $value=Resolve-SmartRecruitDatabaseUrl -Url $value }
  if($value -match '[\r\n"]'){throw 'Valeur non compatible avec le chargeur IntelliJ. Utilisez le lanceur autonome.'}
  [Console]::WriteLine($key+'='+$value)
 }

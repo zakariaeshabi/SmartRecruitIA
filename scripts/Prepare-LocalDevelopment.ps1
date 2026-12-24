@@ -17,7 +17,7 @@ try{
     Stop-SmartRecruitDockerApps $root
     if($Target -in @('Backend','All')){Clear-SmartRecruitPort -Root $root -Port 18080 -Kind Backend}
     if($Target -in @('Frontend','All')){Clear-SmartRecruitPort -Root $root -Port 5173 -Kind Frontend}
-    Write-Host "SmartRecruit $Target pret : API 18080, interface 5173, PostgreSQL 5432."
+    Write-Host "SmartRecruit $Target pret : API 18080, interface 5173, PostgreSQL 15432."
 }finally{
     if($locked){$mutex.ReleaseMutex()}
     $mutex.Dispose()

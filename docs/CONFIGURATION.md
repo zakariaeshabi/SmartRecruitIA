@@ -6,9 +6,9 @@
 |---|---|
 | Frontend Vite | http://127.0.0.1:5173 |
 | API SmartRecruit | http://127.0.0.1:18080/api/health |
-| PostgreSQL | localhost:5432, base smartrecruit |
+| PostgreSQL | 127.0.0.1:15432, base smartrecruit |
 
-Un seul conteneur est nécessaire : smartrecruitia-db. Le volume PostgreSQL est externe et réutilisé ; ne pas le supprimer pour redémarrer. Sa valeur est conservée dans .smartrecruit/docker/compose.env. Ouvrir-Base.ps1 ouvre psql. Depuis IntelliJ, utiliser une source PostgreSQL avec hôte localhost, port 5432 et base smartrecruit.
+Un seul conteneur est nécessaire : smartrecruitia-db. Le volume PostgreSQL est externe et réutilisé ; ne pas le supprimer pour redémarrer. Sa valeur est conservée dans .smartrecruit/docker/compose.env. Ouvrir-Base.ps1 ouvre psql. Depuis IntelliJ, utiliser une source PostgreSQL avec hôte 127.0.0.1, port 15432 et base smartrecruit.
 
 ## Secrets
 
