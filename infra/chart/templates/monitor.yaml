@@ -1,0 +1,120 @@
+{{- if .Values.monitoring }}
+{{- $stack := dict
+  "prometheus" (list (.Values.prometheusImage | default "prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c") 9090 (list "--config.file=/cfg/prometheus.yml" "--storage.tsdb.path=/tmp/prom" "--storage.tsdb.retention.time=6h") 65534)
+  "probe" (list (.Values.probeImage | default "prom/blackbox-exporter@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e") 9115 (list "--config.file=/cfg/blackbox.yml") 65534)
+  "alertmanager" (list "prom/alertmanager:v0.28.1" 9093 (list "--config.file=/cfg/alertmanager.yml" "--storage.path=/tmp/alerts" "--cluster.listen-address=") 65534)
+  "loki" (list "grafana/loki:3.5.12" 3100 (list "-config.file=/cfg/loki.yml") 10001)
+  "grafana" (list (.Values.grafanaImage | default "grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2") 3000 (list) 472)
+}}
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: ops}
+data:
+{{ (.Files.Glob "config/*").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: api-metrics}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: api}
+  ports: [{port: 9091}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: metrics}
+spec:
+  podSelector: {matchLabels: {group: ops}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {group: ops}}}]
+  egress:
+    - to: [{podSelector: {matchLabels: {group: ops}}}]
+    - to: [{podSelector: {matchLabels: {app: api}}}]
+      ports: [{port: 9091}, {port: 18080}]
+    - to: [{podSelector: {matchLabels: {app: mail}}}]
+      ports: [{port: 1025}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: logs-out}
+spec:
+  podSelector: {matchLabels: {app: web}}
+  policyTypes: [Egress]
+  egress: [{to: [{podSelector: {matchLabels: {app: loki}}}], ports: [{port: 3100}]}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: logs-in}
+spec:
+  podSelector: {matchLabels: {app: loki}}
+  ingress: [{from: [{podSelector: {matchLabels: {app: web}}}], ports: [{port: 3100}]}]
+{{ range $name,$info := $stack }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $name }}}
+spec:
+  selector: {app: {{ $name }}}
+  ports: [{port: {{ index $info 1 }}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $name }}}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector: {matchLabels: {app: {{ $name }}}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}, group: ops}
+      annotations:
+        config-hash: {{ ($.Files.Glob "config/*").AsConfig | sha256sum | quote }}
+    spec:
+      serviceAccountName: smartrecruit
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: {{ index $info 3 }}
+        runAsNonRoot: true
+        fsGroup: {{ index $info 3 }}
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: {{ index $info 0 }}
+          imagePullPolicy: IfNotPresent
+          args: {{ index $info 2 | toJson }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          resources:
+            requests: {cpu: 30m, memory: 64Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          readinessProbe:
+            tcpSocket: {port: {{ index $info 1 }}}
+            periodSeconds: 5
+          {{- if eq $name "grafana" }}
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            - {name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION, value: "true"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_PATHS_DATA, value: /tmp/grafana}
+            - {name: GF_PATHS_PLUGINS, value: /tmp/plugins}
+          {{- end }}
+          volumeMounts:
+            - {name: cfg, mountPath: /cfg}
+            - {name: tmp, mountPath: /tmp}
+            - {name: trust, mountPath: /trust}
+            {{- if eq $name "grafana" }}
+            - {name: cfg, mountPath: /etc/grafana/provisioning/datasources/sources.yaml, subPath: sources.yaml}
+            - {name: cfg, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml, subPath: dashboards.yaml}
+            {{- end }}
+      volumes:
+        - {name: cfg, configMap: {name: ops}}
+        - {name: trust, secret: {secretName: sr-ca}}
+        - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
+{{ end }}
+{{ end }}

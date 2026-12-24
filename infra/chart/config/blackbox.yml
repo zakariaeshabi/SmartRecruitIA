@@ -1,0 +1,9 @@
+modules:
+  api:
+    prober: http
+    timeout: 4s
+    http:
+      preferred_ip_protocol: ip4
+      tls_config: {ca_file: /trust/ca.crt}
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ["smartrecruit-api"]

@@ -1,0 +1,183 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: api-config}
+data:
+  DB_URL: jdbc:postgresql://db:5432/smartrecruit?sslmode=verify-full&sslrootcert=/tls/ca.crt
+  DB_USER: smartrecruit
+  SERVER_SSL_ENABLED: "true"
+  SERVER_SSL_CERTIFICATE: file:/tls/tls.crt
+  SERVER_SSL_CERTIFICATE_PRIVATE_KEY: file:/tls/tls.key
+  MANAGEMENT_SERVER_PORT: "9091"
+  MANAGEMENT_SERVER_SSL_ENABLED: "false"
+  METRICS_EXPOSE: prometheus
+  APP_CORS_ALLOWED_ORIGINS: {{ .Values.origin | quote }}
+  {{- if .Values.demoMail }}
+  SMTP_FROM: qa@smartrecruit.test
+  SMTP_HOST: mail
+  SMTP_PORT: "1025"
+  SMTP_AUTH: "false"
+  SMTP_STARTTLS: "false"
+  {{- end }}
+{{ range $disk := list "db" "api" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $disk }}-data
+  annotations: {helm.sh/resource-policy: keep}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: {{ $.Values.storage }}}
+{{ end }}
+{{ $ports := dict "db" 5432 "mail" 1025 "web" 8443 "api" 18080 }}
+{{ range $app, $port := $ports }}
+{{ if or (ne $app "mail") $.Values.demoMail }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $app }}
+  {{- if eq $app "web" }}
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: https
+    traefik.ingress.kubernetes.io/service.serverstransport: {{ $.Release.Namespace }}-web-tls@kubernetescrd
+  {{- end }}
+spec:
+  selector: {app: {{ $app }}}
+  ports:
+    - {name: main, port: {{ $port }}}
+    {{- if eq $app "mail" }}
+    - {name: inbox, port: 8025}
+    {{- else if eq $app "api" }}
+    - {name: metrics, port: 9091}
+    {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $app }}}
+spec:
+  revisionHistoryLimit: 3
+  {{- if eq $app "db" }}
+  strategy: {type: Recreate}
+  {{- end }}
+  selector: {matchLabels: {app: {{ $app }}}}
+  template:
+    metadata:
+      labels: {app: {{ $app }}}
+      {{- if or (eq $app "web") (eq $app "api") }}
+      annotations: {config-hash: {{ include (print $.Template.BasePath "/gateway.yaml") $ | sha256sum | quote }}, origin: {{ $.Values.origin | quote }}, demo: {{ $.Values.demoMail | quote }}}
+      {{- end }}
+    spec:
+      serviceAccountName: smartrecruit
+      {{- if $.Values.pullSecret }}
+      imagePullSecrets: [{name: {{ $.Values.pullSecret }}}]
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ if eq $app "db" }}999{{ else if eq $app "web" }}101{{ else }}10001{{ end }}
+        fsGroup: {{ if eq $app "db" }}999{{ else }}10001{{ end }}
+        seccompProfile: {type: RuntimeDefault}
+      {{- if eq $app "api" }}
+      initContainers:
+        - name: wait-postgres
+          image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+          command: ["sh","-c","until pg_isready -h db -U smartrecruit; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 12Mi}
+            limits: {cpu: 100m, memory: 48Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      {{- end }}
+      containers:
+        - name: {{ $app }}
+          {{- if eq $app "db" }}
+          image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+          env:
+            - {name: POSTGRES_DB, value: smartrecruit}
+            - {name: POSTGRES_USER, value: smartrecruit}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: runtime, key: DB_PASSWORD}}
+          args: ["-c","ssl=on","-c","ssl_cert_file=/tls/tls.crt","-c","ssl_key_file=/tls/tls.key"]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, smartrecruit]}
+            periodSeconds: 5
+          {{- else if eq $app "mail" }}
+          image: axllent/mailpit@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+          {{- else }}
+          image: "{{ $.Values.registry }}/{{ $.Values.imagePrefix }}{{ $app }}:{{ if eq $app "web" }}{{ $.Values.webTag | default $.Values.tag }}{{ else }}{{ $.Values.tag }}{{ end }}"
+          {{- if eq $app "api" }}
+          envFrom: [{configMapRef: {name: api-config}}, {secretRef: {name: runtime}}]
+          {{- end }}
+          readinessProbe:
+            httpGet: {path: /api/health, port: {{ $port }}, scheme: HTTPS}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          {{- end }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          ports: [{containerPort: {{ $port }}}]
+          resources:
+            requests: {cpu: {{ if eq $app "api" }}300m{{ else }}40m{{ end }}, memory: {{ if eq $app "api" }}320Mi{{ else }}48Mi{{ end }}}
+            limits: {cpu: "2", memory: {{ if eq $app "api" }}896Mi{{ else }}320Mi{{ end }}}
+          startupProbe:
+            tcpSocket: {port: {{ $port }}}
+            failureThreshold: 60
+            periodSeconds: 4
+          livenessProbe:
+            tcpSocket: {port: {{ $port }}}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if ne $app "mail" }}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            {{- end }}
+            {{- if eq $app "db" }}
+            - {name: runtime, mountPath: /var/run/postgresql}
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            {{- else if eq $app "api" }}
+            - {name: data, mountPath: /opt/smartrecruit/uploads}
+            {{- else if eq $app "web" }}
+            - {name: nginx, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf}
+            {{- end }}
+            {{- if and $.Values.monitoring (eq $app "web") }}
+            - {name: access, mountPath: /data}
+        - name: forwarder
+          image: cr.fluentbit.io/fluent/fluent-bit:4.0.10
+          args: ["-c","/cfg/fluent-bit.conf"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          resources:
+            requests: {cpu: 10m, memory: 20Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          volumeMounts:
+            - {name: access, mountPath: /data, readOnly: true}
+            - {name: config, mountPath: /cfg}
+            {{- end }}
+      volumes:
+        {{- if and $.Values.monitoring (eq $app "web") }}
+        - {name: access, emptyDir: {sizeLimit: 100Mi}}
+        - {name: config, configMap: {name: ops}}
+        {{- end }}
+        - {name: tmp, emptyDir: {}}
+        {{- if ne $app "mail" }}
+        - {name: tls, secret: {secretName: {{ $app }}-tls, defaultMode: 0440}}
+        {{- end }}
+        {{- if or (eq $app "db") (eq $app "api") }}
+        - {name: data, persistentVolumeClaim: {claimName: {{ $app }}-data}}
+        {{- end }}
+        {{- if eq $app "db" }}
+        - {name: runtime, emptyDir: {}}
+        {{- else if eq $app "web" }}
+        - {name: nginx, configMap: {name: web-config}}
+        {{- end }}
+{{ end }}
+{{ end }}

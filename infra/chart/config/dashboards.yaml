@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: SmartRecruit
+    type: file
+    disableDeletion: true
+    options: {path: /cfg}

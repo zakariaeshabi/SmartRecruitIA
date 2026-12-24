@@ -1,0 +1,21 @@
+global: {scrape_interval: 10s, evaluation_interval: 10s, scrape_timeout: 6s}
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]
+rule_files: [/cfg/alerts.yml]
+scrape_configs:
+  - job_name: api
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - names: [api-metrics]
+        type: A
+        port: 9091
+        refresh_interval: 15s
+  - job_name: disponibilite
+    metrics_path: /probe
+    params: {module: [api]}
+    static_configs: [{targets: ["https://api:18080/api/health"]}]
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__param_target], target_label: instance}
+      - {target_label: __address__, replacement: "probe:9115"}
