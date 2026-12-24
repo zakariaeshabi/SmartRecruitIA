@@ -92,10 +92,18 @@ services:
             $trainee=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18081/api/auth/login' -ContentType 'application/json' -Body (@{email=($qaEmail -replace '^recruiter-', 'candidate-');password='SmartRecruitQa123!'}|ConvertTo-Json)
             $privateHeaders=@{Authorization=('Bearer '+$trainee.token)}
             $practiceUri='http://127.0.0.1:18081/api/candidate/simulation'
+            $elapsed.Restart()
             $practice=Invoke-RestMethod -Method Post -Uri "$practiceUri/start" -Headers $privateHeaders -ContentType 'application/json' -Body (@{offerId=$offers[0].id;useAi=$true}|ConvertTo-Json) -TimeoutSec 22
-            if(-not $practice.generated -or $practice.questions.Count -ne 5){throw 'Reponse recue sans validation des questions IA.'}
+            $live.questionsLatencyMs=$elapsed.ElapsedMilliseconds
+            if(-not $practice.generated){throw 'Reponse recue en mode local pour les questions. Generation IA non validee.'}
+            if($practice.questions.Count -ne 5 -or @($practice.questions | Sort-Object -Unique).Count -ne 5 -or
+                @($practice.questions | Where-Object {$_ -notmatch '\?$' -or $_.Length -gt 500}).Count){
+                throw 'Reponse recue sans cinq questions IA distinctes et valides.'
+            }
             $answer=@{offerId=$offers[0].id;step=1;question=$practice.questions[0];answer='Je souhaite concevoir des API Java. Pendant un projet de formation, nous avons teste une API avec JUnit.';useAi=$true}|ConvertTo-Json
+            $elapsed.Restart()
             $review=Invoke-RestMethod -Method Post -Uri "$practiceUri/review" -Headers $privateHeaders -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($answer)) -TimeoutSec 22
+            $live.reviewLatencyMs=$elapsed.ElapsedMilliseconds
             if(-not $review.generated -or -not $review.feedback){throw 'Reponse recue sans validation du conseil IA.'}
             Write-Host 'Simulation IA reelle : cinq questions et retour personnalise valides.'
             $live.status='PASS'
