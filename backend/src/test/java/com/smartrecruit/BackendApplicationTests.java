@@ -37,6 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
   properties = {
     "app.jwt.secret=VGVzdE9ubHlOb3RQcm9kdWN0aW9uS2V5MzJCeXRlc01pbmltdW0=",
     "app.openai.api-key=",
+    // The mocked JavaMailSender has no SMTP transport for the Actuator health probe.
+    "management.health.mail.enabled=false",
     "app.receipts.initial=3600000",
     "app.mail.from=tests@smartrecruit.test",
     "app.upload.dir=target/test-uploads",

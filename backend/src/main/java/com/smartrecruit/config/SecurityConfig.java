@@ -41,6 +41,9 @@ public class SecurityConfig {
       )
       .authorizeHttpRequests(a ->
         a
+          // Kubernetes exposes this port only to the monitoring pods.
+          .requestMatchers(r -> r.getLocalPort() == 9091 && "/actuator/prometheus".equals(r.getRequestURI()))
+          .permitAll()
           .requestMatchers("/api/auth/**", "/api/health", "/error")
           .permitAll()
           .requestMatchers("/api/candidate/**")
