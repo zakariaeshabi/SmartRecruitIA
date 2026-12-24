@@ -121,11 +121,13 @@ Le premier lancement installe les dépendances, compile et exécute les tests. A
 |---|---|---|
 | Application | http://127.0.0.1:5173 | Espaces candidat et recruteur |
 | API SmartRecruit | http://127.0.0.1:18080/api/health | Identité du service et disponibilité PostgreSQL |
-| PostgreSQL | localhost:5432 | IntelliJ ou console SQL |
+| PostgreSQL | 127.0.0.1:15432 | IntelliJ ou console SQL |
 
 Dans Docker Desktop, le groupe **smartrecruitia** contient uniquement **db (PostgreSQL)**. Le frontend et le backend s'exécutent dans IntelliJ ou via le lanceur. Le volume existant et les CV sont conservés. Les anciens conteneurs web, api et database ne sont plus nécessaires.
 
-**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise localhost:5432. Les identifiants restent dans la configuration privée.
+Pour le lancement quotidien, gardez uniquement le conteneur **smartrecruitia-db** et démarrez **SmartRecruitIA** dans IntelliJ. Le port local **15432** évite le conflit avec PostgreSQL installé sur Windows. Le port interne du conteneur reste **5432**. Le groupe de préproduction est facultatif. La commande `node devops/stage.mjs down` depuis la branche devops retire son groupe sans effacer ses volumes.
+
+**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise 127.0.0.1:15432. Les identifiants restent dans la configuration privée.
 
 ### Exécuter dans IntelliJ IDEA
 
@@ -145,7 +147,7 @@ flowchart LR
   R[Recruteur] --> WEB
   WEB --> V[Vite : 5173]
   V --> API[Spring Boot / Java 17 : 18080]
-  API --> DB[(PostgreSQL 16 / Docker : 5432)]
+  API --> DB[(PostgreSQL 16 / Docker · 15432 vers 5432)]
   API --> CV[Stockage local des CV]
   API --> AI[Gemini API]
   API --> SMTP[SMTP / codes de vérification]

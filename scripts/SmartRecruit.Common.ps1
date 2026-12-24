@@ -34,6 +34,15 @@ function Protect-LocalDirectory {
     $directory.SetAccessControl($acl)
 }
 
+function Resolve-SmartRecruitDatabaseUrl {
+    param([string]$Url)
+    # Older local DPAPI settings used Windows' standard PostgreSQL port.
+    if ($Url -notmatch '^jdbc:postgresql://(localhost|127\.0\.0\.1):(5432|15432)/smartrecruit$') {
+        throw 'Base externe detectee. Seule la base Docker locale SmartRecruit est prise en charge.'
+    }
+    return 'jdbc:postgresql://127.0.0.1:15432/smartrecruit'
+}
+
 function Initialize-Environment {
     param([string]$Root,[switch]$Configure,[switch]$Offline)
     if ($env:OS -ne 'Windows_NT') { throw 'Ce lanceur utilise Windows PowerShell et la protection DPAPI de Windows.' }
@@ -71,7 +80,7 @@ function Initialize-Environment {
         }
     }
     foreach ($key in $allowed) { $value=[Environment]::GetEnvironmentVariable($key,'Process'); if ($value) { $config[$key]=$value } }
-    $defaults=@{DB_URL='jdbc:postgresql://localhost:5432/smartrecruit';DB_USER='postgres';UPLOAD_DIR=(Join-Path $Root 'backend\uploads');OPENAI_MODEL='gemini-3.5-flash';OPENAI_BASE_URL='https://generativelanguage.googleapis.com/v1beta/openai'}
+    $defaults=@{DB_URL='jdbc:postgresql://127.0.0.1:15432/smartrecruit';DB_USER='postgres';UPLOAD_DIR=(Join-Path $Root 'backend\uploads');OPENAI_MODEL='gemini-3.5-flash';OPENAI_BASE_URL='https://generativelanguage.googleapis.com/v1beta/openai'}
     foreach ($key in $defaults.Keys) { if (-not $config.ContainsKey($key)) { $config[$key]=$defaults[$key] } }
     if (-not $config.ContainsKey('JWT_SECRET')) { $config['JWT_SECRET']=New-RandomSecret }
     if (-not $config.ContainsKey('DB_PASSWORD')) { $config['DB_PASSWORD']=Get-PlainText (Read-Host 'Mot de passe PostgreSQL (existant si une base est déjà présente)' -AsSecureString) }
@@ -95,7 +104,7 @@ function Initialize-Environment {
         $smtpPort=0;if(-not [int]::TryParse($config['SMTP_PORT'],[ref]$smtpPort) -or $smtpPort -lt 1 -or $smtpPort -gt 65535){throw 'Port SMTP invalide.'}
     }
     if (-not $config['DB_PASSWORD']) { throw 'Le mot de passe PostgreSQL est vide.' }
-    if ($config['DB_URL'] -ne 'jdbc:postgresql://localhost:5432/smartrecruit' -and $config['DB_URL'] -ne 'jdbc:postgresql://127.0.0.1:5432/smartrecruit') { throw 'Base externe détectée. Ce script protège uniquement la base PostgreSQL Docker locale sur le port 5432. Aucun changement SQL nʼa été appliqué.' }
+    $config['DB_URL']=Resolve-SmartRecruitDatabaseUrl -Url $config['DB_URL']
     try { if ([Convert]::FromBase64String($config['JWT_SECRET']).Length -lt 32) { throw 'court' } } catch { throw 'JWT_SECRET doit contenir au moins 32 octets encodés en Base64.' }
     $secure=@{}
     foreach($key in $config.Keys){$secure[$key]=if([string]$config[$key]){ConvertTo-SecureString -String ([string]$config[$key]) -AsPlainText -Force}else{New-Object Security.SecureString};[Environment]::SetEnvironmentVariable($key,[string]$config[$key],'Process')}
@@ -142,17 +151,32 @@ function Start-Database {
     param([string]$Root)
     $ids=@(& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')
     if($LASTEXITCODE -ne 0){throw 'Docker ne repond pas.'}
+    $compose=Join-Path $Root 'docker-compose.yml'
+    $envFile=Join-Path $Root '.smartrecruit\docker\compose.env'
     if($ids.Count){
         $id=[string]$ids[0]
         $container=(@(& docker.exe inspect $id | ConvertFrom-Json))[0]
         if($container.Config.Labels.'com.docker.compose.project' -ne 'smartrecruitia' -or $container.Config.Image -notlike 'postgres:*'){
             throw 'Le nom smartrecruitia-db appartient a un autre conteneur. Aucun changement effectue.'
         }
-        if(-not $container.State.Running){Invoke-Checked docker.exe @('start',$id)}
+        $bindings=@($container.HostConfig.PortBindings.'5432/tcp')
+        if($bindings.Count -ne 1 -or $bindings[0].HostIp -ne '127.0.0.1' -or $bindings[0].HostPort -ne '15432'){
+            # Recreate only our DB service and only with the same existing data volume.
+            $mount=@($container.Mounts | Where-Object { $_.Destination -eq '/var/lib/postgresql/data' -and $_.Type -eq 'volume' })
+            if($mount.Count -ne 1 -or $container.Config.Image -ne 'postgres:16' -or $container.Config.Labels.'com.docker.compose.service' -ne 'db'){
+                throw 'Stockage ou version PostgreSQL inattendu. Conteneur conserve.'
+            }
+            $oldVolume=$env:SMARTRECRUIT_DB_VOLUME
+            try {
+                $env:SMARTRECRUIT_DB_VOLUME=$mount[0].Name
+                & (Join-Path $Root 'scripts\Prepare-DockerSecrets.ps1')
+                Invoke-Checked docker.exe @('compose','--env-file',$envFile,'-f',$compose,'up','-d','--no-deps','db')
+                $id=[string](& docker.exe inspect --format '{{.Id}}' smartrecruitia-db)
+                if($LASTEXITCODE -ne 0 -or -not $id){throw 'Recreation de PostgreSQL incomplete.'}
+            } finally { $env:SMARTRECRUIT_DB_VOLUME=$oldVolume }
+        }elseif(-not $container.State.Running){Invoke-Checked docker.exe @('start',$id)}
     }else{
         & (Join-Path $Root 'scripts\Prepare-DockerSecrets.ps1')
-        $compose=Join-Path $Root 'docker-compose.yml'
-        $envFile=Join-Path $Root '.smartrecruit\docker\compose.env'
         Invoke-Checked docker.exe @('compose','--env-file',$envFile,'-f',$compose,'up','-d','--no-recreate','db')
         $ids=@(& docker.exe ps -aq --filter 'name=^/smartrecruitia-db$')
         if(-not $ids.Count){throw 'Conteneur PostgreSQL introuvable.'}
