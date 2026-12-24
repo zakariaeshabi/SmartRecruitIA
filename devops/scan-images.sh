@@ -13,7 +13,7 @@ for service in api web; do
   "$tmp/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --no-progress \
     --format json --output "$out/$service.vulns.json" "$image"
 done
-# Report all high and critical findings. Fail on critical issues with a published fix.
+# Report all high and critical findings. Block every critical finding, even without a fix.
 python3 - <<'PY' | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 from pathlib import Path
 import json, sys
@@ -25,8 +25,8 @@ for image in ["api", "web"]:
     critical = [v for v in issues if v["Severity"] == "CRITICAL"]
     fixed = [v for v in critical if v.get("FixedVersion")]
     print(f"| {image} | {len(issues)-len(critical)} | {len(critical)} | {len(fixed)} |")
-    for v in fixed:
-        print(v["VulnerabilityID"], v["PkgName"], v["FixedVersion"], file=sys.stderr)
-    blocked |= bool(fixed)
+    for v in critical:
+        print(v["VulnerabilityID"], v["PkgName"], v.get("FixedVersion", "no fix"), file=sys.stderr)
+    blocked |= bool(critical)
 sys.exit(int(blocked))
 PY

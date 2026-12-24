@@ -2,9 +2,9 @@ name: SmartRecruit CI/CD
 
 on:
   push:
-    branches: [main, devops]
+    branches: [devops-infra]
   pull_request:
-    branches: [main, devops]
+    branches: [devops-infra]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,64 @@ jobs:
     name: Secrets
     uses: ./.github/workflows/repository-hygiene.yml
 
+  quality:
+    name: CodeQL · analyse statique
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: java-kotlin,javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          output: ${{ runner.temp }}/sr-analysis
+          upload: never
+      - name: Bloquer les résultats critiques
+        run: python3 devops/sast.py "$RUNNER_TEMP/sr-analysis" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  infrastructure:
+    name: Terraform · Ansible · Helm · Prometheus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4
+        with:
+          version: v3.18.6
+      - name: Vérifier les plans et les playbooks sans accès distant
+        run: |
+          terraform -chdir=infra/terraform fmt -check -recursive
+          terraform -chdir=infra/terraform init -backend=false
+          terraform -chdir=infra/terraform validate
+          terraform -chdir=infra/terraform test
+          python3 -m venv "$RUNNER_TEMP/ans"
+          source "$RUNNER_TEMP/ans/bin/activate"
+          pip install -q -r infra/ansible/requirements.txt
+          printf '[lab]\nexample.invalid\n' > "$RUNNER_TEMP/inventory"
+          ansible-playbook --syntax-check -i "$RUNNER_TEMP/inventory" infra/ansible/site.yml
+          ansible-playbook --syntax-check infra/ansible/runner.yml
+          python3 -m compileall -q infra
+      - name: Valider le chart et simuler les incidents
+        run: |
+          helm lint infra/chart -n sr-recette --set monitoring=true
+          docker run --rm --entrypoint /bin/promtool -v "$PWD/infra/chart/config:/cfg:ro" -w /cfg \
+            prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c test rules alerts.test.yml
+
   backend:
     name: Java 17 · PostgreSQL · JUnit
     runs-on: ubuntu-24.04
@@ -39,6 +97,14 @@ jobs:
       - name: Compiler et tester avec Testcontainers
         working-directory: backend
         run: bash ./mvnw -B -ntp verify
+      - name: Seuil de couverture Java
+        run: python3 devops/quality.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: couverture-jacoco
+          path: backend/target/site/jacoco/jacoco.xml
+          if-no-files-found: error
+          retention-days: 14
       - name: Résumé des tests JUnit
         if: always()
         run: |
@@ -89,7 +155,7 @@ jobs:
   staging:
     name: Déploiement de test · Chrome · Trivy
     runs-on: ubuntu-24.04
-    needs: [hygiene, backend, frontend]
+    needs: [hygiene, backend, frontend, quality, infrastructure]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,6 +190,26 @@ jobs:
           path: devops-reports/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Préparer le runner deux fois et contrôler l'idempotence
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ans"
+          source "$RUNNER_TEMP/ans/bin/activate"
+          pip install -q -r infra/ansible/requirements.txt
+          ansible-playbook infra/ansible/runner.yml
+          ansible-playbook infra/ansible/runner.yml | tee "$RUNNER_TEMP/second.log"
+          grep -Eq 'changed=0[[:space:]]' "$RUNNER_TEMP/second.log"
+          echo "$RUNNER_TEMP/sr-tools" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/sr-tools/linux-amd64" >> "$GITHUB_PATH"
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Déployer les images validées sur K3s et mesurer la restauration
+        run: |
+          trap 'python3 infra/lab.py down --erase-lab' EXIT
+          python3 infra/lab.py up --verified
+          python3 infra/lab.py check | tee "$RUNNER_TEMP/rollback.log"
+          grep 'Retour arrière' "$RUNNER_TEMP/rollback.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Conserver les deux images testées
         if: github.event_name == 'push'
         run: |
@@ -142,7 +228,7 @@ jobs:
 
   delivery:
     name: Livraison · GitHub Container Registry
-    if: github.event_name == 'push' && github.repository == 'zakariaeshabi/SmartRecruitIA' && (github.ref == 'refs/heads/devops' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push' && github.repository == 'zakariaeshabi/SmartRecruitIA' && github.ref == 'refs/heads/devops-infra'
     needs: staging
     runs-on: ubuntu-24.04
     timeout-minutes: 12

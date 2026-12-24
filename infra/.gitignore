@@ -10,3 +10,8 @@ kubeconfig*
 *.tfvars.json
 __pycache__/
 .venv/
+.lab/
+remote.tf
+.terraform.tfstate.lock.info
+*.tfstate.*
+*.tfplan.*

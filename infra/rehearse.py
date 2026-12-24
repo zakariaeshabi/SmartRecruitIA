@@ -24,13 +24,15 @@ def deploy(tag):
     subprocess.run(["helm","upgrade","sr","infra/chart","--reuse-values","--set-string","revision="+tag,
                     "--atomic","--timeout","4m",*args],check=True)
     health(tag)
-deploy("stable")
+initial=json.loads(subprocess.check_output(["helm","get","values","sr","-o","json",*args]))
+stable=initial.get("revision") or initial.get("tag","v1")
+health(stable)
 history=json.loads(subprocess.check_output(["helm","history","sr","-o","json",*args]))
 target=str(history[-1]["revision"])
 deploy("candidate")
 start=time.monotonic()
 subprocess.run(["helm","rollback","sr",target,"--wait","--timeout","4m",*args],check=True)
-health("stable")
+health(stable)
 elapsed=time.monotonic()-start
 print(f"Retour arrière vers la révision {target} vérifié en {elapsed:.1f} secondes")
 if elapsed>=300:
