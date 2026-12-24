@@ -1,0 +1,77 @@
+---
+- name: Configurer la machine Ubuntu de démonstration
+  hosts: lab
+  become: true
+  gather_facts: true
+  vars:
+    k3s_version: v1.35.3+k3s1
+    k3s_base: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | replace('+','%2B') }}"
+  tasks:
+    - name: Valider la cible
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.architecture == 'x86_64'
+    - name: Installer les prérequis
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, openssl, iptables, python3, python3-venv]
+        update_cache: true
+        cache_valid_time: 86400
+        state: present
+    - name: Installer le binaire K3s vérifié
+      ansible.builtin.get_url:
+        url: "{{ k3s_base }}/k3s"
+        dest: /usr/local/bin/k3s
+        checksum: "sha256:{{ k3s_base }}/sha256sum-amd64.txt"
+        mode: '0755'
+      notify: Restart K3s
+    - name: Installer le service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/k3s.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=K3s SmartRecruit
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          Type=notify
+          ExecStartPre=-/sbin/modprobe br_netfilter
+          ExecStartPre=-/sbin/modprobe overlay
+          ExecStart=/usr/local/bin/k3s server --secrets-encryption --write-kubeconfig-mode=600
+          Delegate=yes
+          KillMode=process
+          Restart=always
+          RestartSec=5
+          LimitNOFILE=1048576
+          TasksMax=infinity
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart K3s
+    - name: Appliquer les changements avant les vérifications
+      ansible.builtin.meta: flush_handlers
+    - name: Assurer le démarrage automatique
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: started
+        enabled: true
+    - name: Attendre le nœud
+      ansible.builtin.command: /usr/local/bin/k3s kubectl wait nodes --all --for=condition=Ready --timeout=180s
+      register: ready
+      changed_when: false
+      retries: 4
+      delay: 10
+      until: ready.rc == 0
+    - name: Attendre Traefik et ses définitions
+      ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system rollout status deployment/traefik --timeout=180s
+      register: traefik
+      changed_when: false
+      retries: 6
+      delay: 10
+      until: traefik.rc == 0
+  handlers:
+    - name: Restart K3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        daemon_reload: true
+        state: restarted

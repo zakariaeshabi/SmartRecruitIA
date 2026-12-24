@@ -1,0 +1,7 @@
+# Copy to remote.tf before first init on a shared runner. Endpoints supplied via TF_HTTP_*.
+terraform {
+  backend "http" {
+    lock_method   = "LOCK"
+    unlock_method = "UNLOCK"
+  }
+}

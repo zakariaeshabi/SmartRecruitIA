@@ -1,0 +1,12 @@
+**/.terraform/
+*.tfplan
+*.tfbackend
+*.retry
+kubeconfig*
+*.crt
+*.csr
+*.secrets
+*.local
+*.tfvars.json
+__pycache__/
+.venv/

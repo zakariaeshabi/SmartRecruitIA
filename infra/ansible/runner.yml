@@ -1,0 +1,46 @@
+---
+- name: Préparer le runner Linux isolé pour la recette Kubernetes
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    tools: "{{ lookup('env', 'RUNNER_TEMP') }}/sr-tools"
+  tasks:
+    - name: Vérifier le système et le répertoire temporaire
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.architecture == 'x86_64'
+          - ansible_facts.system == 'Linux'
+          - lookup('env', 'RUNNER_TEMP') | length > 3
+    - name: Créer le dossier des outils
+      ansible.builtin.file:
+        path: "{{ tools }}"
+        state: directory
+        mode: '0700'
+    - name: Installer k3d
+      ansible.builtin.get_url:
+        url: https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64
+        dest: "{{ tools }}/k3d"
+        checksum: sha256:dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853e
+        mode: '0755'
+    - name: Obtenir Helm
+      ansible.builtin.get_url:
+        url: https://get.helm.sh/helm-v3.18.6-linux-amd64.tar.gz
+        dest: "{{ tools }}/helm.tgz"
+        checksum: sha256:3f43c0aa57243852dd542493a0f54f1396c0bc8ec7296bbb2c01e802010819ce
+        mode: '0600'
+    - name: Extraire le client Helm
+      ansible.builtin.unarchive:
+        src: "{{ tools }}/helm.tgz"
+        dest: "{{ tools }}"
+        remote_src: true
+        include: [linux-amd64/helm]
+    - name: Contrôler les dépendances de la machine
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - docker info --format json
+        - kubectl version --client
+        - openssl version
+        - "{{ tools }}/k3d version"
+        - "{{ tools }}/linux-amd64/helm version"
+      changed_when: false
