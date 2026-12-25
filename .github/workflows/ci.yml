@@ -68,6 +68,11 @@ jobs:
           terraform -chdir=infra/terraform init -backend=false
           terraform -chdir=infra/terraform validate
           terraform -chdir=infra/terraform test
+          terraform -chdir=infra/cloud fmt -check -recursive
+          terraform -chdir=infra/cloud init -backend=false
+          terraform -chdir=infra/cloud validate
+          terraform -chdir=infra/cloud test
+          bash -n infra/cloud.sh
           python3 -m venv "$RUNNER_TEMP/ans"
           source "$RUNNER_TEMP/ans/bin/activate"
           pip install -q -r infra/ansible/requirements.txt
@@ -156,7 +161,7 @@ jobs:
     name: Déploiement de test · Chrome · Trivy
     runs-on: ubuntu-24.04
     needs: [hygiene, backend, frontend, quality, infrastructure]
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

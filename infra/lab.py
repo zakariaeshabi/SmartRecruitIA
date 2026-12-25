@@ -43,7 +43,7 @@ def deploy(stage, version, monitor):
     host = stage + '.sr.test'
     prepare(stage, 'sr.test', CONTEXT, WORK / (stage + '.crt'), False)
     run('helm', 'upgrade', '--install', 'sr', 'infra/chart', '-n', 'sr-' + stage,
-        '--kube-context', CONTEXT, '--atomic', '--timeout', '6m',
+        '--kube-context', CONTEXT, '--atomic', '--timeout', '10m',
         '--set-string', 'host=' + host, '--set-string', 'origin=https://' + host + ':18443',
         '--set-string', 'tag=' + version, '--set-string', 'revision=' + version,
         '--set', 'monitoring=' + str(monitor).lower())
@@ -68,14 +68,14 @@ def main():
     WORK.mkdir(exist_ok=True, mode=0o700)
     kube = WORK / 'kubeconfig'
     os.environ['KUBECONFIG'] = str(kube)
-    os.environ['TF_VAR_python'] = PY
+    interpreter = "-var=python=" + PY
     manifest = WORK / 'recette.json'
     if args.action in ['up', 'rebuild', 'down']:
         run(*TF, 'init', '-input=false')
         if args.action in ['down', 'rebuild']:
             if not args.erase_lab:
                 p.error('Specify --erase-lab to remove only the disposable cluster and its volumes')
-            run(*TF, 'destroy', '-auto-approve', '-input=false')
+            run(*TF, 'destroy', '-auto-approve', '-input=false', interpreter)
             manifest.unlink(missing_ok=True)
             kube.unlink(missing_ok=True)
             if args.action == 'down':
@@ -91,7 +91,7 @@ def main():
         tags = [f'{CLUSTER}/{app}:{version}' for app in SERVICES]
         for image, tag in zip(ids, tags):
             run('docker', 'tag', image, tag)
-        run(*TF, 'apply', '-auto-approve', '-input=false')
+        run(*TF, 'apply', '-auto-approve', '-input=false', interpreter)
         with kube.open('w', encoding='utf-8') as out:
             subprocess.run(['k3d', 'kubeconfig', 'get', CLUSTER], stdout=out, check=True)
         kube.chmod(0o600)
@@ -99,10 +99,13 @@ def main():
         sys.exit('Unexpected Kubernetes context')
     if args.action in ['up', 'rebuild']:
         run('k3d', 'image', 'import', '-c', CLUSTER, *tags)
-        for attempt in range(90):
-            if read('kubectl', 'get', 'crd', 'serverstransports.traefik.io', '--ignore-not-found', '-o', 'name'):
+        for attempt in range(180):
+            if (read('kubectl', 'get', 'crd', 'serverstransports.traefik.io', '--ignore-not-found', '-o', 'name')
+                    and read('kubectl', '-n', 'kube-system', 'get', 'deploy', 'traefik', '--ignore-not-found', '-o', 'name')):
                 break
             time.sleep(2)
+        else:
+            sys.exit('Traefik absent après six minutes. Vérifiez les téléchargements de K3s.')
         run('kubectl', '-n', 'kube-system', 'rollout', 'status', 'deploy/traefik', '--timeout=180s')
         deploy('dev', version, False)
         deploy('recette', version, args.monitoring)
