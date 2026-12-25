@@ -213,6 +213,7 @@ jobs:
         run: |
           trap 'python3 infra/lab.py down --erase-lab' EXIT
           python3 infra/lab.py up --verified
+          python3 infra/lab.py rebuild --erase-lab --verified
           python3 infra/lab.py check | tee "$RUNNER_TEMP/rollback.log"
           grep 'Retour arrière' "$RUNNER_TEMP/rollback.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Conserver les deux images testées

@@ -1,17 +1,35 @@
 <div align="center">
   <img src="frontend/public/brand-mark.svg" width="88" alt="Logo SmartRecruit IA" />
-  <h1>SmartRecruit IA</h1>
+  <h1>SmartRecruit IA · Infrastructure et livraison</h1>
   <p><strong>Le talent rencontre l’intelligence.</strong></p>
   <p>Plateforme de recrutement avec espaces candidat et recruteur, analyse de CV explicable et suivi des candidatures.</p>
   <p>React · TypeScript · Spring Boot · Java 17 · PostgreSQL · Gemini · Docker</p>
   <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#devops-et-livraison">CI/CD</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
   <p>
-    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops" alt="État du workflow DevOps" /></a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops/docs/DEVOPS.md">Guide DevOps</a>
+    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops-infra" alt="État du workflow DevOps" /></a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops-infra/infra/README.md">Guide Kubernetes</a>
     · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/tree/devops">Branche devops</a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/runs/50541521759">Exécution de référence</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra">Exécutions de cette branche</a>
   </p>
 </div>
+
+## Projet DevOps individuel
+
+Cette branche isole le travail d’infrastructure du PFA. Le [guide d’installation et de démonstration](infra/README.md) décrit les prérequis, les tests et la promotion manuelle. Le parcours IntelliJ du PFA reste indépendant.
+
+~~~mermaid
+flowchart LR
+  A[Push ou PR] --> B[Tests et couverture]
+  A --> C[Gitleaks et CodeQL]
+  A --> D[Terraform et Ansible]
+  B & C & D --> E[Docker et Playwright]
+  E --> F[Trivy et SBOM]
+  F --> G[K3s sur runner temporaire]
+  G --> H[Recréation et rollback]
+  H -->|Push validé| I[GHCR par SHA]
+~~~
+
+**Portée.** GitHub Actions détruit son cluster de recette en fin de job. La démonstration indépendante sur le poste permet de promouvoir la paire d’images testée et d’observer les métriques. Le module de cloud privé nécessite une infrastructure institutionnelle autorisée. Aucune donnée du PFA n’est requise.
 
 ## Quel environnement lancer ?
 

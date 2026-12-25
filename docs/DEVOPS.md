@@ -1,8 +1,10 @@
-# SmartRecruit IA · Guide DevOps
+# SmartRecruit IA · Guide de recette Docker
+
+Le [guide de la branche devops-infra](../infra/README.md) complète ce scénario avec Kubernetes, Terraform, Ansible et la promotion manuelle. Ce document décrit le banc de test Docker.
 
 Le même dépôt contient l’application du PFA et sa chaîne de livraison. Le parcours habituel dans IntelliJ reste disponible. Pour une démonstration sans données personnelles, utiliser la préproduction Docker.
 
-[Exécutions GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops) · [Workflow](../.github/workflows/ci.yml) · [Orchestration](../compose.devops.yml) · [Supervision](../devops/monitoring/)
+[Exécutions GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra) · [Workflow](../.github/workflows/ci.yml) · [Orchestration](../compose.devops.yml) · [Supervision](../devops/monitoring/)
 
 ## Du commit à la livraison
 
@@ -27,8 +29,8 @@ flowchart LR
 | Intégration | Gitleaks analyse les sources. Maven exécute les tests avec PostgreSQL réel dans Testcontainers. Le frontend passe l’audit npm, le lint, le typage, les tests de démarrage et la compilation. |
 | Déploiement continu de test | Chaque exécution réussie des étapes précédentes installe le JAR et le site compilé dans deux images. Docker Compose démarre une pile éphémère sur le runner GitHub. |
 | Recette | Chrome parcourt les espaces candidat et recruteur. Un compte synthétique vérifié via Mailpit retrouve sa session après arrêt et redémarrage de PostgreSQL, de l’API et du site. Seuls les volumes créés pour cet essai sont détruits. |
-| Contrôle des images | L’artefact **inventaires-et-controles** contient deux nomenclatures CycloneDX et deux rapports Trivy. Une alerte critique avec correctif bloque la publication. Le résumé distingue les niveaux élevé et critique. |
-| Livraison continue | Sur un push validé vers `main` ou `devops` du dépôt d’origine, un job dédié contrôle la somme SHA-256 de l’archive et publie les images déjà testées. Une pull request ou une exécution manuelle ne publie aucune image. |
+| Contrôle des images | L’artefact **inventaires-et-controles** contient deux nomenclatures CycloneDX et deux rapports Trivy. Toute alerte critique bloque la publication. Le résumé distingue les niveaux élevé et critique. |
+| Livraison continue | Sur un push validé vers `devops-infra` du dépôt d’origine, un job dédié contrôle la somme SHA-256 de l’archive et publie les images déjà testées. Une pull request ou une exécution manuelle ne publie aucune image. |
 
 Le travail de livraison est le seul à demander le droit `packages: write`. Il utilise le jeton temporaire de GitHub Actions. Les Dockerfiles utilisent des images de base référencées par empreinte, puis mettent à jour leurs paquets système. Les sources locales privées sont exclues des contextes Docker par les deux fichiers `.dockerignore`. Les rapports CI excluent les traces de navigation, les codes de confirmation et les fichiers de configuration privés.
 
