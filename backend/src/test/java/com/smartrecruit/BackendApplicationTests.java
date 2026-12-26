@@ -1022,7 +1022,7 @@ class BackendApplicationTests {
         .table("smartrecruit_schema_history")
         .locations("classpath:db/migration")
         .load();
-      assertEquals(3, flyway.migrate().migrationsExecuted);
+      assertEquals(4, flyway.migrate().migrationsExecuted);
       assertEquals(0, flyway.migrate().migrationsExecuted);
       try (
         var conn = java.sql.DriverManager.getConnection(

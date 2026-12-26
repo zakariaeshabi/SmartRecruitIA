@@ -18,6 +18,9 @@ public class Resume {
   private String fileName;
   private String filePath;
 
+  @Column(columnDefinition = "bytea")
+  private byte[] documentBytes;
+
   @Column(columnDefinition = "TEXT")
   private String extractedText;
 
