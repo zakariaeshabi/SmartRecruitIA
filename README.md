@@ -13,7 +13,7 @@
   </p>
 </div>
 
-## Projet DevOps individuel
+## Projet DevOps 
 
 Cette branche isole le travail d’infrastructure du PFA. Le [guide d’installation et de démonstration](infra/README.md) décrit les prérequis, les tests et la promotion manuelle. Le parcours IntelliJ du PFA reste indépendant.
 
