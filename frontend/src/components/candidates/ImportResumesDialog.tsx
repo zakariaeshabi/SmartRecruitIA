@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { UploadCloud, X } from "lucide-react";
 import Modal from "../Modal";
 import { api } from "../../api/client";
-import { validateResumeFile } from "../../utils/resumeFile";
+import { resumeLimitMb, validateResumeFile } from "../../utils/resumeFile";
 import type { CandidateView } from "../../candidatesTypes";
 
 type FileState = "pending" | "uploading" | "done" | "error";
@@ -134,7 +134,7 @@ export default function ImportResumesDialog({
       >
         <UploadCloud size={36} aria-hidden="true" />
         <h4>Déposez vos CV ici</h4>
-        <p>Formats acceptés : PDF et DOCX, 10 Mo maximum par fichier</p>
+        <p>Formats acceptés : PDF et DOCX, {resumeLimitMb} Mo maximum par fichier</p>
         <button
           type="button"
           className="sr-outline"

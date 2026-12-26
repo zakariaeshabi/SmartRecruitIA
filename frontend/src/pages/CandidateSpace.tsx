@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { api } from "../api/client";
+import { resumeLimitMb, validateResumeFile } from "../utils/resumeFile";
 import { toast } from "../toast";
 import { useAuth } from "../context/auth";
 import Modal from "../components/Modal";
@@ -623,6 +624,12 @@ export function CandidateResumes() {
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
+    const validation = validateResumeFile(f);
+    if (validation) {
+      setError(validation);
+      e.target.value = "";
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -659,7 +666,7 @@ export function CandidateResumes() {
         <label className="upload-area">
           <Upload size={28} />
           <strong>Importer un PDF ou DOCX</strong>
-          <span>Document contenant du texte · 10 Mo maximum</span>
+          <span>Document contenant du texte · {resumeLimitMb} Mo maximum</span>
           <input
             type="file"
             accept=".pdf,.docx"
