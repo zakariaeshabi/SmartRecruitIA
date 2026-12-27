@@ -1,6 +1,9 @@
 auth_enabled: false
 server:
   http_listen_port: 3100
+  http_tls_config:
+    cert_file: /tls/tls.crt
+    key_file: /tls/tls.key
 common:
   instance_addr: 127.0.0.1
   path_prefix: /tmp/loki

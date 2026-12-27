@@ -59,7 +59,33 @@ def prepare(env, domain, context, out, private):
                     '-out','tls.crt','-days','365','-extfile','ext')
                 create(app+'-tls', {s:(work/s).read_bytes() for s in ['ca.crt','tls.crt','tls.key']},'kubernetes.io/tls')
             create('sr-ca',{'ca.crt':ca})
+    # Independent CA for telemetry and test mail, including upgrades of existing labs.
+    services = ['mail','prometheus','probe','alertmanager','loki','grafana']
+    ops = [exists('secret',name) for name in ['ops-ca']+[s+'-tls' for s in services]]
+    if any(ops) and not all(ops):
+        raise RuntimeError('Incomplete telemetry PKI. Restore its secrets before deploying.')
+    if not any(ops):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            def cmd(*args):
+                return run(*args, cwd=tmp)
+            cmd('openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256',
+                '-nodes','-keyout','issuer.key','-days','400','-subj','/CN='+ns+' Operations CA',
+                '-addext','basicConstraints=critical,CA:TRUE','-out','ca.crt')
+            # Contains only public trust anchors, never a private key.
+            cmd('keytool','-importcert','-noprompt','-alias','mail','-file','ca.crt',
+                '-storetype','JKS','-keystore','anchors.jks','-storepass','changeit')
+            for service in services:
+                cmd('openssl','req','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256','-nodes',
+                    '-keyout','tls.key','-subj','/CN='+service,'-out','request')
+                sans = 'DNS:'+service+',DNS:'+service+'.'+ns+'.svc.cluster.local,IP:127.0.0.1'
+                (work/'ext').write_text('subjectAltName='+sans+'\nextendedKeyUsage=serverAuth\n')
+                cmd('openssl','x509','-req','-in','request','-CA','ca.crt','-CAkey','issuer.key',
+                    '-CAcreateserial','-out','tls.crt','-days','365','-extfile','ext')
+                create(service+'-tls',{s:(work/s).read_bytes() for s in ['tls.crt','tls.key']},'kubernetes.io/tls')
+            create('ops-ca',{s:(work/s).read_bytes() for s in ['ca.crt','anchors.jks']})
     if out:
+        out.with_suffix('.ops.crt').write_bytes(base64.b64decode(kube('get','secret','ops-ca','-o','jsonpath={.data.ca\\.crt}')))
         out.write_bytes(base64.b64decode(kube('get','secret','sr-ca','-o','jsonpath={.data.ca\\.crt}')))
     print(ns,host,'ready')
 

@@ -33,7 +33,7 @@ python infra/verify.py --ca infra/.lab/recette.crt
 curl.exe --resolve recette.sr.test:18443:127.0.0.1 --cacert infra/.lab/recette.crt https://recette.sr.test:18443/api/health
 ~~~
 
-Pour un navigateur de démonstration isolé, associer les noms dev.sr.test, recette.sr.test et production.sr.test à 127.0.0.1 dans son résolveur. N'accorder la confiance qu'aux certificats publics correspondants du dossier .lab, dans le profil dédié. Les sondes Python vérifient le nom et la chaîne de confiance sans modifier le poste. La page de connexion est /login. Pour lire les codes de test, lancer kubectl -n sr-recette port-forward svc/mail 18025:8025 et ouvrir http://127.0.0.1:18025. Les droits et les données des comptes restent propres à chaque namespace.
+Pour un navigateur de démonstration isolé, associer les noms dev.sr.test, recette.sr.test et production.sr.test à 127.0.0.1 dans son résolveur. N'accorder la confiance qu'aux certificats publics correspondants du dossier .lab, dans le profil dédié. Les sondes Python vérifient le nom et la chaîne de confiance sans modifier le poste. La page de connexion est /login. Pour les tunnels HTTPS de Grafana et Mailpit, utiliser aussi le certificat public .lab/recette.ops.crt dans le profil de démonstration. Pour lire les codes de test, lancer kubectl -n sr-recette port-forward svc/mail 18025:8025 et ouvrir https://127.0.0.1:18025. Les droits et les données des comptes restent propres à chaque namespace.
 
 ## 2. Approuver la production pédagogique
 
@@ -55,7 +55,7 @@ check confirme le statut UP et la protection de /api/me. Il déploie temporairem
 kubectl -n sr-recette port-forward svc/grafana 13000:3000
 ~~~
 
-Ouvrir [le tableau Grafana](http://127.0.0.1:13000/d/sr-ops) en lecture seule. Utiliser un autre terminal avec le même KUBECONFIG pour les commandes suivantes.
+Ouvrir [le tableau Grafana](https://127.0.0.1:13000/d/sr-ops) en lecture seule. Utiliser un autre terminal avec le même KUBECONFIG pour les commandes suivantes.
 
 ~~~powershell
 python infra/check_monitoring.py
@@ -83,9 +83,28 @@ python infra/lab.py down --erase-lab
 Remove-Item Env:KUBECONFIG
 ~~~
 
-La première instruction recrée dev et recette sans intervention. La promotion en production reste volontaire. La deuxième arrête et détruit seulement le laboratoire. Le poste utilise un état local. Pour un backend HTTP partagé, copier terraform/remote.tf.example en terraform/remote.tf avant la première initialisation et fournir un service d'état avec verrouillage.
+La première instruction recrée dev et recette sans intervention. La promotion en production reste volontaire. La deuxième arrête et détruit seulement le laboratoire. Un nouveau clone utilise un état local tant qu'aucun backend distant n'est activé. Le poste de démonstration utilise le backend PostgreSQL décrit ci-dessous. Pour un backend HTTP partagé, copier terraform/remote.tf.example en terraform/remote.tf avant la première initialisation et fournir un service d'état avec verrouillage.
 
-## 5. Cible facultative sur cloud privé institutionnel
+## 5. État PostgreSQL distant et verrouillé
+
+Le poste de démonstration utilise un rôle PostgreSQL réservé à Terraform sur une connexion de session TLS, distincte des accès applicatifs. Le rôle ne peut pas lire le schéma des candidatures. La CI recrée sa propre infrastructure éphémère avec un état jetable. Ne jamais réutiliser l’état du PC sur un runner.
+
+Pour une autre installation, utiliser une base dédiée et un rôle sans droits sur les tables métier. Le propriétaire prépare le schéma privé sr_tf_emsi et donne au rôle d’exploitation les seuls droits USAGE et CREATE sur ce schéma. Avec ce rôle, créer la table une seule fois.
+
+~~~sql
+CREATE TABLE sr_tf_emsi.states (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  data TEXT NOT NULL
+);
+REVOKE ALL ON TABLE sr_tf_emsi.states FROM PUBLIC;
+~~~
+
+Renseigner PGUSER, PGPASSWORD, PGSSLROOTCERT et PG_CONN_STR dans le processus de déploiement uniquement. Utiliser une connexion de session sur le port 5432 avec sslmode=verify-full. Pour le backend pg, copier terraform/pg.tf.example en terraform/remote.tf avant le premier init. Pour un état existant, en conserver une sauvegarde privée et employer terraform init -migrate-state dans infra/terraform. Vérifier terraform state list et un plan sans changement avec le même chemin Python. Le verrou est un verrou consultatif PostgreSQL. Le test de concurrence doit échouer pendant la détention du verrou et réussir après sa libération. Les options skip évitent de créer une séquence dans public.
+
+Les services d’observation ont des certificats distincts. La collecte JVM utilise HTTPS et le nom api. Grafana vérifie les certificats de Loki et de Prometheus. Les notifications destinées à Mailpit exigent STARTTLS. La commande check vérifie ces échanges par des tunnels locaux temporaires et contrôle la présence de données dans les deux sources de Grafana.
+
+## 6. Cible facultative sur cloud privé institutionnel
 
 **Aucune VM permanente n'est fournie par ce dépôt.** La CI valide le module OpenStack par simulation. Cette cible nécessite une infrastructure autorisée de l'établissement, distincte du runner éphémère. Vérifier les quotas, les coûts et la sauvegarde avant toute opération. Le réseau de gestion n'accepte que l'IP de l'opérateur, sur SSH et HTTPS.
 
@@ -102,6 +121,6 @@ Exécuter bash infra/cloud.sh plan. L'opérateur autorisé vérifie le plan et c
 
 Après validation de la recette, SR_APPROVE_PRODUCTION doit correspondre exactement au SHA donné à bash infra/cloud.sh promote. Le mode rebuild, suivi du SHA, et le mode destroy exigent en plus SR_ERASE_LAB égal à sr-emsi- suivi de l'identifiant de projet. Ils suppriment également le disque. Ces actions ne sont jamais déclenchées par une pull request.
 
-## 6. Limites et sécurité
+## 7. Limites et sécurité
 
-Les sondes HTTPS ne constituent ni une mesure de disponibilité mensuelle ni une preuve de performance sous charge. Le nœud unique et les volumes locaux ne garantissent aucune haute disponibilité. L'entrée et les flux applicatifs sont chiffrés. La télémétrie et le SMTP de démonstration sont internes, sans TLS généralisé. Prévoir un transport mutuellement authentifié, une autorité renouvelable, une sauvegarde restaurée et un relais sécurisé avant tout traitement de données réelles. Aucun mot de passe, CV ou fichier d'état ne doit rejoindre Git.
+Les sondes HTTPS ne constituent ni une mesure de disponibilité mensuelle ni une preuve de performance sous charge. Le nœud unique et les volumes locaux ne garantissent aucune haute disponibilité. L'entrée et les flux applicatifs sont chiffrés. Les métriques, les journaux et les tableaux de bord utilisent HTTPS. Le relais de démonstration exige STARTTLS. Prévoir un transport mutuellement authentifié, une autorité renouvelable, une sauvegarde restaurée et un relais sécurisé avant tout traitement de données réelles. Aucun mot de passe, CV ou fichier d'état ne doit rejoindre Git.

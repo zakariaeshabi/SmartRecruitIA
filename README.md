@@ -1,4 +1,5 @@
 <div align="center">
+
   <img src="frontend/public/brand-mark.svg" width="88" alt="Logo SmartRecruit IA" />
   <h1>SmartRecruit IA · Infrastructure et livraison</h1>
   <p><strong>Le talent rencontre l’intelligence.</strong></p>
@@ -12,6 +13,14 @@
     · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra">Exécutions de cette branche</a>
   </p>
 </div>
+
+## Démonstration et validation DevOps
+
+[Accéder à SmartRecruit IA](https://smartrecruit-ia.vercel.app/login) · [Chaîne GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions?query=branch%3Adevops-infra) · [Installation et exploitation](infra/README.md)
+
+En local, IntelliJ exécute React et Java. Docker héberge uniquement PostgreSQL sur le port 15432. Le laboratoire Kubernetes se lance séparément pour les exercices de livraison. Ne lancez pas une seconde base pour ouvrir le PFA.
+
+La version publique repose sur les deux services définis dans vercel.json, avec PostgreSQL distant et stockage des CV en base. Les bases restent indépendantes. Les CV sont limités à 4 Mo en ligne et 10 Mo en local. Si le fournisseur IA est indisponible, la rubrique Mes CV propose une vérification locale des rubriques, explicitement identifiée.
 
 ## Projet DevOps individuel
 

@@ -1,10 +1,14 @@
 global: {scrape_interval: 10s, evaluation_interval: 10s, scrape_timeout: 6s}
 alerting:
   alertmanagers:
-    - static_configs: [{targets: ["alertmanager:9093"]}]
+    - scheme: https
+      tls_config: {ca_file: /ops/ca.crt}
+      static_configs: [{targets: ["alertmanager:9093"]}]
 rule_files: [/cfg/alerts.yml]
 scrape_configs:
   - job_name: api
+    scheme: https
+    tls_config: {ca_file: /trust/ca.crt, server_name: api}
     metrics_path: /actuator/prometheus
     dns_sd_configs:
       - names: [api-metrics]
@@ -12,6 +16,8 @@ scrape_configs:
         port: 9091
         refresh_interval: 15s
   - job_name: disponibilite
+    scheme: https
+    tls_config: {ca_file: /ops/ca.crt}
     metrics_path: /probe
     params: {module: [api]}
     static_configs: [{targets: ["https://api:18080/api/health"]}]

@@ -8,7 +8,9 @@ data:
   SERVER_SSL_CERTIFICATE: file:/tls/tls.crt
   SERVER_SSL_CERTIFICATE_PRIVATE_KEY: file:/tls/tls.key
   MANAGEMENT_SERVER_PORT: "9091"
-  MANAGEMENT_SERVER_SSL_ENABLED: "false"
+  MANAGEMENT_SERVER_SSL_ENABLED: "true"
+  MANAGEMENT_SERVER_SSL_CERTIFICATE: file:/tls/tls.crt
+  MANAGEMENT_SERVER_SSL_CERTIFICATE_PRIVATE_KEY: file:/tls/tls.key
   METRICS_EXPOSE: prometheus
   APP_CORS_ALLOWED_ORIGINS: {{ .Values.origin | quote }}
   {{- if .Values.demoMail }}
@@ -16,7 +18,9 @@ data:
   SMTP_HOST: mail
   SMTP_PORT: "1025"
   SMTP_AUTH: "false"
-  SMTP_STARTTLS: "false"
+  SMTP_STARTTLS: "true"
+  SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY: "true"
+  JAVA_TOOL_OPTIONS: "-Djavax.net.ssl.trustStore=/ops/anchors.jks -Djavax.net.ssl.trustStoreType=JKS"
   {{- end }}
 {{ range $disk := list "db" "api" }}
 ---
@@ -106,6 +110,12 @@ spec:
             exec: {command: [pg_isready, -U, smartrecruit]}
             periodSeconds: 5
           {{- else if eq $app "mail" }}
+          env:
+            - {name: MP_SMTP_TLS_CERT, value: /tls/tls.crt}
+            - {name: MP_SMTP_TLS_KEY, value: /tls/tls.key}
+            - {name: MP_SMTP_REQUIRE_STARTTLS, value: "true"}
+            - {name: MP_UI_TLS_CERT, value: /tls/tls.crt}
+            - {name: MP_UI_TLS_KEY, value: /tls/tls.key}
           image: axllent/mailpit@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
           {{- else }}
           image: "{{ $.Values.registry }}/{{ $.Values.imagePrefix }}{{ $app }}:{{ if eq $app "web" }}{{ $.Values.webTag | default $.Values.tag }}{{ else }}{{ $.Values.tag }}{{ end }}"
@@ -135,8 +145,9 @@ spec:
             periodSeconds: 10
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
-            {{- if ne $app "mail" }}
             - {name: tls, mountPath: /tls, readOnly: true}
+            {{- if eq $app "api" }}
+            - {name: anchors, mountPath: /ops, readOnly: true}
             {{- end }}
             {{- if eq $app "db" }}
             - {name: runtime, mountPath: /var/run/postgresql}
@@ -161,6 +172,7 @@ spec:
           volumeMounts:
             - {name: access, mountPath: /data, readOnly: true}
             - {name: config, mountPath: /cfg}
+            - {name: anchors, mountPath: /ops, readOnly: true}
             {{- end }}
       volumes:
         {{- if and $.Values.monitoring (eq $app "web") }}
@@ -168,9 +180,8 @@ spec:
         - {name: config, configMap: {name: ops}}
         {{- end }}
         - {name: tmp, emptyDir: {}}
-        {{- if ne $app "mail" }}
         - {name: tls, secret: {secretName: {{ $app }}-tls, defaultMode: 0440}}
-        {{- end }}
+        - {name: anchors, secret: {secretName: ops-ca, defaultMode: 0440}}
         {{- if or (eq $app "db") (eq $app "api") }}
         - {name: data, persistentVolumeClaim: {claimName: {{ $app }}-data}}
         {{- end }}

@@ -82,7 +82,11 @@ spec:
         - name: {{ $name }}
           image: {{ index $info 0 }}
           imagePullPolicy: IfNotPresent
+          {{- if or (eq $name "prometheus") (eq $name "alertmanager") (eq $name "probe") }}
+          args: {{ append (index $info 2) "--web.config.file=/cfg/https.yml" | toJson }}
+          {{- else }}
           args: {{ index $info 2 | toJson }}
+          {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
@@ -91,10 +95,17 @@ spec:
             requests: {cpu: 30m, memory: 64Mi}
             limits: {cpu: "1", memory: 512Mi}
           readinessProbe:
-            tcpSocket: {port: {{ index $info 1 }}}
+            httpGet:
+              scheme: HTTPS
+              path: {{ if eq $name "grafana" }}/api/health{{ else if eq $name "loki" }}/ready{{ else }}/metrics{{ end }}
+              port: {{ index $info 1 }}
             periodSeconds: 5
           {{- if eq $name "grafana" }}
           env:
+            - {name: GF_SERVER_PROTOCOL, value: https}
+            - {name: GF_SERVER_CERT_FILE, value: /tls/tls.crt}
+            - {name: GF_SERVER_CERT_KEY, value: /tls/tls.key}
+            - {name: SSL_CERT_FILE, value: /ops/ca.crt}
             - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
             - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
             - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
@@ -108,6 +119,8 @@ spec:
             - {name: cfg, mountPath: /cfg}
             - {name: tmp, mountPath: /tmp}
             - {name: trust, mountPath: /trust}
+            - {name: anchors, mountPath: /ops, readOnly: true}
+            - {name: tls, mountPath: /tls, readOnly: true}
             {{- if eq $name "grafana" }}
             - {name: cfg, mountPath: /etc/grafana/provisioning/datasources/sources.yaml, subPath: sources.yaml}
             - {name: cfg, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml, subPath: dashboards.yaml}
@@ -115,6 +128,8 @@ spec:
       volumes:
         - {name: cfg, configMap: {name: ops}}
         - {name: trust, secret: {secretName: sr-ca}}
+        - {name: anchors, secret: {secretName: ops-ca, defaultMode: 0440}}
+        - {name: tls, secret: {secretName: {{ $name }}-tls, defaultMode: 0440}}
         - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
 {{ end }}
 {{ end }}

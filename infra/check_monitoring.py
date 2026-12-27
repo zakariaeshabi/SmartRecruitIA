@@ -1,60 +1,105 @@
-"""Read back telemetry, run notification drills against an isolated Mailpit inbox only."""
+"""Validate the local lab across authenticated TLS channels, without reading real mail."""
+import contextlib
 import datetime as dt
 import json
+import os
+from pathlib import Path
+import re
 import secrets
+import ssl
 import subprocess
 import time
 import urllib.parse as url
 import urllib.request as http
 
-ctx=subprocess.check_output(['kubectl','config','current-context'],text=True).strip()
-if ctx!='k3d-sr-emsi-24':
-    raise SystemExit('Only the local rehearsal cluster may receive drills')
-base=['kubectl','--context',ctx,'-n','sr-recette']
-def read(svc,query):
-    return json.loads(subprocess.check_output(base+['get','--raw',
-        '/api/v1/namespaces/sr-recette/services/'+svc+'/proxy/'+query]))
+root = Path(__file__).resolve().parent
+os.environ["KUBECONFIG"] = str(root / ".lab/kubeconfig")
+context = "k3d-sr-emsi-24"
+if subprocess.check_output(["kubectl", "config", "current-context"], text=True).strip() != context:
+    raise SystemExit("Use the local rehearsal cluster only")
+base = ["kubectl", "--context", context, "-n", "sr-recette"]
+tls = ssl.create_default_context(cafile=str(root / ".lab/recette.ops.crt"))
+client = http.build_opener(http.ProxyHandler({}), http.HTTPSHandler(context=tls))
 
-for expr in ('probe_success','process_cpu_usage','jvm_memory_used_bytes','http_server_requests_seconds_count'):
-    result=read('prometheus:9090','api/v1/query?query='+url.quote(expr))['data']['result']
-    if not result or (expr=='probe_success' and result[0]['value'][1]!='1'):
-        raise SystemExit('Missing telemetry: '+expr)
-    print(expr,len(result),'series')
-print('Loki labels',read('loki:3100','loki/api/v1/labels')['data'])
-logs=read('loki:3100','loki/api/v1/query_range?query='+url.quote('{job="smartrecruit"}')+'&limit=5')
-if not logs['data']['result']:
-    raise SystemExit('No access log in Loki')
-print('Loki: HTTP logs found')
-dashboard=read('grafana:3000','api/dashboards/uid/sr-ops')['dashboard']
-print('Grafana:',len(dashboard['panels']),'panels')
-forward=subprocess.Popen(base+['port-forward','--address=127.0.0.1','svc/alertmanager','19093:9093'],stdout=subprocess.PIPE)
-try:
-    if b'Forwarding' not in forward.stdout.readline():
-        raise SystemExit('port unavailable')
-    run='Exercice'+secrets.token_hex(4)
-    now=dt.datetime.now(dt.timezone.utc)
-    names=['ApiIndisponible','LatenceElevee','ErreursServeur']
-    alerts=[dict(labels=dict(alertname=name,exercise=run),annotations=dict(summary=run),
-                 startsAt=now.isoformat(),endsAt=(now+dt.timedelta(minutes=2)).isoformat()) for name in names]
-    req=http.Request('http://127.0.0.1:19093/api/v2/alerts',data=json.dumps(alerts).encode(),
-                     headers={'Content-Type':'application/json'})
-    with http.build_opener(http.ProxyHandler({})).open(req,timeout=8) as reply:
-        print('Alertmanager',reply.status)
-    found=set()
-    for attempt in range(50):
-        for msg in read('mail:8025','api/v1/messages')['messages']:
-            if not any(x['Address']=='exploitation@smartrecruit.test' for x in msg['To']):
-                continue
-            body=read('mail:8025','api/v1/message/'+msg['ID'])
-            text=body['HTML']+body['Text']+body['Subject']
-            if run in text:
-                found.update(name for name in names if name in text)
-        if len(found)==len(names):
-            break
-        time.sleep(2)
-    if len(found)!=3:
-        raise SystemExit('Incomplete SMTP notification drill')
-    print('Mailpit: 3/3 alerts received, no external email sent.')
-finally:
-    forward.terminate()
-    forward.wait(timeout=10)
+
+@contextlib.contextmanager
+def forward(service, port):
+    proc = subprocess.Popen(base + ["port-forward", "--address=127.0.0.1", "svc/" + service,
+                                     ":" + str(port)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        match = re.search(r"127\.0\.0\.1:(\d+)", proc.stdout.readline())
+        if not match:
+            raise RuntimeError("Cannot open tunnel to " + service)
+        yield "https://127.0.0.1:" + match[1] + "/"
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+def fetch(base_url, path, data=None):
+    req = http.Request(base_url + path, data=data, headers={"Content-Type": "application/json"})
+    with client.open(req, timeout=10) as reply:
+        return json.load(reply) if data is None else reply.status
+
+
+def check():
+    with contextlib.ExitStack() as stack:
+        prom, logs, graf, alerts, inbox = [
+            stack.enter_context(forward(service, port)) for service, port in (
+                ("prometheus", 9090), ("loki", 3100), ("grafana", 3000),
+                ("alertmanager", 9093), ("mail", 8025))]
+        required = ("probe_success", "process_cpu_usage", "jvm_memory_used_bytes",
+                    "http_server_requests_seconds_count")
+        # A rolling restart can take longer than the DNS refresh and one scrape.
+        for _ in range(36):
+            series = {metric: fetch(prom, "api/v1/query?query=" + metric)["data"]["result"]
+                      for metric in required}
+            if all(series.values()) and series["probe_success"][0]["value"][1] == "1":
+                break
+            time.sleep(3)
+        else:
+            raise RuntimeError("Telemetry missing or health probe failed: " +
+                               str([key for key in required if not series[key]]))
+        print("Prometheus", {key: len(val) for key, val in series.items()})
+        for _ in range(20):
+            events = fetch(logs, "loki/api/v1/query_range?query=" + url.quote('{job="smartrecruit"}') + "&limit=5")
+            if events["data"]["result"]:
+                break
+            time.sleep(3)
+        else:
+            raise RuntimeError("No SmartRecruit logs")
+        print("Loki: logs received over TLS")
+        dashboard = fetch(graf, "api/dashboards/uid/sr-ops")["dashboard"]
+        if not dashboard["panels"]:
+            raise RuntimeError("Empty dashboard")
+        print("Grafana:", len(dashboard["panels"]), "panels")
+        proxy = fetch(graf, "api/datasources/proxy/uid/metrics/api/v1/query?query=probe_success")
+        if not proxy["data"]["result"]:
+            raise RuntimeError("No metrics via Grafana")
+        if not fetch(graf, "api/datasources/proxy/uid/logs/loki/api/v1/labels")["data"]:
+            raise RuntimeError("No logs via Grafana")
+        run = "Exercice" + secrets.token_hex(4)
+        now = dt.datetime.now(dt.timezone.utc)
+        names = ["ApiIndisponible", "LatenceElevee", "ErreursServeur"]
+        batch = [dict(labels=dict(alertname=name, exercise=run), annotations=dict(summary=run),
+                      startsAt=now.isoformat(), endsAt=(now + dt.timedelta(minutes=3)).isoformat())
+                 for name in names]
+        print("Alertmanager", fetch(alerts, "api/v2/alerts", json.dumps(batch).encode()))
+        found = set()
+        for _ in range(50):
+            for message in fetch(inbox, "api/v1/messages")["messages"]:
+                if not any(x["Address"] == "exploitation@smartrecruit.test" for x in message["To"]):
+                    continue
+                body = fetch(inbox, "api/v1/message/" + message["ID"])
+                text = body["HTML"] + body["Text"] + body["Subject"]
+                if run in text:
+                    found.update(name for name in names if name in text)
+            if len(found) == 3:
+                print("Mailpit: 3/3 alerts received via STARTTLS")
+                return
+            time.sleep(2)
+        raise RuntimeError("Incomplete SMTP notification drill")
+
+
+if __name__ == "__main__":
+    check()
