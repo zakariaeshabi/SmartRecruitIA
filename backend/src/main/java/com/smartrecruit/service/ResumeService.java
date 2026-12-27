@@ -96,6 +96,7 @@ public class ResumeService {
     return repo
       .findByCandidateId(id)
       .stream()
+      .sorted(Comparator.comparing(Resume::getId))
       .map(r -> response(r, id))
       .toList();
   }

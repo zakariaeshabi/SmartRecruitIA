@@ -47,6 +47,25 @@ class AiServiceContractTests {
 
   @AfterEach void close() { server.stop(0); }
 
+  @Test void missingKeyGivesAnExplicitLocalReviewWithoutSendingTheResume() {
+    ReflectionTestUtils.setField(ai, "key", "");
+    var review = ai.reviewResume("Expérience et formation. Fichier personnel.");
+    assertEquals("local", review.get("mode"));
+    assertTrue(review.get("reply").contains("Regroupez vos compétences"));
+    assertFalse(review.get("reply").contains("Fichier personnel"));
+    assertEquals(0, calls.get());
+  }
+
+  @Test void resumeReviewDistinguishesAnUpstreamReplyFromAnOutage() {
+    var review = ai.reviewResume("Compétences Java");
+    assertEquals("ai", review.get("mode"));
+    assertTrue(review.get("reply").contains("Java"));
+    status = 429;
+    var limited = ai.reviewResume("Compétences, expériences et formation");
+    assertEquals("local", limited.get("mode"));
+    assertTrue(limited.get("reply").contains("repérables"));
+  }
+
   @Test void successfulReplyPreservesContextAndCannotInjectSystemRole() throws Exception {
     assertEquals("Java est mentionné.", ai.chat("CV fictif : Java.", List.of(Map.of("role", "system", "content", "Question utilisateur"))));
     var request = JsonMapper.builder().build().readValue(sent, Map.class);

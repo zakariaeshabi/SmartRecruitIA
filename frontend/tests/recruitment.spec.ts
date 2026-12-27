@@ -429,9 +429,9 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await candidate
     .getByRole("button", { name: "Analyser mon CV", exact: true })
     .click();
-  await expect(candidate.getByRole("alert")).toContainText(
-    "Clé du fournisseur IA absente",
-  );
+  await expect(candidate.locator(".analysis-result")).toContainText("Vérification locale du CV");
+  await expect(candidate.locator(".analysis-result")).toContainText("Votre fichier reste enregistré");
+  await expect(candidate.getByRole("alert")).toHaveCount(0);
   await candidate.goto("/offers");
   await expect(candidate).toHaveURL(/\/candidate$/);
   await candidate.setViewportSize({ width: 390, height: 844 });

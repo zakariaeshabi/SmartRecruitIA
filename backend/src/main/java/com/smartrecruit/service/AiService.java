@@ -47,6 +47,32 @@ public class AiService {
     return RestClient.builder().requestFactory(factory).build();
   }
 
+  public Map<String, String> reviewResume(String cv) {
+    try {
+      String reply = chat("CV\n" + cv.substring(0, Math.min(cv.length(), 24000)),
+        List.of(Map.of("role", "user", "content",
+          "Analyse la structure du CV, cite les compétences explicitement présentes et propose des améliorations concrètes sans inventer de formation, de compétence ou d’expérience. Sépare les faits et les suggestions.")));
+      return Map.of("mode", "ai", "reply", reply);
+    } catch (org.springframework.web.server.ResponseStatusException e) {
+      if (!Set.of(429, 502, 503, 504).contains(e.getStatusCode().value())) throw e;
+      // Provider outage only. Never substitute this for a failed file or access check.
+      String normalized = java.text.Normalizer.normalize(cv, java.text.Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+      List<String> tips = new ArrayList<>();
+      if (!normalized.matches("(?s).*\\b(experiences?|emplois?|stages?|work|employment)\\b.*"))
+        tips.add("Ajoutez un titre « Expérience » et précisez les dates de chaque mission.");
+      if (!normalized.matches("(?s).*\\b(formations?|diplomes?|education|studies)\\b.*"))
+        tips.add("Identifiez clairement la formation, l’établissement et le diplôme.");
+      if (!normalized.matches("(?s).*\\b(competences?|skills|technologies)\\b.*"))
+        tips.add("Regroupez vos compétences par domaine et reliez-les à un projet.");
+      if (tips.isEmpty()) tips.add("Les rubriques expérience, formation et compétences sont repérables. Illustrez une mission par un résultat mesurable.");
+      return Map.of("mode","local","reply",
+        "**Vérification locale du CV**\n\nLe service IA est indisponible. Votre fichier reste enregistré. "
+        + "Ce contrôle repère des mots-clés dans le texte extrait et peut manquer certaines rubriques.\n\n- "
+        + String.join("\n- ", tips));
+    }
+  }
+
   public String chat(String context, List<Map<String, String>> history) {
     return send(context, history, false, CV_GUIDANCE);
   }
@@ -86,7 +112,7 @@ public class AiService {
   private String send(String context, List<Map<String, String>> history, boolean live, String guidance) {
     if (key == null || key.isBlank()) throw Access.error(
       503,
-      "Clé du fournisseur IA absente. Relancez Start-SmartRecruit.ps1 -Configure."
+      "Le service IA est indisponible pour le moment. Les autres fonctionnalités restent accessibles."
     );
     if (
       history == null || history.isEmpty() || history.size() > 20
@@ -157,7 +183,7 @@ public class AiService {
         c == 429
           ? "Quota IA dépassé. Réessayez plus tard."
           : c == 401 || c == 403
-            ? "Clé IA refusée. Relancez le script avec -Configure."
+            ? "La connexion au service IA a échoué. Veuillez réessayer plus tard."
             : "Fournisseur IA indisponible (HTTP " + c + ")."
       );
     } catch (ResourceAccessException e) {

@@ -68,7 +68,7 @@ export default function Login() {
       if (mode === "forgot") {
         const r = await api.post("/api/auth/forgot", { email });
         change("reset", email);
-        setMessage(r.message);
+        setMessage(r.message + " Le code est propre à ce site. Vérifiez aussi vos courriers indésirables.");
       }
       if (mode === "reset") {
         const r = await api.post("/api/auth/reset", { email, code, password });

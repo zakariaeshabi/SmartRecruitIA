@@ -621,6 +621,8 @@ export function CandidateResumes() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [analysis, setAnalysis] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [reviewError, setReviewError] = useState("");
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -633,6 +635,7 @@ export function CandidateResumes() {
     setBusy(true);
     setError("");
     try {
+      setReviewError("");
       await api.upload("/api/candidate/resumes", f);
       await remote.load();
       setAnalysis("");
@@ -644,14 +647,15 @@ export function CandidateResumes() {
     }
   }
   async function analyze() {
-    setBusy(true);
-    setError("");
+    setAnalyzing(true);
+    setReviewError("");
+    setAnalysis("");
     try {
       setAnalysis((await api.post("/api/candidate/cv-analysis", {})).reply);
     } catch (e) {
-      setError(message(e));
+      setReviewError(message(e));
     } finally {
-      setBusy(false);
+      setAnalyzing(false);
     }
   }
   return (
@@ -670,7 +674,7 @@ export function CandidateResumes() {
           <input
             type="file"
             accept=".pdf,.docx"
-            disabled={busy}
+            disabled={busy || analyzing}
             onChange={upload}
           />
         </label>
@@ -715,14 +719,15 @@ export function CandidateResumes() {
         </p>
         <button
           className="sr-primary"
-          disabled={busy || !remote.data?.length}
+          disabled={busy || analyzing || !remote.data?.length}
           onClick={analyze}
         >
           <Sparkles size={18} />
-          {busy ? "Analyse en cours…" : "Analyser mon CV"}
+          {analyzing ? "Analyse en cours…" : "Analyser mon CV"}
         </button>
+        {reviewError && <div role="alert" className="product-error">{reviewError}</div>}
         {analysis && (
-          <div className="analysis-result">
+          <div className="analysis-result" aria-live="polite">
             <ReactMarkdown>{analysis}</ReactMarkdown>
           </div>
         )}

@@ -39,7 +39,7 @@ async function request(
       e instanceof DOMException &&
         (e.name === "TimeoutError" || e.name === "AbortError")
         ? "Le serveur met trop de temps à répondre."
-        : "Connexion au serveur SmartRecruit impossible. Relancez la configuration SmartRecruitIA.",
+        : "Connexion à SmartRecruit impossible. Vérifiez votre connexion, puis réessayez.",
     );
   }
   if (!r.ok) {
@@ -53,7 +53,7 @@ async function request(
       /* A proxy may return a non-JSON error. */
     }
     if (url.startsWith("/api/auth/") && [404, 502, 503, 504].includes(r.status)) {
-      message = "Le service de connexion SmartRecruit est indisponible. Relancez SmartRecruitIA et attendez le démarrage du backend.";
+      message = "Le service de connexion SmartRecruit est indisponible. Patientez quelques secondes avant de réessayer.";
     }
     // A delayed response from a previous account must not end the current session.
     if (r.status === 401 && token && token === sessionStorage.getItem("token") && !url.startsWith("/api/auth/")) {
