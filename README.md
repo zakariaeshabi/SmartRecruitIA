@@ -107,9 +107,17 @@ Les captures ci-dessous utilisent des données de démonstration. Les comptes, m
 |---|---|
 | ![Espace candidat](docs/screenshots/candidate.jpg) | ![Dossiers candidats](docs/screenshots/candidates.jpg) |
 
-<details><summary>Email de confirmation</summary>
+<details><summary>Interface mobile et assistant IA</summary>
 
-![Email de confirmation avec code fictif](docs/screenshots/confirmation-email.jpg)
+| Offres | Assistant tactile | Candidats |
+|---|---|---|
+| ![Offres en thème clair](docs/screenshots/mobile-offres.png) | ![Assistant ouvert sans clavier](docs/screenshots/mobile-assistant.png) | ![Candidats en thème sombre](docs/screenshots/mobile-candidats.png) |
+
+</details>
+
+<details><summary>E-mail de réinitialisation</summary>
+
+![E-mail avec le logo SmartRecruit IA et un code fictif](docs/screenshots/confirmation-email.jpg)
 
 </details>
 
@@ -300,15 +308,17 @@ L’extraction conserve uniquement les champs accompagnés d’une citation vér
 
 La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 440 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
 
-La suite comporte **65 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
+La suite comporte **77 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
 | Suite | Tests | Périmètre |
 |---|---:|---|
 | Java et PostgreSQL | 31 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
-| Contrat IA | 11 | Contexte, réponses locales, délai, quotas et erreurs simulées |
+| Contrat IA | 16 | Contexte, réponses locales, délai, quotas et erreurs simulées |
 | Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
 | Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
-| Playwright avec Chrome | 14 | Parcours candidat et recruteur, Kanban, calendrier, simulation, mobile, thème sombre, profil et emails |
+| Playwright avec Chrome | 21 | Parcours candidat et recruteur, Kanban, calendrier, simulation, navigation mobile, thèmes, assistant tactile, délais et e-mails |
+
+Le [parcours candidat et recruteur](frontend/tests/recruitment.spec.ts) identifie le recruteur et son offre par un nom unique à chaque exécution. Il peut donc être relancé dans une recette contenant déjà des offres. Exécuter les tests qui créent des dossiers uniquement sur une base isolée avec Mailpit.
 
 Les parcours utilisent des comptes fictifs et Mailpit pour contrôler les messages SMTP. La délivrabilité dans une boîte externe et la tenue en charge restent à mesurer. Le contrôle facultatif du fournisseur IA utilise un CV et des réponses d’entretien fictifs et distingue les réponses locales des réponses du modèle.
 

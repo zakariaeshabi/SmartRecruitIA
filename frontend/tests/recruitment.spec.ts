@@ -9,6 +9,8 @@ const password = "SmartRecruitQa123!";
 const run = Date.now().toString(36);
 const recruiterEmail = "recruiter-" + run + "@smartrecruit.test";
 const candidateEmail = "candidate-" + run + "@smartrecruit.test";
+// La recette conserve les comptes et les offres des exécutions précédentes.
+const recruiterName = "Recruteur QA modifié " + run;
 const title = "Ingénieur Java — QA " + run;
 
 async function otp(request: APIRequestContext, email: string, subject = "") {
@@ -133,7 +135,7 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await recruiter.goto("/profile");
   await recruiter
     .getByLabel("Nom affiché", { exact: true })
-    .fill("Recruteur QA modifié");
+    .fill(recruiterName);
   await recruiter
     .getByLabel("Téléphone", { exact: true })
     .fill("+212600000000");
@@ -148,7 +150,7 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
   await recruiter.reload();
   await expect(
     recruiter.getByLabel("Nom affiché", { exact: true }),
-  ).toHaveValue("Recruteur QA modifié");
+  ).toHaveValue(recruiterName);
   await expect(recruiter.getByLabel("Téléphone", { exact: true })).toHaveValue(
     "+212600000000",
   );
@@ -200,7 +202,7 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
     recruiter.getByRole("heading", { name: title, exact: true }),
   ).toBeVisible();
   await register(candidate, request, candidateEmail, "candidate");
-  await candidate.getByRole("combobox", {name:"Recruteur destinataire"}).selectOption({label:"Recruteur QA modifié"});
+  await candidate.getByRole("combobox", {name:"Recruteur destinataire"}).selectOption({label:recruiterName});
   await candidate.getByRole("button",{name:"Partager mon profil et mes CV"}).click();
   await expect(candidate.getByText("Votre profil est visible par ce recruteur.")).toBeVisible();
   await expect(candidate.getByRole("button", { name: "Retirer le partage" })).toBeVisible();
@@ -222,13 +224,17 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
     .click();
   expect((await downloadPromise).suggestedFilename()).toBe("cv-qa.pdf");
   await candidate.goto("/candidate/offers");
-  await candidate
+  const offer = candidate.getByRole("article").filter({
+    has: candidate.getByRole("heading", { name: title, exact: true }),
+  });
+  await expect(offer).toHaveCount(1);
+  await offer
     .getByRole("button", { name: "Ajouter aux favoris", exact: true })
     .click();
   await expect(
-    candidate.getByRole("button", { name: "Retirer des favoris", exact: true }),
+    offer.getByRole("button", { name: "Retirer des favoris", exact: true }),
   ).toBeVisible();
-  await candidate
+  await offer
     .getByRole("button", { name: "Voir l’offre", exact: true })
     .click();
   await candidate
@@ -248,7 +254,7 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
     await candidate.goto("/candidate/simulation");
     const selector = candidate.getByLabel("Offre à préparer");
     await expect(selector.locator("option").filter({ hasText: title })).toHaveCount(1);
-    await selector.selectOption({ index: 1 });
+    await selector.selectOption({ label: title + " · Casablanca" });
     await candidate.getByRole("button", { name: "Mode local" }).click();
     await candidate.getByRole("button", { name: "Commencer la simulation" }).click();
     for (let step = 1; step <= 5; step++) {

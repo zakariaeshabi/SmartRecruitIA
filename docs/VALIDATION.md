@@ -1,16 +1,26 @@
 # SmartRecruit IA · Validation
 
-## Version du 24 décembre 2026
+## Version du 1ᵉʳ janvier 2027
 
-La suite regroupe **65 tests automatisés**. Les essais qui écrivent des données utilisent une base isolée et des comptes fictifs.
+La suite regroupe **77 tests automatisés**. Les essais qui écrivent des données utilisent une base isolée et des comptes fictifs.
 
 | Suite | Nombre | Contrôles |
 |---|---:|---|
 | Spring Boot et PostgreSQL | 31 | Comptes, droits d’accès, isolation des offres, scores, rendez-vous, historique et migrations |
-| Service IA | 11 | Contexte transmis, séparation des messages, questions d’entretien, conseils et repli local |
+| Service IA | 16 | Contexte transmis, séparation des messages, questions d’entretien, conseils et repli local |
 | Importation de CV | 5 | PDF, DOCX, fichiers vides ou invalides |
 | Démarrage de React | 4 | Disponibilité et identité de l’API |
-| Chrome et Playwright | 14 | Parcours des deux rôles, Kanban, agenda, simulation, mode sombre, affichage mobile et emails dans Mailpit |
+| Chrome et Playwright | 21 | Parcours des deux rôles, Kanban, agenda, simulation, mode sombre, affichage mobile et emails dans Mailpit |
+
+### Navigation et connexion
+
+Le contrôle de la connexion vérifie que le profil inclus dans la réponse ouvre directement l’espace du bon rôle. Les tests d’affichage utilisent des profils fictifs sur des largeurs de 320 à 1 440 pixels. Ils couvrent les thèmes, les listes, la navigation, l’arrêt sur quota et l’assistant avec un clavier simulé. La saisie tactile conserve le zoom manuel.
+
+Les essais complémentaires sur la version [37b0c01](https://github.com/zakariaeshabi/SmartRecruitIA/actions/runs/53187773379) ont exécuté les cinq scénarios d’affichage sur chacun des trois profils Chrome avec émulation Pixel 8, WebKit avec émulation iPhone 15 et Firefox. Les 15 exécutions ont réussi sur chacun des deux sites publics. Les API métier sont simulées pour ces contrôles visuels. Les parcours réels avec ajout de CV et lecture des e-mails de test sont réservés à la recette.
+
+### Reproduction
+
+Le test de recrutement utilise un nom de recruteur et un titre d’offre propres à chaque lancement pour éviter les homonymes sur une base persistante. Le contrôle porte sur le dossier créé pendant ce lancement, y compris les favoris et la simulation d’entretien.
 
 Pour le développement quotidien, Docker Desktop héberge uniquement **smartrecruitia-db**. Le port Windows **15432** correspond au port PostgreSQL **5432** dans le conteneur. La configuration IntelliJ reconnaît aussi les anciennes adresses locales. La vérification de restauration a comparé les 13 tables de la base et de sa copie temporaire. Les deux jeux de données étaient identiques.
 
