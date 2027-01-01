@@ -27,6 +27,7 @@ async function fixture(page:Page, role:string) {
     if(path==="/api/me/preferences") Object.assign(profile,route.request().postDataJSON());
     const data: Record<string,unknown> = {
       "/api/auth/login":{token:"fixture",user:profile},
+      "/api/me/assistant/chat":{reply:"Réponse de démonstration."},
       "/api/me":profile,"/api/me/preferences":profile,
       "/api/candidates":candidates,
       "/api/match/offer/1":[{id:1,offerId:1,candidateId:1,score:75,resultJson:'{"summary":"Exemple de synthèse"}'}],
@@ -109,4 +110,34 @@ test("classement interrompu dès le premier quota atteint", async ({page}) => {
   await expect(page.getByRole("status")).toContainText("16 restant(s)");
   await expect(page.getByRole("button",{name:"Analyser tous les candidats"})).toBeEnabled();
   expect(calls).toBe(1);
+});
+
+test("assistant tactile sans zoom ni ouverture automatique du clavier",async ({page})=>{
+  await fixture(page,"RECRUITER");
+  await page.addInitScript(()=>sessionStorage.setItem("token","fixture"));
+  await page.setViewportSize({width:375,height:675});
+  await page.goto("/offers");
+  await page.getByRole("button",{name:"Ouvrir le menu"}).click();
+  await page.getByRole("button",{name:"Poser une question"}).click();
+  const panel=page.getByRole("dialog",{name:"Assistant IA"});
+  const input=panel.getByRole("textbox");
+  await expect(input).toBeVisible();
+  await expect(input).toHaveCSS("font-size","16px");
+  if (await page.evaluate(()=>matchMedia("(pointer:coarse)").matches))
+    await expect(input).not.toBeFocused();
+  await input.fill("Bonjour");
+  await panel.getByRole("button",{name:"Envoyer"}).click();
+  await expect(panel.getByText("Réponse de démonstration.")).toBeVisible();
+  for (const [width,height] of [[375,380],[667,320],[320,560]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>panel.evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      const v=visualViewport!;
+      return Math.abs(v.scale-1)<0.01 && rect.right<=v.width+1 &&
+        rect.bottom<=v.height+v.offsetTop+1 && el.scrollWidth<=el.clientWidth+1;
+    })).toBe(true);
+    await expect(input).toBeInViewport();
+  }
+  await panel.getByRole("button",{name:"Fermer l'assistant"}).click();
+  await expect(panel).toHaveCount(0);
 });

@@ -16,11 +16,29 @@
 
 ## Démonstration et validation DevOps
 
-[Accéder à SmartRecruit IA](https://smartrecruit-ia.vercel.app/login) · [Chaîne GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions?query=branch%3Adevops-infra) · [Installation et exploitation](infra/README.md)
+[Application Vercel](https://smartrecruit-ia.vercel.app/login) · [Démonstration Azure](https://smartrecruitia-emsi-zs.belgiumcentral.cloudapp.azure.com/login) · [Chaîne GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions?query=branch%3Adevops-infra) · [Installation et exploitation](infra/README.md)
 
 En local, IntelliJ exécute React et Java. Docker héberge uniquement PostgreSQL sur le port 15432. Le laboratoire Kubernetes se lance séparément pour les exercices de livraison. Ne lancez pas une seconde base pour ouvrir le PFA.
 
-La version publique repose sur les deux services définis dans vercel.json, avec PostgreSQL distant et stockage des CV en base. Les bases restent indépendantes. Les CV sont limités à 4 Mo en ligne et 10 Mo en local. Si le fournisseur IA est indisponible, la rubrique Mes CV propose une vérification locale des rubriques, explicitement identifiée.
+| Environnement | Architecture | Contrôle |
+|---|---|---|
+| Vercel | Services web et API Java définis dans [vercel.json](vercel.json), PostgreSQL Supabase, CV en base, limite de 4 Mo | [État de l’API Vercel](https://smartrecruit-ia.vercel.app/api/health) |
+| Azure for Students | VM Linux, K3s et Helm. Espaces dev, recette et production. Seule l’application de production est publique en HTTPS. PostgreSQL et les fichiers utilisent des volumes persistants | [État de l’API Azure](https://smartrecruitia-emsi-zs.belgiumcentral.cloudapp.azure.com/api/health) |
+| Poste de développement | React sur 5173, Spring Boot sur 18080 et PostgreSQL sur 15432. CV limités à 10 Mo | [État de l’API locale](http://127.0.0.1:18080/api/health) |
+
+Les bases sont indépendantes. L’inscription, le mot de passe et les codes de vérification sont propres au site utilisé. En cas de mot de passe oublié, demander un code **sur le site d’origine** puis saisir le dernier code reçu sous dix minutes. Le message de confirmation reste identique pour une adresse inconnue afin de protéger la confidentialité des comptes. Le logo du projet est intégré au courriel en PNG, avec une version texte pour les clients sans images.
+
+### Exploitation Azure
+
+Le [module Terraform Azure](infra/azure/main.tf) décrit le réseau, la VM, le disque et l’arrêt quotidien à **04 h UTC**. La VM reste désallouée jusqu’à sa prochaine mise en marche. Le disque et l’adresse IP restent réservés. Le [lanceur Windows](infra/azure/Demarrer-SmartRecruitIA.cmd) est destiné au poste de l’opérateur déjà configuré. Il vérifie l’abonnement étudiant, la limite de dépenses et l’identité de la VM, puis attend que la page de connexion et l’API répondent. Les fichiers de configuration privés et l’état Terraform restent hors du dépôt.
+
+Le [script de livraison](infra/azure/release.sh) déploie les images web et API portant le même SHA dans les espaces dev puis recette. La production exige la validation de cette paire en recette et une approbation explicite du SHA. Helm revient à la révision précédente si la mise à niveau atomique échoue. Le contrôle vérifie les migrations Flyway V1 à V4, le certificat TLS, la santé de l’API et le refus d’accès au profil sans session. Les [contrôles de supervision](infra/check_monitoring.py) couvrent Prometheus, Grafana et Loki. Les alertes de test sont réservées à la recette.
+
+### Connexion et ergonomie mobile
+
+La connexion renvoie le profil public avec la session. Une reconnexion après rechargement vérifie le profil auprès du serveur. Si la connexion tarde, le formulaire affiche un message puis permet de réessayer au bout de 25 secondes. Un démarrage à froid peut rallonger le premier accès.
+
+Les offres, les profils et les listes s’adaptent à la largeur disponible. Le bouton de thème permet de basculer entre clair et sombre. Le mode système reste disponible dans les paramètres. Sur écran tactile, le tiroir de l’assistant tient compte de la hauteur disponible lorsque le clavier s’ouvre et attend un appui sur le champ pour lui donner le focus. Le zoom manuel reste disponible.
 
 ## Projet DevOps individuel
 
@@ -274,9 +292,13 @@ Le score mesure une couverture textuelle, pas la compétence globale, la personn
 
 Le bouton **Poser une question** ouvre une discussion générale pour les deux rôles. Aucun dossier n’est chargé et seuls les derniers messages de cette discussion accompagnent la question. **Agent IA** analyse un dossier explicitement choisi par le recruteur. **Assistant carrière** utilise le dernier CV du candidat. Les conversations sont séparées.
 
-Les salutations et les demandes simples de score reçoivent une réponse locale. Pour une question personnalisée, l’assistant transmet au fournisseur le contexte du dossier et les sept derniers messages au maximum. Avec la configuration Google par défaut, le chat utilise Gemini 3.1 Flash-Lite et les analyses détaillées gardent Gemini 3.5 Flash. La variable `OPENAI_CHAT_MODEL` permet de choisir le modèle du chat indépendamment. Le délai de lecture des réponses du chat est fixé à 12 secondes. Si le service tarde à répondre, est indisponible ou atteint son quota, la réponse indique explicitement qu’il s’agit d’une aide locale.
+Les salutations et les demandes simples de score sont traitées localement. Une question sur un dossier utilise le contexte fourni et les sept derniers messages au maximum. L’assistant général ne consulte aucun dossier. Avec le fournisseur Google et le modèle de base par défaut, le chat et les analyses utilisent Gemini 3.1 Flash-Lite. Les variables serveur `OPENAI_CHAT_MODEL` et `OPENAI_DOCUMENT_MODEL` permettent de les configurer séparément. Les délais de lecture sont de 12 secondes pour les échanges interactifs et de 22 secondes pour les documents.
+
+L’extraction conserve uniquement les champs accompagnés d’une citation vérifiable. Le classement enchaîne les analyses une par une, sans pause fixe. On peut l’arrêter après le dossier en cours. En cas de quota épuisé, le traitement s’interrompt et indique combien de dossiers restent à traiter. En cas de panne, la vérification locale du CV et les conseils de secours sont identifiés comme tels.
 
 ## Validation
+
+La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 440 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
 
 La suite comporte **65 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 

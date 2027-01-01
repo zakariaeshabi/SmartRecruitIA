@@ -95,6 +95,12 @@ class BackendApplicationTests {
     when(mail.createMimeMessage()).thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
     doAnswer(inv -> {
       MimeMessage m = inv.getArgument(0);
+      var rendered = new java.io.ByteArrayOutputStream();
+      m.writeTo(rendered);
+      String mime = rendered.toString(java.nio.charset.StandardCharsets.ISO_8859_1);
+      assertTrue(mime.contains("Content-ID: <smartrecruit-logo>"));
+      assertTrue(mime.contains("Content-Type: image/png"));
+      assertTrue(mailText(m.getContent()).contains("cid:smartrecruit-logo"));
       if (m.getSubject().contains("a été")) {
         String content = mailText(m.getContent());
         assertTrue(content.contains("<html") && !content.contains("{{") && !content.contains("VOTRE CODE DE CONFIRMATION"));

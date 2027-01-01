@@ -145,3 +145,21 @@
 [data-theme="dark"] .sr-shell .sr-ghost:hover { background: #30466e; }
 [data-theme="dark"] .sr-shell .sr-pop-item.danger { color:#ffabb4; }
 [data-theme="dark"] .sr-shell .sr-pop-item.danger:hover { background:#59283b; }
+
+/* Keep touch keyboards inside the visible viewport without disabling pinch zoom. */
+.sr-drawer .sr-chat-input input { font-size:16px; min-width:0; }
+.sr-chat-body { min-height:0; overscroll-behavior:contain; }
+.sr-drawer .sr-bubble, .sr-drawer .sr-chips { flex-shrink:0; overflow-wrap:anywhere; }
+.sr-drawer-head, .sr-chat-input { flex-shrink:0; }
+@media (max-width: 767px), (pointer:coarse) {
+  body:has(.sr-drawer) { overflow:hidden; }
+  .sr-shell .sr-drawer {
+    top:var(--visible-top, 0px); bottom:auto; height:var(--visible-height, 100dvh);
+    max-width:min(420px,100vw); animation:none;
+  }
+  .sr-drawer .sr-chat-input { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+  .sr-drawer-head { padding-top:max(12px,env(safe-area-inset-top)); }
+  .sr-drawer .sr-icon-btn, .sr-drawer .sr-chat-input button { min-width:44px; min-height:44px; }
+  .sr-drawer .sr-chip { text-align:left; white-space:normal; }
+  .sr-shell .chat-compose :is(input,textarea), .sr-search input { font-size:16px; }
+}

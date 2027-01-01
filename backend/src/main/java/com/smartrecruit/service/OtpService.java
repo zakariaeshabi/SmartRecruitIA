@@ -84,6 +84,8 @@ public class OtpService {
       helper.setFrom(from, "SmartRecruit IA"); helper.setTo(email);
       helper.setSubject("SmartRecruit IA — " + title);
       helper.setText(text, html);
+      // Embed the application's mark. No external URL or tracking request is needed.
+      helper.addInline("smartrecruit-logo", new ClassPathResource("mail/brand-mark.png"), "image/png");
       mail.send(message);
     } catch (Exception e) {
       throw Access.error(503, "Envoi d’email impossible. Vérifiez la configuration SMTP.");
