@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../api/client";
 import { useAuth } from "../context/auth";
 import { toast } from "../toast";
 export default function Settings() {
   const { user, refresh, logout } = useAuth();
-  const [theme, setTheme] = useState(user?.theme ?? "light");
-  useEffect(() => { setTheme(user?.theme ?? "light"); }, [user?.theme]);
   const [notifications, setNotifications] = useState(
     user?.notificationsEnabled ?? true,
   );
@@ -36,6 +34,7 @@ export default function Settings() {
           className="sr-form"
           onSubmit={(e) => {
             e.preventDefault();
+            const theme = new FormData(e.currentTarget).get("theme");
             run(async () => {
               const profile = await api.put("/api/me/preferences", {
                 theme,
@@ -50,8 +49,9 @@ export default function Settings() {
           <label>
             Apparence
             <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as typeof theme)}
+              key={user?.theme}
+              name="theme"
+              defaultValue={user?.theme ?? "light"}
             >
               <option value="light">Clair</option>
               <option value="dark">Sombre</option>
