@@ -324,6 +324,11 @@ class BackendApplicationTests {
     );
     candidate = (String) login.map().get("token");
     var me = req("GET", "/api/me", candidate, null).map();
+    assertEquals(me, login.map().get("user"));
+    for (String internal : List.of("password", "tokenVersion", "failedLogins",
+          "lockedUntil", "pendingEmail", "rowVersion", "archivedAt", "disabled")) {
+      assertFalse(me.containsKey(internal), internal);
+    }
     assertEquals("Alice", me.get("firstName"));
     assertEquals("dark", me.get("theme"));
     assertEquals(false, me.get("compactView"));

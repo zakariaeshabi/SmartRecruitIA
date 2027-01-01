@@ -1,0 +1,10 @@
+.terraform/
+*.tfplan
+*.plan
+*.tfvars*
+*.tfstate*
+crash*.log
+*.pem
+*.key
+*.pub
+*.auto.tfvars.json

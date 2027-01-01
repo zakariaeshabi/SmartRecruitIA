@@ -36,7 +36,7 @@ spec:
 {{ end }}
 {{ $ports := dict "db" 5432 "mail" 1025 "web" 8443 "api" 18080 }}
 {{ range $app, $port := $ports }}
-{{ if or (ne $app "mail") $.Values.demoMail }}
+{{ if or (ne $app "mail") $.Values.demoMail $.Values.monitoring }}
 ---
 apiVersion: v1
 kind: Service
@@ -134,7 +134,7 @@ spec:
             capabilities: {drop: [ALL]}
           ports: [{containerPort: {{ $port }}}]
           resources:
-            requests: {cpu: {{ if eq $app "api" }}300m{{ else }}40m{{ end }}, memory: {{ if eq $app "api" }}320Mi{{ else }}48Mi{{ end }}}
+            requests: {cpu: {{ if eq $app "api" }}{{ $.Values.apiCpu | default "300m" }}{{ else }}40m{{ end }}, memory: {{ if eq $app "api" }}320Mi{{ else }}48Mi{{ end }}}
             limits: {cpu: "2", memory: {{ if eq $app "api" }}896Mi{{ else }}320Mi{{ end }}}
           startupProbe:
             tcpSocket: {port: {{ $port }}}

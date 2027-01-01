@@ -1,5 +1,5 @@
 import BrandMark from "./BrandMark";
-import { Bot, MessagesSquare } from "lucide-react";
+import { Bot, MessagesSquare, Moon, Sun, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   NavLink,
@@ -76,7 +76,7 @@ function useClickOutside(
 }
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const candidate = user?.role === "CANDIDATE";
   const prefix = candidate ? "/candidate" : "";
   const NAV = candidate
@@ -141,6 +141,53 @@ export default function Layout() {
   const [query, setQuery] = useState({ page: pathname, value: "" });
   const search = query.page === pathname ? query.value : "";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = user?.theme === "dark" || (user?.theme === "system" && systemDark);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  async function switchTheme() {
+    if (!user || savingTheme) return;
+    setSavingTheme(true);
+    try {
+      const profile = await api.put("/api/me/preferences", {
+        theme: dark ? "light" : "dark",
+        notificationsEnabled: user.notificationsEnabled,
+        compactView: false,
+      });
+      await refresh(profile);
+    } catch {
+      toast("Le thème n’a pas pu être enregistré. Réessayez.", "error");
+    } finally {
+      setSavingTheme(false);
+    }
+  }
+  useEffect(() => {
+    if (!menuOpen) return;
+    const desktop = matchMedia("(min-width: 1280px)");
+    const close = () => setMenuOpen(false);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    closeButton.current?.focus();
+    desktop.addEventListener("change", close);
+    window.addEventListener("keydown", escape);
+    const opener = menuButton.current;
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("keydown", escape);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -196,7 +243,7 @@ export default function Layout() {
       if (!document.hidden) loadNotices();
     }, 20000);
     return () => {active = false;clearInterval(timer);};
-  }, [loadNotices, pathname]);
+  }, [loadNotices]);
 
   const navTitle = NAV.find((n) => n.to === pathname)?.label;
   const pageTitle = PAGE_TITLES[pathname] ?? {
@@ -222,6 +269,7 @@ export default function Layout() {
       />
 
       <aside
+        id="sr-navigation"
         className={"sr-side" + (menuOpen ? " open" : "")}
         aria-label="Navigation principale"
       >
@@ -230,6 +278,8 @@ export default function Layout() {
           <span>
             SmartRecruit <b>IA</b>
           </span>
+          <button type="button" className="sr-icon-btn sr-menu-close" ref={closeButton}
+            aria-label="Fermer le menu" onClick={() => setMenuOpen(false)}><X size={20} /></button>
         </div>
 
         <nav className="sr-nav">
@@ -264,10 +314,13 @@ export default function Layout() {
         </div>
       </aside>
 
-      <div className="sr-main">
+      <div className="sr-main" inert={menuOpen}>
         <header className="sr-header">
           <button
             className="sr-icon-btn sr-burger"
+            ref={menuButton}
+            aria-controls="sr-navigation"
+            aria-expanded={menuOpen}
             aria-label="Ouvrir le menu"
             onClick={() => setMenuOpen(true)}
           >
@@ -306,6 +359,12 @@ export default function Layout() {
             </label>
           )}
 
+          <button type="button" className="sr-icon-btn sr-theme" disabled={savingTheme}
+            aria-label={dark ? "Activer le thème clair" : "Activer le thème sombre"}
+            title={dark ? "Thème clair" : "Thème sombre"}
+            onClick={switchTheme}>
+            {dark ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
           <div className="sr-pop-wrap" ref={notifRef}>
             <button
               className="sr-icon-btn"

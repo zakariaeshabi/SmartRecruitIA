@@ -12,4 +12,4 @@ COPY supabase-root-2021.crt /opt/smartrecruit/supabase-root-2021.crt
 USER 10001:10001
 ENV SPRING_PROFILES_ACTIVE=vercel SERVER_ADDRESS=0.0.0.0 SERVER_PORT=8080 RESUME_DB_STORAGE=true UPLOAD_MAX=4MB UPLOAD_REQUEST_MAX=4500000B
 EXPOSE 8080
-ENTRYPOINT ["java","-XX:MaxRAMPercentage=65.0","-Duser.timezone=Africa/Casablanca","-jar","application.jar"]
+ENTRYPOINT ["java","-XX:TieredStopAtLevel=1","-XX:MaxRAMPercentage=65.0","-Duser.timezone=Africa/Casablanca","-jar","application.jar"]

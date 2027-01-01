@@ -49,8 +49,8 @@ export default function Profile() {
     setBusy(true);
     setError("");
     try {
-      await api.put("/api/me", form);
-      await refresh();
+      const profile = await api.put("/api/me", form);
+      await refresh(profile);
       toast("Profil enregistré dans votre compte.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Enregistrement impossible");

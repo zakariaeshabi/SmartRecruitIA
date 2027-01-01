@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useAuth } from "../context/auth";
 import { toast } from "../toast";
 export default function Settings() {
   const { user, refresh, logout } = useAuth();
   const [theme, setTheme] = useState(user?.theme ?? "light");
+  useEffect(() => { setTheme(user?.theme ?? "light"); }, [user?.theme]);
   const [notifications, setNotifications] = useState(
     user?.notificationsEnabled ?? true,
   );
@@ -36,12 +37,12 @@ export default function Settings() {
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              await api.put("/api/me/preferences", {
+              const profile = await api.put("/api/me/preferences", {
                 theme,
                 notificationsEnabled: notifications,
                 compactView: false,
               });
-              await refresh();
+              await refresh(profile);
               toast("Préférences enregistrées et appliquées.");
             });
           }}

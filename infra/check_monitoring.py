@@ -8,17 +8,28 @@ import re
 import secrets
 import ssl
 import subprocess
+import sys
+import socket
 import time
 import urllib.parse as url
 import urllib.request as http
 
 root = Path(__file__).resolve().parent
-os.environ["KUBECONFIG"] = str(root / ".lab/kubeconfig")
-context = "k3d-sr-emsi-24"
+mode = sys.argv[1:]
+if mode not in ([], ["--azure-recette"], ["--azure-production"]):
+    raise SystemExit("Expected --azure-recette, --azure-production or no arguments for the local lab")
+azure = bool(mode)
+production = mode == ["--azure-production"]
+if azure and socket.gethostname() != "sr-k3s":
+    raise SystemExit("Run the Azure check directly on the demonstration node")
+stage = "production" if production else "recette"
+os.environ["KUBECONFIG"] = "/etc/rancher/k3s/k3s.yaml" if azure else str(root / ".lab/kubeconfig")
+context = "default" if azure else "k3d-sr-emsi-24"
 if subprocess.check_output(["kubectl", "config", "current-context"], text=True).strip() != context:
-    raise SystemExit("Use the local rehearsal cluster only")
-base = ["kubectl", "--context", context, "-n", "sr-recette"]
-tls = ssl.create_default_context(cafile=str(root / ".lab/recette.ops.crt"))
+    raise SystemExit("Unexpected cluster")
+base = ["kubectl", "--context", context, "-n", "sr-" + stage]
+vault = Path("/var/lib/sr-demo") if azure else root / ".lab"
+tls = ssl.create_default_context(cafile=str(vault / (stage + ".ops.crt")))
 client = http.build_opener(http.ProxyHandler({}), http.HTTPSHandler(context=tls))
 
 
@@ -78,6 +89,9 @@ def check():
             raise RuntimeError("No metrics via Grafana")
         if not fetch(graf, "api/datasources/proxy/uid/logs/loki/api/v1/labels")["data"]:
             raise RuntimeError("No logs via Grafana")
+        if production:
+            print("Production monitoring OK, no synthetic alerts")
+            return
         run = "Exercice" + secrets.token_hex(4)
         now = dt.datetime.now(dt.timezone.utc)
         names = ["ApiIndisponible", "LatenceElevee", "ErreursServeur"]

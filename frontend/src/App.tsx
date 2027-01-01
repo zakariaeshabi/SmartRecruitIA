@@ -25,6 +25,7 @@ import { CandidateDashboard, CandidateOffers, CandidateApplications, CandidateRe
 import "./product.css";
 import "./brand.css";
 import "./features.css";
+import "./responsive.css";
 const Simulation = lazy(() => import("./pages/Simulation"));
 function Protected({ candidate = false }: { candidate?: boolean }) {
   const { user, token, loading, error, refresh } = useAuth();
