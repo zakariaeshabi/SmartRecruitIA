@@ -23,6 +23,9 @@ public class ResumeService {
   @Value("${app.upload.dir}")
   private String uploadDir;
 
+  @Value("${RESUME_DB_STORAGE:false}")
+  private boolean databaseStorage;
+
   public Candidate candidate(Long id) {
     Candidate c = candidates
       .findById(id)
@@ -60,15 +63,17 @@ public class ResumeService {
         422,
         "CV trop volumineux en texte."
       );
-      Path dir = Path.of(uploadDir).toAbsolutePath().normalize();
-      Files.createDirectories(dir);
-      target = dir.resolve(
-        UUID.randomUUID() + "_" + name.replaceAll("[^a-zA-Z0-9._-]", "_")
-      );
-      Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
+      String key = UUID.randomUUID() + "_" + name.replaceAll("[^a-zA-Z0-9._-]", "_");
+      if (!databaseStorage) {
+        Path dir = Path.of(uploadDir).toAbsolutePath().normalize();
+        Files.createDirectories(dir);
+        target = dir.resolve(key);
+        Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
+      }
       Resume r = Resume.builder()
         .fileName(name)
-        .filePath(target.getFileName().toString())
+        .filePath(key)
+        .documentBytes(databaseStorage ? bytes : null)
         .extractedText(text)
         .candidate(c)
         .build();
@@ -91,6 +96,7 @@ public class ResumeService {
     return repo
       .findByCandidateId(id)
       .stream()
+      .sorted(Comparator.comparing(Resume::getId))
       .map(r -> response(r, id))
       .toList();
   }
@@ -105,6 +111,7 @@ public class ResumeService {
 
   public byte[] download(Long id) {
     Resume r = authorized(id);
+    if (r.getDocumentBytes() != null) return r.getDocumentBytes();
     try {
       Path base = Path.of(uploadDir).toAbsolutePath().normalize();
       // Legacy rows contain Windows paths. Resolve the generated filename against
@@ -126,6 +133,15 @@ public class ResumeService {
     } catch (IOException e) {
       throw Access.error(404, "Fichier CV introuvable.");
     }
+  }
+
+  public Map<String, String> profileSuggestions() {
+    User user = access.user();
+    if (user.getRole() != Role.CANDIDATE) throw Access.error(403, "Accès réservé aux candidats.");
+    return candidates.findByAccountIdAndOwnerIdIsNull(user.getId())
+      .flatMap(c -> repo.findFirstByCandidateIdOrderByIdDesc(c.getId()))
+      .map(r -> CvProfile.suggest(r.getExtractedText(), user.getEmail(), user.getFullName()))
+      .orElse(Map.of());
   }
 
   public Resume latest(Long candidateId) {

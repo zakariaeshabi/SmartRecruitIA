@@ -1,4 +1,4 @@
-import { validateResumeFile } from "../../utils/resumeFile";
+import { resumeLimitMb, validateResumeFile } from "../../utils/resumeFile";
 import { useRef, useState } from "react";
 import Modal from "../Modal";
 import {
@@ -247,7 +247,7 @@ function CandidateFormDialogContent({
         {!isEdit &&
           field(
             "file",
-            "CV (PDF ou DOCX, 10 Mo maximum, facultatif)",
+            `CV (PDF ou DOCX, ${resumeLimitMb} Mo maximum, facultatif)`,
             <input
               id="cf-file"
               ref={fileRef}

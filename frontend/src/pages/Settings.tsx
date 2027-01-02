@@ -4,7 +4,6 @@ import { useAuth } from "../context/auth";
 import { toast } from "../toast";
 export default function Settings() {
   const { user, refresh, logout } = useAuth();
-  const [theme, setTheme] = useState(user?.theme ?? "light");
   const [notifications, setNotifications] = useState(
     user?.notificationsEnabled ?? true,
   );
@@ -35,13 +34,14 @@ export default function Settings() {
           className="sr-form"
           onSubmit={(e) => {
             e.preventDefault();
+            const theme = new FormData(e.currentTarget).get("theme");
             run(async () => {
-              await api.put("/api/me/preferences", {
+              const profile = await api.put("/api/me/preferences", {
                 theme,
                 notificationsEnabled: notifications,
                 compactView: false,
               });
-              await refresh();
+              await refresh(profile);
               toast("Préférences enregistrées et appliquées.");
             });
           }}
@@ -49,8 +49,9 @@ export default function Settings() {
           <label>
             Apparence
             <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as typeof theme)}
+              key={user?.theme}
+              name="theme"
+              defaultValue={user?.theme ?? "light"}
             >
               <option value="light">Clair</option>
               <option value="dark">Sombre</option>

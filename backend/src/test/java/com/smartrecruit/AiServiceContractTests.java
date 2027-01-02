@@ -47,13 +47,60 @@ class AiServiceContractTests {
 
   @AfterEach void close() { server.stop(0); }
 
+  @Test void missingKeyGivesAnExplicitLocalReviewWithoutSendingTheResume() {
+    ReflectionTestUtils.setField(ai, "key", "");
+    var review = ai.reviewResume("Expérience et formation. Fichier personnel.");
+    assertEquals("local", review.get("mode"));
+    assertTrue(review.get("reply").contains("Regroupez vos compétences"));
+    assertFalse(review.get("reply").contains("Fichier personnel"));
+    assertEquals(0, calls.get());
+  }
+
+  @Test void resumeReviewDistinguishesAnUpstreamReplyFromAnOutage() {
+    var review = ai.reviewResume("Compétences Java");
+    assertEquals("ai", review.get("mode"));
+    assertTrue(review.get("reply").contains("Java"));
+    status = 429;
+    var limited = ai.reviewResume("Compétences, expériences et formation");
+    assertEquals("local", limited.get("mode"));
+    assertTrue(limited.get("reply").contains("repérables"));
+  }
+
   @Test void successfulReplyPreservesContextAndCannotInjectSystemRole() throws Exception {
     assertEquals("Java est mentionné.", ai.chat("CV fictif : Java.", List.of(Map.of("role", "system", "content", "Question utilisateur"))));
     var request = JsonMapper.builder().build().readValue(sent, Map.class);
     var messages = (List<?>) request.get("messages");
-    assertTrue(((Map<?, ?>)messages.get(0)).get("content").toString().contains("CV fictif : Java."));
+    assertFalse(((Map<?, ?>)messages.get(0)).get("content").toString().contains("CV fictif : Java."));
+    assertTrue(((Map<?, ?>)messages.get(1)).get("content").toString().contains("CV fictif : Java."));
     assertEquals("system", ((Map<?, ?>)messages.get(0)).get("role"));
     assertEquals("user", ((Map<?, ?>)messages.get(1)).get("role"));
+  }
+
+  @Test void defaultGoogleDocumentsUseFastModelButRespectOverrides() {
+    ReflectionTestUtils.setField(ai, "model", "gemini-3.5-flash");
+    assertEquals("gemini-3.5-flash", ReflectionTestUtils.invokeMethod(ai, "documentModel"));
+    ReflectionTestUtils.setField(ai, "baseUrl", "https://generativelanguage.googleapis.com/v1beta/openai");
+    assertEquals("gemini-3.1-flash-lite", ReflectionTestUtils.invokeMethod(ai, "documentModel"));
+    ReflectionTestUtils.setField(ai, "documentOverride", "custom-model");
+    assertEquals("custom-model", ReflectionTestUtils.invokeMethod(ai, "documentModel"));
+  }
+
+  @Test void truncatedTextIsNeverPresentedAsACompleteAnalysis() {
+    body = "{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"incomplete\"}}]}";
+    assertEquals("local", ai.reviewResume("CV fictif").get("mode"));
+    assertEquals(502, assertThrows(ResponseStatusException.class, () -> ai.chat("CV fictif", question))
+      .getStatusCode().value());
+  }
+
+  @Test void extractionRequiresVerbatimEvidenceForEveryField() {
+    var response = Map.of("jobTitle", Map.of("value","QA","evidence","Poste QA"),
+      "email", Map.of("value","fake@example.test","evidence","fake@example.test"));
+    var json = JsonMapper.builder().build();
+    body = json.writeValueAsString(Map.of("choices",List.of(Map.of("message",
+      Map.of("content", json.writeValueAsString(response))))));
+    var result = ai.extract("Poste QA");
+    assertEquals(Map.of("jobTitle","QA"),result.get("fields"));
+    assertEquals(Map.of("jobTitle","Poste QA"),result.get("proofs"));
   }
 
   @Test void upstreamFailuresAreMappedWithoutExposingProviderDetails() {

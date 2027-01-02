@@ -32,6 +32,8 @@ public class AuthController {
     return Map.of(
       "token",
       jwt.generateToken(u),
+      "user",
+      u,
       "email",
       u.getEmail(),
       "fullName",

@@ -77,7 +77,7 @@ public class PortalService {
     resumes.findByCandidateId(target.getId()).forEach(r -> paths.add(r.getFilePath()));
     for (Resume cv : resumes.findByCandidateId(sourceId)) {
       if (paths.add(cv.getFilePath())) resumes.save(Resume.builder().candidate(target).fileName(cv.getFileName())
-        .filePath(cv.getFilePath()).extractedText(cv.getExtractedText()).build());
+        .filePath(cv.getFilePath()).documentBytes(cv.getDocumentBytes()).extractedText(cv.getExtractedText()).build());
     }
   }
 
@@ -152,7 +152,7 @@ public class PortalService {
       Resume.builder()
         .candidate(c)
         .fileName(cv.getFileName())
-        .filePath(cv.getFilePath())
+        .filePath(cv.getFilePath()).documentBytes(cv.getDocumentBytes())
         .extractedText(cv.getExtractedText())
         .build()
     );

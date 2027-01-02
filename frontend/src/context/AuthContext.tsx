@@ -20,7 +20,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError("");
     setLoading(false);
   };
-  async function refresh() {
+  async function refresh(profile?: User) {
+    if (profile) {
+      if (token === sessionStorage.getItem("token") && profile.id === user?.id) setUser(profile);
+      return;
+    }
     setLoading(true);
     try {
       const u: User = await api.get("/api/me");
@@ -43,7 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     let active = true;
-    if (token) {
+    // Restore an existing session once. Login and verification already supply a profile.
+    if (token && !user) {
       api
         .get("/api/me")
         .then((u: User) => {
@@ -62,11 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [token]);
-  async function acceptSession(value: string) {
+  }, [token, user]);
+  async function acceptSession(value: string, profile?: User) {
     sessionStorage.setItem("token", value);
     try {
-      const u: User = await api.get("/api/me");
+      const u: User = profile ?? await api.get("/api/me");
+      if (sessionStorage.getItem("token") !== value) return;
       setUser(u);
       setToken(value);
       setError("");
@@ -77,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   async function login(email: string, password: string) {
     const r = await api.login(email, password);
-    await acceptSession(r.token);
+    await acceptSession(r.token, r.user);
   }
   async function logout() {
     try {
