@@ -679,6 +679,13 @@ export function CandidateResumes() {
           />
         </label>
         <Feedback error={error || remote.error} loading={remote.loading} />
+        {!!remote.data?.length && (
+          <Link className="cv-fill" to="/candidate/profile">
+            <span><strong>Compléter mon profil avec ce CV</strong><br />
+              Vérifiez les champs préremplis avant de les enregistrer.</span>
+            <ArrowUpRight aria-hidden size={20} />
+          </Link>
+        )}
         {(remote.data ?? [])
           .slice()
           .reverse()

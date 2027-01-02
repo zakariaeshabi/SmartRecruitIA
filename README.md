@@ -1,8 +1,7 @@
 <div align="center">
 
   <img src="frontend/public/brand-mark.svg" width="88" alt="Logo SmartRecruit IA" />
-  <h1>SmartRecruit IA · Infrastructure et livraison</h1>
-  <p><strong>Le talent rencontre l’intelligence.</strong></p>
+  <h1>SmartRecruit IA</h1>
   <p>Plateforme de recrutement avec espaces candidat et recruteur, analyse de CV explicable et suivi des candidatures.</p>
   <p>React · TypeScript · Spring Boot · Java 17 · PostgreSQL · Gemini · Docker</p>
   <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#devops-et-livraison">CI/CD</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
@@ -14,7 +13,9 @@
   </p>
 </div>
 
-## Démonstration et validation DevOps
+## Accéder à SmartRecruit IA
+
+SmartRecruit IA relie les deux côtés d’une candidature. Le candidat peut compléter son profil à partir d’un CV, postuler et préparer ses entretiens. Le recruteur suit les dossiers et confronte les résultats de l’analyse au CV d’origine avant de décider.
 
 [Application Vercel](https://smartrecruit-ia.vercel.app/login) · [Démonstration Azure](https://smartrecruitia-emsi-zs.belgiumcentral.cloudapp.azure.com/login) · [Chaîne GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions?query=branch%3Adevops-infra) · [Installation et exploitation](infra/README.md)
 
@@ -103,6 +104,21 @@ En mode IA, le serveur transmet au fournisseur le descriptif du poste, les comp�
 
 ## Aperçu
 
+| Préremplissage du profil | Dossiers du recruteur |
+|---|---|
+| ![Profil candidat avec suggestions du dernier CV](docs/screenshots/profil-cv.png) | ![Sélection et consultation des dossiers](docs/screenshots/dossiers.png) |
+
+**Candidat.** Dans *Mes CV*, importer un PDF ou un DOCX avec texte, puis ouvrir *Mon profil*. Le serveur lit le dernier CV personnel et repère les informations explicitement présentes. Le traitement ne sollicite aucun fournisseur externe. Les suggestions laissent intacts les champs déjà renseignés, la photo et l’adresse de connexion. Les vérifier, les corriger ou les retirer avant de cliquer sur *Enregistrer mon profil*. Une adresse de contact différente dans l’en-tête empêche le préremplissage automatique.
+
+**Recruteur.** Depuis *Candidats*, sélectionner une ou plusieurs fiches puis choisir *Supprimer*. La confirmation supprime de cet espace les fiches, copies de CV, candidatures, rendez-vous et analyses associés. Le compte du candidat et ses fichiers personnels sont préservés. L’opération est transactionnelle et réservée au propriétaire. Pour conserver l’historique, choisir *Archiver*.
+
+<details>
+<summary>Voir la demande de confirmation</summary>
+
+![Confirmation de suppression d’une fiche fictive](docs/screenshots/suppression.png)
+
+</details>
+
 Les captures ci-dessous utilisent des données de démonstration. Les comptes, mots de passe, clés et CV personnels sont exclus du dépôt.
 
 | Tableau de bord | Mode sombre |
@@ -143,7 +159,7 @@ flowchart LR
     S --> M["Prometheus et Grafana"]
 ~~~
 
-Après avoir compilé les deux composants **sur la branche devops**, lancer ces commandes depuis la racine du projet.
+Après avoir compilé les deux composants **sur la branche devops-infra**, lancer ces commandes depuis la racine du projet.
 
 ~~~powershell
 node devops/stage.mjs up
@@ -168,7 +184,7 @@ Lors de [l’exécution du 19 décembre 2026](https://github.com/zakariaeshabi/S
 ### Installation locale
 
 ~~~powershell
-git clone --branch devops https://github.com/zakariaeshabi/SmartRecruitIA.git
+git clone --branch devops-infra https://github.com/zakariaeshabi/SmartRecruitIA.git
 cd SmartRecruitIA
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruit.ps1
@@ -184,9 +200,15 @@ Le premier lancement installe les dépendances, compile et exécute les tests. A
 
 Dans Docker Desktop, le groupe **smartrecruitia** contient uniquement **db (PostgreSQL)**. Le frontend et le backend s'exécutent dans IntelliJ ou via le lanceur. Le volume existant et les CV sont conservés. Les anciens conteneurs web, api et database ne sont plus nécessaires.
 
-Pour le lancement quotidien, gardez uniquement le conteneur **smartrecruitia-db** et démarrez **SmartRecruitIA** dans IntelliJ. Le port local **15432** évite le conflit avec PostgreSQL installé sur Windows. Le port interne du conteneur reste **5432**. Le groupe de préproduction est facultatif. La commande `node devops/stage.mjs down` depuis la branche devops retire son groupe sans effacer ses volumes.
+Pour le lancement quotidien, gardez uniquement le conteneur **smartrecruitia-db** et démarrez **SmartRecruitIA** dans IntelliJ. Le port local **15432** évite le conflit avec PostgreSQL installé sur Windows. Le port interne du conteneur reste **5432**. Le groupe de préproduction est facultatif. La commande `node devops/stage.mjs down` depuis la branche devops-infra retire son groupe sans effacer ses volumes.
 
-**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise 127.0.0.1:15432. Les identifiants restent dans la configuration privée.
+### Ouvrir PostgreSQL sous Windows
+
+Le lien de Docker Desktop sur le port 15432 lance une requête HTTP. PostgreSQL attend une connexion SQL, ce qui explique la page vide dans Chrome.
+
+- **Navigateur** — ouvrir [l’application](http://127.0.0.1:5173/login) ou [la sonde de connexion à la base](http://127.0.0.1:5173/api/health). La sonde effectue un SELECT 1.
+- **Console** — après configuration, ouvrir [Ouvrir-Base.cmd](Ouvrir-Base.cmd) dans le dossier du projet. Saisir `\dt` pour lister les tables et `\q` pour quitter. Pour un diagnostic seul, exécuter `.\Ouvrir-Base.cmd -Check` dans PowerShell.
+- **IntelliJ IDEA** — ouvrir *Database → Data Source → PostgreSQL*, utiliser `jdbc:postgresql://127.0.0.1:15432/smartrecruit` et les identifiants locaux, puis *Test Connection*. Ne pas publier de mot de passe dans le fichier de configuration.
 
 ### Exécuter dans IntelliJ IDEA
 
@@ -314,15 +336,16 @@ L’extraction conserve uniquement les champs accompagnés d’une citation vér
 
 La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 536 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
 
-La suite comporte **77 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
+La suite comporte **83 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
 | Suite | Tests | Périmètre |
 |---|---:|---|
-| Java et PostgreSQL | 31 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
+| Préremplissage | 2 | Extraction littérale et identité incohérente |
+| Java et PostgreSQL | 33 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
 | Contrat IA | 16 | Contexte, réponses locales, délai, quotas et erreurs simulées |
 | Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
 | Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
-| Playwright avec Chrome | 21 | Parcours candidat et recruteur, Kanban, calendrier, simulation, navigation mobile, thèmes, assistant tactile, délais et e-mails |
+| Playwright avec Chrome | 23 | Parcours candidat et recruteur, Kanban, calendrier, simulation, navigation mobile, thèmes, assistant tactile, délais et e-mails |
 
 Le [parcours candidat et recruteur](frontend/tests/recruitment.spec.ts) identifie le recruteur et son offre par un nom unique à chaque exécution. Il peut donc être relancé dans une recette contenant déjà des offres. Exécuter les tests qui créent des dossiers uniquement sur une base isolée avec Mailpit.
 

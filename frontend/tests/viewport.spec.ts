@@ -150,3 +150,62 @@ test("assistant tactile sans zoom ni ouverture automatique du clavier",async ({p
   await panel.getByRole("button",{name:"Fermer l'assistant"}).click();
   await expect(panel).toHaveCount(0);
 });
+
+test("le dernier CV complète les champs vides sans sauvegarde implicite", async ({page}) => {
+  await fixture(page,"CANDIDATE");
+  await page.addInitScript(() => sessionStorage.setItem("token","fixture"));
+  const person = { id:19, fullName:"Lina El Amrani", email:"lina@example.test",
+    role:"CANDIDATE", theme:"light", phone:"+1 202 555 0123", notificationsEnabled:true };
+  let writes = 0;
+  await page.route("**/api/me", route => {
+    if (route.request().method() !== "GET") writes++;
+    return route.fulfill({json:person});
+  });
+  await page.route("**/api/candidate/profile-from-cv", route => route.fulfill({json:{
+    firstName:"Lina",lastName:"El Amrani", phone:"Autre téléphone", fullName:"Nom du fichier",
+    location:"Casablanca", jobTitle:"Développeuse Java",company:"Atlas Démo",
+    skills:"Java, Spring Boot, PostgreSQL", education:"Cycle ingénieur en informatique",
+    experience:"Stage de développement web", bio:"Je développe des applications de gestion avec Java et React.",
+  }}));
+  await page.setViewportSize({width:1440,height:990});
+  await page.goto("/candidate/profile");
+  await expect(page.getByText("Profil prérempli à partir du dernier CV")).toBeVisible();
+  await expect(page.getByLabel("Téléphone",{exact:true})).toHaveValue(person.phone);
+  await expect(page.getByLabel("Nom affiché",{exact:true})).toHaveValue(person.fullName);
+  const city = page.getByLabel("Localisation",{exact:true});
+  await expect(city).toHaveValue("Casablanca");
+  if (process.env.SR_DOCS) await page.screenshot({path:process.env.SR_DOCS+"/profil-cv.png",animations:"disabled"});
+  await page.setViewportSize({width:360,height:800});
+  await city.fill("Rabat");
+  await page.getByRole("button",{name:"Retirer les suggestions"}).click();
+  await expect(city).toHaveValue("Rabat");
+  await expect(page.getByLabel("Formations")).toHaveValue("");
+  await page.getByRole("button",{name:"Réappliquer"}).click();
+  await expect(page.getByLabel("Formations")).toHaveValue("Cycle ingénieur en informatique");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  expect(writes).toBe(0);
+});
+
+test("annuler la suppression conserve le dossier du recruteur", async ({page}) => {
+  await fixture(page,"RECRUITER");
+  await page.addInitScript(() => sessionStorage.setItem("token","fixture"));
+  await page.setViewportSize({width:1440,height:900});
+  const names = ["Lina El Amrani","Adam Benali","Nour Amine","Sami Idrissi","Inès Martin","Aya Salmi"];
+  const rows = names.map((fullName,i)=>({...candidates[i],fullName,email:"demo."+i+"@example.test"}));
+  await page.route("**/api/candidates/summary*", route => route.fulfill({json:rows}));
+  await page.route("**/api/candidates", route => route.fulfill({json:rows}));
+  let writes = 0;
+  await page.route("**/api/candidates/removal", route => { writes++; return route.fulfill({status:204}); });
+  await page.goto("/candidates");
+  const check = page.getByLabel("Sélectionner Lina El Amrani",{exact:true});
+  await expect(check).toBeVisible();
+  if (process.env.SR_DOCS) await page.screenshot({path:process.env.SR_DOCS+"/dossiers.png",animations:"disabled"});
+  await check.check();
+  await page.getByRole("button",{name:"Supprimer",exact:true}).click();
+  await expect(page.getByText(/Les comptes personnels/)).toBeVisible();
+  if (process.env.SR_DOCS) await page.screenshot({path:process.env.SR_DOCS+"/suppression.png",animations:"disabled"});
+  await page.setViewportSize({width:360,height:800});
+  await page.getByRole("button",{name:"Annuler",exact:true}).click();
+  await expect(check).toBeChecked();
+  expect(writes).toBe(0);
+});

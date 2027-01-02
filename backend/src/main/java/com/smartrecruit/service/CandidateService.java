@@ -13,10 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class CandidateService {
 
   private final CandidateRepository repo;
-  private final ResumeRepository resumes;
-  private final MatchRecordRepository matches;
-  private final InterviewRepository interviews;
-  private final JobApplicationRepository applications;
   private final Access access;
   private final Events events;
 
@@ -132,29 +128,4 @@ public class CandidateService {
     return c;
   }
 
-  @Transactional
-  public void delete(Long id) {
-    Candidate c = findById(id);
-    if (!applications.findByCandidateId(id).isEmpty()) throw Access.error(
-      409,
-      "Ce candidat a des candidatures. Archivez-le pour conserver son historique."
-    );
-    resumes.deleteAll(resumes.findByCandidateId(id));
-    matches.deleteAll(
-      matches
-        .findAll()
-        .stream()
-        .filter(m -> Objects.equals(m.getCandidateId(), id))
-        .toList()
-    );
-    interviews.deleteAll(
-      interviews
-        .findAll()
-        .stream()
-        .filter(i -> Objects.equals(i.getCandidateId(), id))
-        .toList()
-    );
-    repo.delete(c);
-    events.activity(access.id(), "Candidat supprimé", c.getFullName());
-  }
 }

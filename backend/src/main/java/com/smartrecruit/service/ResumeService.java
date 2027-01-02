@@ -135,6 +135,15 @@ public class ResumeService {
     }
   }
 
+  public Map<String, String> profileSuggestions() {
+    User user = access.user();
+    if (user.getRole() != Role.CANDIDATE) throw Access.error(403, "Accès réservé aux candidats.");
+    return candidates.findByAccountIdAndOwnerIdIsNull(user.getId())
+      .flatMap(c -> repo.findFirstByCandidateIdOrderByIdDesc(c.getId()))
+      .map(r -> CvProfile.suggest(r.getExtractedText(), user.getEmail(), user.getFullName()))
+      .orElse(Map.of());
+  }
+
   public Resume latest(Long candidateId) {
     return repo
       .findByCandidateId(candidateId)
