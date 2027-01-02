@@ -471,6 +471,16 @@ test("recruteur et candidat : parcours réel synchronisé, emails SMTP et persis
     fullPage: true,
     animations: "disabled",
   });
+  // Delete only the synthetic dossier from this isolated end-to-end test.
+  await recruiter.goto("/candidates");
+  await recruiter.getByLabel("Sélectionner Alice QA", {exact:true}).check();
+  await recruiter.getByRole("button", {name:"Supprimer", exact:true}).click();
+  await recruiter.getByRole("button", {name:"Supprimer définitivement", exact:true}).click();
+  await expect(recruiter.getByText("Candidat supprimé.",{exact:true})).toBeVisible();
+  await recruiter.reload();
+  await expect(recruiter.getByLabel("Sélectionner Alice QA", {exact:true})).toHaveCount(0);
+  await candidate.goto("/candidate/resumes");
+  await expect(candidate.locator(".list-row strong").filter({hasText:"cv-qa.pdf"})).toBeVisible();
   expect(browserErrors).toEqual([]);
   await recruiterContext.close();
   await candidateContext.close();

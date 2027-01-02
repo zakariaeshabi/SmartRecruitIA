@@ -1711,4 +1711,62 @@ class BackendApplicationTests {
     offers.saveAndFlush(offer);
     assertEquals(404, req("POST", base + "start", guest, start).status);
   }
+
+  @Test @Order(36)
+  void removeHistoryIsAtomicAndOwnerScoped() throws Exception {
+    var team = calendar("removal");
+    var foreign = calendar("foreign-removal");
+    String route = "/api/candidates/removal";
+    var confirmed = Map.of("ids",List.of(team.person()),"confirmHistory",true);
+    var mixed = Map.of("ids",List.of(team.person(),foreign.person()),"confirmHistory",true);
+    assertEquals(404, req("POST",route,team.token(),mixed).status);
+    assertEquals(400, req("POST",route,team.token(),Map.of("ids",List.of(team.person()),"confirmHistory",false)).status);
+    assertEquals(404, req("POST",route,foreign.token(),confirmed).status);
+    assertEquals(409, req("DELETE","/api/candidates/"+team.person(),team.token(),null).status);
+    db.update("insert into match_records(candidate_id,offer_id,score) values(?,?,75)",team.person(),team.offer());
+    db.update("insert into interviews(candidate_id,offer_id,owner_id) select candidate_id,offer_id,owner_id from job_applications where candidate_id=?",team.person());
+    String key=UUID.randomUUID()+"_sample.pdf";
+    Path file=Files.createDirectories(Path.of("target/test-uploads")).resolve(key);
+    Files.writeString(file,"sample");
+    db.update("insert into resume(candidate_id,file_path) values(?,?)",team.person(),key);
+    for(String table:List.of("job_applications","resume","match_records","interviews"))
+      assertEquals(1,db.queryForObject("select count(*) from "+table+" where candidate_id=?",Integer.class,team.person()));
+    Reply deleted=req("POST",route,team.token(),confirmed);
+    assertEquals(204,deleted.status,deleted.text);
+    assertFalse(Files.exists(file));
+    for(String table:List.of("job_applications","resume","match_records","interviews"))
+      assertEquals(0,db.queryForObject("select count(*) from "+table+" where candidate_id=?",Integer.class,team.person()));
+    assertEquals(404,req("GET","/api/candidates/"+team.person(),team.token(),null).status);
+    assertEquals(200,req("GET","/api/candidates/"+foreign.person(),foreign.token(),null).status);
+  }
+
+  @Test @Order(37)
+  void latestPrivateCvIsSuggestedAndSurvivesRecruiterRemoval() throws Exception {
+    String owner = fixtureSession("cv-owner@smartrecruit.test", Role.RECRUITER);
+    String guest = fixtureSession("cv-guest@smartrecruit.test", Role.CANDIDATE);
+    String otherGuest = fixtureSession("cv-neighbour@smartrecruit.test", Role.CANDIDATE);
+    String suggestions = "/api/candidate/profile-from-cv";
+    assertEquals(403, req("GET",suggestions,owner,null).status);
+    assertEquals("{}",req("GET",suggestions,guest,null).text);
+    req("GET","/api/candidate/resumes",guest,null);
+    long account = users.findByEmail("cv-guest@smartrecruit.test").orElseThrow().getId();
+    long personal = db.queryForObject("select id from candidate where account_id=? and owner_id is null",Long.class,account);
+    String key=UUID.randomUUID()+"_private.pdf";
+    Path file=Files.createDirectories(Path.of("target/test-uploads")).resolve(key);
+    Files.writeString(file,"private");
+    db.update("insert into resume(candidate_id,file_path,extracted_text) values(?,?,?)",personal,key,"Ville : Tanger");
+    db.update("insert into resume(candidate_id,file_path,extracted_text) values(?,?,?)",personal,UUID.randomUUID()+"_new.pdf","Ville : Rabat");
+    assertEquals("Rabat",req("GET",suggestions,guest,null).map().get("location"));
+    assertEquals("{}",req("GET",suggestions,otherGuest,null).text);
+    assertNull(users.findById(account).orElseThrow().getLocation());
+    long recruiterId = users.findByEmail("cv-owner@smartrecruit.test").orElseThrow().getId();
+    assertEquals(200,req("POST","/api/candidate/recruiters/"+recruiterId+"/profile",guest,Map.of()).status);
+    long id=json.readTree(req("GET","/api/candidates",owner,null).text).get(0).get("id").asLong();
+    var body=Map.of("ids",List.of(id),"confirmHistory",true);
+    assertEquals(403,req("POST","/api/candidates/removal",guest,body).status);
+    assertEquals(204,req("POST","/api/candidates/removal",owner,body).status);
+    assertTrue(Files.exists(file));
+    assertEquals("Rabat",req("GET",suggestions,guest,null).map().get("location"));
+    Files.deleteIfExists(file);
+  }
 }

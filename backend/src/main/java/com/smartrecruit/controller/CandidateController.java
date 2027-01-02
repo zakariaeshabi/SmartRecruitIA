@@ -4,6 +4,8 @@ import com.smartrecruit.dto.CandidateRequest;
 import com.smartrecruit.dto.ResumeResponse;
 import com.smartrecruit.model.Candidate;
 import com.smartrecruit.service.CandidateService;
+import com.smartrecruit.service.CandidateRemoval;
+import jakarta.validation.constraints.*;
 import com.smartrecruit.service.ResumeService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -19,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class CandidateController {
 
   private final CandidateService service;
+  private final CandidateRemoval removal;
   private final ResumeService resumeService;
 
   @GetMapping
@@ -48,7 +51,16 @@ public class CandidateController {
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable Long id) {
-    service.delete(id);
+    removal.remove(List.of(id), false);
+  }
+
+  public record Removal(@NotEmpty @Size(max = 500) List<@NotNull @Positive Long> ids,
+                        @NotNull @AssertTrue Boolean confirmHistory) {}
+
+  @PostMapping("/removal")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void remove(@Valid @RequestBody Removal request) {
+    removal.remove(request.ids(), request.confirmHistory());
   }
 
   @PostMapping(

@@ -1,5 +1,5 @@
 import AccountClosure from "../components/AccountClosure";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Save, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { api } from "../api/client";
@@ -40,16 +40,57 @@ export default function Profile() {
   const [photoError, setPhotoError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState<Partial<Form>>({});
+  const [cvError, setCvError] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const touched = useRef(new Set<keyof Form>());
+  const saved = useRef(false);
+
+  useEffect(() => {
+    if (user?.role !== "CANDIDATE") return;
+    let active = true;
+    api.get("/api/candidate/profile-from-cv").then((fields: Partial<Form>) => {
+      if (!active || saved.current) return;
+      const next: Partial<Form> = {};
+      for (const key of Object.keys(blank) as (keyof Form)[]) {
+        const value = fields[key];
+        if (key === "avatar" || touched.current.has(key) || typeof value !== "string") continue;
+        if (!String(user[key as keyof typeof user] ?? "").trim() && value.trim()) next[key] = value;
+      }
+      setSuggestions(next);
+      setForm(current => ({ ...current, ...next }));
+    }).catch(() => { if (active) setCvError(true); });
+    return () => { active = false; };
+  }, [user]);
+
+  function toggleSuggestions() {
+    setForm(current => {
+      const next = { ...current };
+      for (const key of Object.keys(suggestions) as (keyof Form)[]) {
+        if (touched.current.has(key)) continue;
+        if (declined && !current[key]) next[key] = suggestions[key] ?? "";
+        if (!declined && current[key] === suggestions[key]) next[key] = "";
+      }
+      return next;
+    });
+    setDeclined(!declined);
+  }
+
   const set =
     (key: keyof Form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const value = e.target.value;
+      touched.current.add(key);
+      setForm((f) => ({ ...f, [key]: value }));
+    };
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
       const profile = await api.put("/api/me", form);
+      saved.current = true;
+      setSuggestions({});
       await refresh(profile);
       toast("Profil enregistré dans votre compte.");
     } catch (e) {
@@ -95,7 +136,7 @@ export default function Profile() {
         value={form[key]}
         onChange={set(key)}
         required={required}
-        maxLength={key === "phone" ? 30 : 160}
+        maxLength={key === "phone" ? 30 : key === "firstName" || key === "lastName" ? 80 : 160}
       />
     </label>
   );
@@ -112,6 +153,19 @@ export default function Profile() {
         <UserRound size={30} />
       </div>
       <form className="sr-form" onSubmit={save}>
+        {user?.role === "CANDIDATE" && Object.keys(suggestions).length > 0 && (
+          <div className="cv-fill" role="status">
+            <div>
+              <strong>{declined ? "Suggestions retirées" : "Profil prérempli à partir du dernier CV"}</strong>
+              <p>{declined ? "Vos modifications sont conservées." :
+                "Seuls les champs vides ont été complétés. Vérifiez les informations avant d’enregistrer."}</p>
+            </div>
+            <button type="button" className="sr-ghost" disabled={busy} onClick={toggleSuggestions}>
+              {declined ? "Réappliquer" : "Retirer les suggestions"}
+            </button>
+          </div>
+        )}
+        {cvError && <p className="sr-note" role="status">Lecture du CV indisponible. Vous pouvez remplir votre profil manuellement.</p>}
         <div className="profile-photo">
           {form.avatar ? (
             <img src={form.avatar} alt="Votre photo" />

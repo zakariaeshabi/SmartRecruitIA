@@ -168,3 +168,31 @@
   .sr-drawer .sr-chip { text-align:left; white-space:normal; }
   .sr-shell .chat-compose :is(input,textarea), .sr-search input { font-size:16px; }
 }
+
+.cv-fill {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 12px 0;
+  background: color-mix(in srgb, #12b8aa 10%, transparent);
+  border: 1px solid color-mix(in srgb, #12b8aa 45%, transparent);
+  border-radius: 14px;
+  color: inherit;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.cv-fill > :first-child { flex: 1 1 220px; min-width: 0; }
+.cv-fill p { margin: 3px 0 0; }
+a.cv-fill:hover strong { text-decoration: underline; }
+.of-confirm button.sr-primary.remove-confirm {
+  background: #b42336;
+  color: white;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  box-shadow: none;
+}
+.of-confirm .sr-actions { flex-wrap: wrap; }

@@ -127,6 +127,11 @@ public class CandidatePortalController {
     return Map.of("favorite", false);
   }
 
+  @GetMapping("/profile-from-cv")
+  public Map<String, String> profileFromCv() {
+    return resumes.profileSuggestions();
+  }
+
   @GetMapping("/resumes")
   public List<ResumeResponse> resumes() {
     return resumes.list(portal.self().getId());
