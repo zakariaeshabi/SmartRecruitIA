@@ -292,9 +292,3 @@ Si la connexion est refusée, vérifier le mot de passe proposé par le navigate
 Utiliser uniquement des valeurs fictives dans les exemples et les captures. Conserver les paramètres locaux dans `.smartrecruit/`, hors du dépôt. Ne jamais publier les clés, les identifiants SMTP, les fichiers de session, les CV réels ou les sauvegardes. En cas d’exposition, révoquer la valeur concernée et la remplacer dans la configuration locale. Voir les [consignes de sécurité](SECURITY.md).
 
 Le dossier demo contient 12 profils et CV fictifs ainsi que 6 offres pour la présentation. Les comptes réels, données PostgreSQL, uploads personnels, journaux et sauvegardes ne sont pas publiés. Les sauvegardes PostgreSQL locales sont chiffrées. Read-SmartRecruitBackup.ps1 permet leur lecture autorisée par le même compte Windows.
-
-**Équipe : [Zakariae SHABI](https://github.com/zakariaeshabi), Mohamed ARHAM et El Mehdi OUKADA** · EMSI, DSIO-G2 · 2026–2027.
-
-## Autres projets
-
-[SmartRecruit IA](https://github.com/zakariaeshabi/SmartRecruitIA) · [SmartParking Android](https://github.com/zakariaeshabi/SmartParking-project) · [API SmartParking](https://github.com/zakariaeshabi/smartparking-backend) · [Med-RDV](https://github.com/zakariaeshabi/Med-RDV) · [EMSI Connect](https://github.com/zakariaeshabi/EMSI_Connect_Supabase) · [Prototype Flutter](https://github.com/zakariaeshabi/Trying_flutter)
