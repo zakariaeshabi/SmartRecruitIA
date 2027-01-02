@@ -336,12 +336,15 @@ L’extraction conserve uniquement les champs accompagnés d’une citation vér
 
 La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 536 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
 
-La suite comporte **83 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
+**Authentification.** L’API accepte uniquement les sessions signées au format JWS compact, limitées à 4 096 caractères. La décompression et le déchiffrement JWE sont désactivés. Voir le [suivi de CVE-2026-142242](docs/VALIDATION.md#sessions-jwt).
+
+La suite comporte **87 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
 | Suite | Tests | Périmètre |
 |---|---:|---|
 | Préremplissage | 2 | Extraction littérale et identité incohérente |
 | Java et PostgreSQL | 33 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
+| Sessions JWT | 4 | Signature, identité, durée de validité, compression et format |
 | Contrat IA | 16 | Contexte, réponses locales, délai, quotas et erreurs simulées |
 | Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
 | Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
