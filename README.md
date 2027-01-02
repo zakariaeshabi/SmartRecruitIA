@@ -34,6 +34,12 @@ Le [module Terraform Azure](infra/azure/main.tf) décrit le réseau, la VM, le d
 
 Le [script de livraison](infra/azure/release.sh) déploie les images web et API portant le même SHA dans les espaces dev puis recette. La production exige la validation de cette paire en recette et une approbation explicite du SHA. Helm revient à la révision précédente si la mise à niveau atomique échoue. Le contrôle vérifie les migrations Flyway V1 à V4, le certificat TLS, la santé de l’API et le refus d’accès au profil sans session. Les [contrôles de supervision](infra/check_monitoring.py) couvrent Prometheus, Grafana et Loki. Les alertes de test sont réservées à la recette.
 
+### Données de démonstration et accès
+
+Les trois installations peuvent présenter les mêmes dossiers après une synchronisation ponctuelle. Chaque serveur conserve ses propres comptes, codes de vérification, sessions et journaux. Un changement ultérieur sur un site reste local à ce site. Les comparaisons portent sur le profil recruteur, les offres, les fiches, les versions des CV, les candidatures, les analyses et les entretiens. Plusieurs versions peuvent appartenir à la même fiche. Les homonymes ne sont pas fusionnés sur leur seul nom.
+
+Pour une démonstration publique, utiliser uniquement les [données fictives](demo/donnees-demo.json). Garder les dossiers réels, les exports et les paramètres privés hors de Git. Après une compilation interrompue dans IntelliJ, arrêter la compilation et lancer `Start-SmartRecruit.ps1` sans `-NoBuild` pour reconstruire les classes et vérifier le JAR avant le lancement.
+
 ### Connexion et ergonomie mobile
 
 La connexion renvoie le profil public avec la session. Une reconnexion après rechargement vérifie le profil auprès du serveur. Si la connexion tarde, le formulaire affiche un message puis permet de réessayer au bout de 25 secondes. Un démarrage à froid peut rallonger le premier accès.
@@ -306,7 +312,7 @@ L’extraction conserve uniquement les champs accompagnés d’une citation vér
 
 ## Validation
 
-La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 440 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
+La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 536 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
 
 La suite comporte **77 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 

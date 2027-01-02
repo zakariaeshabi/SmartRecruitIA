@@ -73,8 +73,8 @@ for (const role of ["RECRUITER","CANDIDATE"]) {
 test("offres et candidatures sans décalage de la navigation",async ({page})=>{
   await fixture(page,"RECRUITER");
   await page.addInitScript(()=>sessionStorage.setItem("token","fixture"));
-  const sizes = [1440,1280,1024,820,768,430,390,360,320];
-  for (const [path, target] of [["/offers",".of-card"],["/candidates",".cd-person"],["/profile",".profile-photo"],["/ranking",".ranking-results button"],["/applications",".sr-header h1"],["/agent",".sr-header h1"]]) {
+  const sizes = [1536,1440,1280,1024,820,768,430,390,360,320];
+  for (const [path, target] of [["/","#reco-title"],["/offers",".of-card"],["/candidates",".cd-person"],["/profile",".profile-photo"],["/ranking",".ranking-results button"],["/applications",".sr-header h1"],["/agent",".sr-header h1"]]) {
     await page.goto(path);
     await expect(page.locator(target).first()).toBeVisible();
     for (const width of sizes) {
@@ -87,10 +87,19 @@ test("offres et candidatures sans décalage de la navigation",async ({page})=>{
       });
       expect.soft(dimensions.total,path+" "+width).toBeLessThanOrEqual(width+1);
       expect.soft(dimensions.edge,path+" "+width).toBeLessThanOrEqual(width+1);
+      if (path === "/") {
+        const sort = page.getByRole("button", {name:"Inverser le tri par score"});
+        const intact = await sort.evaluate(button => {
+          const text = document.createRange();
+          text.selectNodeContents(button.lastChild!);
+          return text.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth + 1;
+        });
+        expect.soft(intact, "Libellé du tri à " + width + " px").toBe(true);
+      }
       if(width>=1280) await expect.poll(()=>page.locator(".sr-side").evaluate(el=>el.getBoundingClientRect().left)).toBe(0);
       if(process.env.SR_SHOTS && [1440,390,320].includes(width)){
         await page.evaluate(()=>document.documentElement.dataset.theme="dark");
-        await page.screenshot({path:process.env.SR_SHOTS+path+"-"+width+".png", animations:"disabled"});
+        await page.screenshot({path:process.env.SR_SHOTS+(path==="/" ? "/dashboard" : path)+"-"+width+".png", animations:"disabled"});
         await page.evaluate(()=>document.documentElement.dataset.theme="light");
       }
     }

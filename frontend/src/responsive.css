@@ -7,6 +7,11 @@
 }
 .sr-content, .sr-header { width: 100%; max-width: 1600px; margin-inline: auto; }
 .sr-content, .sr-pop, .sr-modal, .sr-drawer { overflow-wrap: anywhere; }
+/* Keep the sort label intact when the dashboard shares a row with the calendar. */
+.sr-card[aria-labelledby="reco-title"] > .sr-card-head { flex-wrap: wrap; }
+.sr-table-tools { flex-wrap: wrap; max-width: 100%; }
+.sr-table-tools > .sr-mini-btn { flex: none; white-space: nowrap; }
+.sr-table-tools > .sr-mini-select { flex: 1 0 auto; }
 .sr-shell :is(select, input, textarea, img, button) { max-width: 100%; }
 .sr-side { height: 100dvh; }
 .sr-nav { min-height: 0; overscroll-behavior: contain; padding-bottom: 8px; }
