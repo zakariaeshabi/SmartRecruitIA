@@ -1,5 +1,5 @@
 import BrandMark from "../components/BrandMark";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
   Eye,
@@ -23,6 +23,22 @@ export default function Login() {
   const [role, setRole] = useState("RECRUITER");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (user || sessionStorage.getItem("token")) return;
+    // Initialise Spring while the user fills the form, without keeping a server awake.
+    const controller = new AbortController();
+    const start = setTimeout(() => {
+      void fetch("/api/health", { signal: controller.signal, cache: "no-store" }).catch(() => {});
+    }, 100);
+    const stop = setTimeout(() => controller.abort(), 25000);
+    return () => { clearTimeout(start); clearTimeout(stop); controller.abort(); };
+  }, [user]);
+  useEffect(() => {
+    if (!busy) return;
+    const delay = setTimeout(() => setSlow(true), 3000);
+    return () => { clearTimeout(delay); setSlow(false); };
+  }, [busy]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   if (user)
@@ -63,12 +79,12 @@ export default function Login() {
       }
       if (mode === "verify") {
         const r = await api.post("/api/auth/verify", { email, code });
-        await acceptSession(r.token);
+        await acceptSession(r.token, r.user);
       }
       if (mode === "forgot") {
         const r = await api.post("/api/auth/forgot", { email });
         change("reset", email);
-        setMessage(r.message);
+        setMessage(r.message + " Le code est propre à ce site. Vérifiez aussi vos courriers indésirables.");
       }
       if (mode === "reset") {
         const r = await api.post("/api/auth/reset", { email, code, password });
@@ -268,9 +284,12 @@ export default function Login() {
                 {message}
               </div>
             )}
-            <button className="auth-submit" disabled={busy}>
+            {busy && slow && <p className="auth-delay" role="status">
+              Le serveur prend quelques secondes à répondre. Vous pouvez rester sur cette page.
+            </p>}
+            <button className="auth-submit" disabled={busy} aria-busy={busy}>
               {busy
-                ? "Traitement en cours…"
+                ? (mode === "login" ? "Connexion en cours…" : "Traitement en cours…")
                 : mode === "login"
                   ? "Se connecter"
                   : mode === "register"

@@ -6,8 +6,8 @@ interface AuthCtx {
   loading: boolean;
   error: string;
   login: (email: string, password: string) => Promise<void>;
-  acceptSession: (token: string) => Promise<void>;
-  refresh: () => Promise<void>;
+  acceptSession: (token: string, profile?: User) => Promise<void>;
+  refresh: (profile?: User) => Promise<void>;
   clear: () => void;
   logout: () => Promise<void>;
 }

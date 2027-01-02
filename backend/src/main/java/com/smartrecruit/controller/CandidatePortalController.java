@@ -127,6 +127,11 @@ public class CandidatePortalController {
     return Map.of("favorite", false);
   }
 
+  @GetMapping("/profile-from-cv")
+  public Map<String, String> profileFromCv() {
+    return resumes.profileSuggestions();
+  }
+
   @GetMapping("/resumes")
   public List<ResumeResponse> resumes() {
     return resumes.list(portal.self().getId());
@@ -142,20 +147,7 @@ public class CandidatePortalController {
   @PostMapping("/cv-analysis")
   public Map<String, String> analyze() {
     String cv = resumes.latest(portal.self().getId()).getExtractedText();
-    return Map.of(
-      "reply",
-      ai.chat(
-        "CV\n" + cv.substring(0, Math.min(cv.length(), 24000)),
-        List.of(
-          Map.of(
-            "role",
-            "user",
-            "content",
-            "Analyse la structure du CV, cite les compétences explicitement présentes et propose des améliorations concrètes sans inventer de formation, de compétence ou d'expérience. Sépare les faits et les suggestions."
-          )
-        )
-      )
-    );
+    return ai.reviewResume(cv);
   }
 
   public record Chat(

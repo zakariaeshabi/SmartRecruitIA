@@ -96,6 +96,7 @@ public class ResumeService {
     return repo
       .findByCandidateId(id)
       .stream()
+      .sorted(Comparator.comparing(Resume::getId))
       .map(r -> response(r, id))
       .toList();
   }
@@ -132,6 +133,15 @@ public class ResumeService {
     } catch (IOException e) {
       throw Access.error(404, "Fichier CV introuvable.");
     }
+  }
+
+  public Map<String, String> profileSuggestions() {
+    User user = access.user();
+    if (user.getRole() != Role.CANDIDATE) throw Access.error(403, "Accès réservé aux candidats.");
+    return candidates.findByAccountIdAndOwnerIdIsNull(user.getId())
+      .flatMap(c -> repo.findFirstByCandidateIdOrderByIdDesc(c.getId()))
+      .map(r -> CvProfile.suggest(r.getExtractedText(), user.getEmail(), user.getFullName()))
+      .orElse(Map.of());
   }
 
   public Resume latest(Long candidateId) {

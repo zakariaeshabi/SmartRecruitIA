@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ':(exclude)README.md' ':(exclude)docs/**' || exit 1",
   "services": {
     "web": { "root": "frontend/", "entrypoint": "Dockerfile.vercel" },
     "api": { "root": "backend/", "entrypoint": "Dockerfile.vercel" }
