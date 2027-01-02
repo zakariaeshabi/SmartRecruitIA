@@ -2,16 +2,23 @@
 
 ## Version du 2 janvier 2027
 
-La suite regroupe **83 tests automatisés**. Les essais qui écrivent des données utilisent une base isolée et des comptes fictifs.
+La suite regroupe **87 tests automatisés**. Les essais qui écrivent des données utilisent une base isolée et des comptes fictifs.
 
 | Suite | Nombre | Contrôles |
 |---|---:|---|
 | Spring Boot et PostgreSQL | 33 | Comptes, droits d’accès, isolation des offres, scores, rendez-vous, historique et migrations |
 | Profil à partir du CV | 2 | Données explicites et refus de suggestion en cas de conflit |
+| Sessions JWT | 4 | Signature, identité, durée de validité, compression et format |
 | Service IA | 16 | Contexte transmis, séparation des messages, questions d’entretien, conseils et repli local |
 | Importation de CV | 5 | PDF, DOCX, fichiers vides ou invalides |
 | Démarrage de React | 4 | Disponibilité et identité de l’API |
 | Chrome et Playwright | 23 | Parcours des deux rôles, Kanban, agenda, simulation, mode sombre, affichage mobile et emails dans Mailpit |
+
+### Sessions JWT
+
+La [CVE-2026-142242](https://www.vulncheck.com/advisories/jjwt-through-0.13.0-memory-exhaustion-via-unbounded-jwe-payload-decompression) concerne la décompression de JWE. JJWT 0.13.0 reste dans la plage signalée. Le parseur utilise les [réglages disponibles depuis la version 0.12.7](https://github.com/jwtk/jjwt/discussions/1013) pour désactiver la compression et le déchiffrement. Le filtre conserve les contrôles de signature, d’expiration, de compte et de version de session.
+
+La chaîne de livraison de `devops-infra` conserve le signalement Trivy dans les inventaires. Si Trivy annonce un correctif pour cette CVE, la publication des images est bloquée jusqu’à résolution. Mettre alors à jour la propriété Maven `jjwt.version`, relancer `mvnw.cmd verify` et vérifier le nouvel inventaire des images.
 
 ### Profils et suppression
 

@@ -25,6 +25,13 @@ for image in ["api", "web"]:
     critical = [v for v in issues if v["Severity"] == "CRITICAL"]
     fixed = [v for v in critical if v.get("FixedVersion")]
     print(f"| {image} | {len(issues)-len(critical)} | {len(critical)} | {len(fixed)} |")
+    for finding in issues:
+        if finding["VulnerabilityID"] == "CVE-2026-142242":
+            fix = finding.get("FixedVersion")
+            msg = (f"Correctif disponible ({fix}). Mettre à jour jjwt.version et retester les sessions."
+                   if fix else "Aucun correctif annoncé. Conserver le refus des JWT compressés et des JWE.")
+            print(f"::warning title=JJWT CVE-2026-142242 ({image})::{msg}", file=sys.stderr)
+            blocked |= bool(fix)
     for v in critical:
         print(v["VulnerabilityID"], v["PkgName"], v.get("FixedVersion", "no fix"), file=sys.stderr)
     blocked |= bool(critical)
