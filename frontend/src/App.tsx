@@ -9,7 +9,7 @@ import {
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/auth";
 import Layout from "./components/Layout";
-const Login = lazy(() => import("./pages/Login"));
+import Login from "./pages/Login";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Offers = lazy(() => import("./pages/Offers"));
 const Candidates = lazy(() => import("./pages/Candidates"));
@@ -25,6 +25,7 @@ import { CandidateDashboard, CandidateOffers, CandidateApplications, CandidateRe
 import "./product.css";
 import "./brand.css";
 import "./features.css";
+import "./responsive.css";
 const Simulation = lazy(() => import("./pages/Simulation"));
 function Protected({ candidate = false }: { candidate?: boolean }) {
   const { user, token, loading, error, refresh } = useAuth();

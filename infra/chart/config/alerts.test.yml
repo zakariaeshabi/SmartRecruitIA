@@ -1,0 +1,52 @@
+rule_files: [alerts.yml]
+evaluation_interval: 10s
+tests:
+  - name: panne
+    interval: 10s
+    input_series:
+      - series: 'up{job="api"}'
+        values: '0+0x18'
+    alert_rule_test:
+      - eval_time: 50s
+        alertname: ApiIndisponible
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ApiIndisponible
+        exp_alerts:
+          - exp_labels: {job: api, severity: critical}
+            exp_annotations: {summary: "La sonde ou les métriques de l’API sont indisponibles."}
+  - name: latence
+    interval: 10s
+    input_series:
+      - series: 'probe_duration_seconds{job="disponibilite"}'
+        values: '0.31+0x18'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: LatenceElevee
+        exp_alerts:
+          - exp_labels: {job: disponibilite, severity: warning}
+            exp_annotations: {summary: "La sonde de santé dépasse 300 ms."}
+  - name: taux-erreurs
+    interval: 10s
+    input_series:
+      - series: 'http_server_requests_seconds_count{status="503"}'
+        values: '0+12x30'
+      - series: 'http_server_requests_seconds_count{status="200"}'
+        values: '0+88x30'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ErreursServeur
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Plus de 5 % des requêtes HTTP sont en erreur serveur."}
+  - name: disponibilite
+    interval: 10s
+    input_series:
+      - series: 'probe_success{job="disponibilite"}'
+        values: '1+0x43 0 1+0x50'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: DisponibiliteBasse
+        exp_alerts:
+          - exp_labels: {job: disponibilite, severity: warning}
+            exp_annotations: {summary: "La sonde est sous 99,5 % sur quinze minutes."}

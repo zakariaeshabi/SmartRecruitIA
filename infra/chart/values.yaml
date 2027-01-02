@@ -1,0 +1,13 @@
+host: recette.sr.test
+origin: https://recette.sr.test:18443
+registry: sr-emsi-24
+imagePrefix: ""
+tag: v1
+webTag: ""
+pullSecret: ""
+demoMail: true
+monitoring: false
+publicTls: false
+storage: 1Gi
+minReplicas: 1
+maxReplicas: 3

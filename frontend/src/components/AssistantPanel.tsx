@@ -14,35 +14,54 @@ export default function AssistantPanel({
   onClose: () => void;
 }) {
   const { messages, input, setInput, busy: loading, send, error: chatError } = useConversation("general");
-  const bottom = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const history = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const suggestions = candidate
     ? ["Comment préparer un entretien ?", "Comment structurer mon CV ?", "Comment répondre à une offre ?"]
     : ["Comment rédiger une offre ?", "Comment préparer un entretien ?", "Quels éléments vérifier sur un CV ?"];
 
   useEffect(() => {
-    if (open && !loading) field.current?.focus({ preventScroll: true });
+    if (!open || loading) return;
+    // Do not summon the keyboard when a touch user opens the panel or receives a reply.
+    if (matchMedia("(hover: hover) and (pointer: fine)").matches)
+      field.current?.focus({ preventScroll: true });
   }, [open, loading]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
+    const log = history.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [messages, loading, open, chatError]);
 
   useEffect(() => {
     if (!open) return;
+    const viewport = window.visualViewport;
+    const node = panel.current;
+    const fit = () => {
+      if (!viewport || !node || viewport.scale !== 1) return;
+      node.style.setProperty("--visible-height", viewport.height + "px");
+      node.style.setProperty("--visible-top", viewport.offsetTop + "px");
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
   return (
-    <aside className="sr-drawer" role="dialog" aria-label="Assistant IA">
+    <aside ref={panel} className="sr-drawer" role="dialog" aria-label="Assistant IA">
       <div className="sr-drawer-head">
         <h2>
-          <BrandMark assistant size={34} /> <span className="sr-sr-only">Assistant IA</span>
+          <BrandMark assistant size={34} /> <span>Assistant IA</span>
         </h2>
         <button
           className="sr-icon-btn"
@@ -52,7 +71,7 @@ export default function AssistantPanel({
           <X size={18} />
         </button>
       </div>
-      <div className="sr-chat-body" role="log" aria-label="Discussion générale">
+      <div ref={history} className="sr-chat-body" role="log" aria-label="Discussion générale">
         {messages.length === 0 && (
           <>
             <div className="sr-bubble bot">
@@ -82,7 +101,6 @@ export default function AssistantPanel({
           <div role="status" className="sr-bubble bot">Je prépare votre réponse…</div>
         )}
         {chatError && <div className="product-error" role="alert">{chatError}</div>}
-        <div ref={bottom} />
       </div>
       <form
         className="sr-chat-input"

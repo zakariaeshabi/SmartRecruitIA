@@ -110,7 +110,7 @@ test("panne réseau : message lisible, récupération sans perte de session", as
   await session(page, await account(request, "RECRUITER"));
   await page.route("**/api/candidates/summary**", route => route.abort("failed"));
   await page.goto("/candidates");
-  await expect(page.getByText("Connexion au serveur SmartRecruit impossible", { exact: false })).toBeVisible();
+  await expect(page.getByText("Connexion à SmartRecruit impossible. Vérifiez votre connexion, puis réessayez.", { exact: false })).toBeVisible();
   await page.unroute("**/api/candidates/summary**");
   await page.reload();
   await expect(page.locator("main.sr-content")).toBeVisible();

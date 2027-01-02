@@ -1,17 +1,69 @@
 <div align="center">
+
   <img src="frontend/public/brand-mark.svg" width="88" alt="Logo SmartRecruit IA" />
   <h1>SmartRecruit IA</h1>
-  <p><strong>Le talent rencontre l’intelligence.</strong></p>
   <p>Plateforme de recrutement avec espaces candidat et recruteur, analyse de CV explicable et suivi des candidatures.</p>
   <p>React · TypeScript · Spring Boot · Java 17 · PostgreSQL · Gemini · Docker</p>
   <p><a href="#aperçu">Aperçu</a> · <a href="#démarrage">Démarrage</a> · <a href="#devops-et-livraison">CI/CD</a> · <a href="#architecture">Architecture</a> · <a href="#validation">Validation</a> · <a href="docs/SECURITY.md">Sécurité</a></p>
   <p>
-    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops" alt="État du workflow DevOps" /></a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops/docs/DEVOPS.md">Guide DevOps</a>
+    <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra"><img src="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml/badge.svg?branch=devops-infra" alt="État du workflow DevOps" /></a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/blob/devops-infra/infra/README.md">Guide Kubernetes</a>
     · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/tree/devops">Branche devops</a>
-    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/runs/50541521759">Exécution de référence</a>
+    · <a href="https://github.com/zakariaeshabi/SmartRecruitIA/actions/workflows/ci.yml?query=branch%3Adevops-infra">Exécutions de cette branche</a>
   </p>
 </div>
+
+## Accéder à SmartRecruit IA
+
+SmartRecruit IA relie les deux côtés d’une candidature. Le candidat peut compléter son profil à partir d’un CV, postuler et préparer ses entretiens. Le recruteur suit les dossiers et confronte les résultats de l’analyse au CV d’origine avant de décider.
+
+[Application Vercel](https://smartrecruit-ia.vercel.app/login) · [Démonstration Azure](https://smartrecruitia-emsi-zs.belgiumcentral.cloudapp.azure.com/login) · [Chaîne GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions?query=branch%3Adevops-infra) · [Installation et exploitation](infra/README.md)
+
+En local, IntelliJ exécute React et Java. Docker héberge uniquement PostgreSQL sur le port 15432. Le laboratoire Kubernetes se lance séparément pour les exercices de livraison. Ne lancez pas une seconde base pour ouvrir le PFA.
+
+| Environnement | Architecture | Contrôle |
+|---|---|---|
+| Vercel | Services web et API Java définis dans [vercel.json](vercel.json), PostgreSQL Supabase, CV en base, limite de 4 Mo | [État de l’API Vercel](https://smartrecruit-ia.vercel.app/api/health) |
+| Azure for Students | VM Linux, K3s et Helm. Espaces dev, recette et production. Seule l’application de production est publique en HTTPS. PostgreSQL et les fichiers utilisent des volumes persistants | [État de l’API Azure](https://smartrecruitia-emsi-zs.belgiumcentral.cloudapp.azure.com/api/health) |
+| Poste de développement | React sur 5173, Spring Boot sur 18080 et PostgreSQL sur 15432. CV limités à 10 Mo | [État de l’API locale](http://127.0.0.1:18080/api/health) |
+
+Les bases sont indépendantes. L’inscription, le mot de passe et les codes de vérification sont propres au site utilisé. En cas de mot de passe oublié, demander un code **sur le site d’origine** puis saisir le dernier code reçu sous dix minutes. Le message de confirmation reste identique pour une adresse inconnue afin de protéger la confidentialité des comptes. Le logo du projet est intégré au courriel en PNG, avec une version texte pour les clients sans images.
+
+### Exploitation Azure
+
+Le [module Terraform Azure](infra/azure/main.tf) décrit le réseau, la VM, le disque et l’arrêt quotidien à **04 h UTC**. La VM reste désallouée jusqu’à sa prochaine mise en marche. Le disque et l’adresse IP restent réservés. Le [lanceur Windows](infra/azure/Demarrer-SmartRecruitIA.cmd) est destiné au poste de l’opérateur déjà configuré. Il vérifie l’abonnement étudiant, la limite de dépenses et l’identité de la VM, puis attend que la page de connexion et l’API répondent. Les fichiers de configuration privés et l’état Terraform restent hors du dépôt.
+
+Le [script de livraison](infra/azure/release.sh) déploie les images web et API portant le même SHA dans les espaces dev puis recette. La production exige la validation de cette paire en recette et une approbation explicite du SHA. Helm revient à la révision précédente si la mise à niveau atomique échoue. Le contrôle vérifie les migrations Flyway V1 à V4, le certificat TLS, la santé de l’API et le refus d’accès au profil sans session. Les [contrôles de supervision](infra/check_monitoring.py) couvrent Prometheus, Grafana et Loki. Les alertes de test sont réservées à la recette.
+
+### Données de démonstration et accès
+
+Les trois installations peuvent présenter les mêmes dossiers après une synchronisation ponctuelle. Chaque serveur conserve ses propres comptes, codes de vérification, sessions et journaux. Un changement ultérieur sur un site reste local à ce site. Les comparaisons portent sur le profil recruteur, les offres, les fiches, les versions des CV, les candidatures, les analyses et les entretiens. Plusieurs versions peuvent appartenir à la même fiche. Les homonymes ne sont pas fusionnés sur leur seul nom.
+
+Pour une démonstration publique, utiliser uniquement les [données fictives](demo/donnees-demo.json). Garder les dossiers réels, les exports et les paramètres privés hors de Git. Après une compilation interrompue dans IntelliJ, arrêter la compilation et lancer `Start-SmartRecruit.ps1` sans `-NoBuild` pour reconstruire les classes et vérifier le JAR avant le lancement.
+
+### Connexion et ergonomie mobile
+
+La connexion renvoie le profil public avec la session. Une reconnexion après rechargement vérifie le profil auprès du serveur. Si la connexion tarde, le formulaire affiche un message puis permet de réessayer au bout de 25 secondes. Un démarrage à froid peut rallonger le premier accès.
+
+Les offres, les profils et les listes s’adaptent à la largeur disponible. Le bouton de thème permet de basculer entre clair et sombre. Le mode système reste disponible dans les paramètres. Sur écran tactile, le tiroir de l’assistant tient compte de la hauteur disponible lorsque le clavier s’ouvre et attend un appui sur le champ pour lui donner le focus. Le zoom manuel reste disponible.
+
+## Projet DevOps individuel
+
+Cette branche isole le travail d’infrastructure du PFA. Le [guide d’installation et de démonstration](infra/README.md) décrit les prérequis, les tests et la promotion manuelle. Le parcours IntelliJ du PFA reste indépendant.
+
+~~~mermaid
+flowchart LR
+  A[Push ou PR] --> B[Tests et couverture]
+  A --> C[Gitleaks et CodeQL]
+  A --> D[Terraform et Ansible]
+  B & C & D --> E[Docker et Playwright]
+  E --> F[Trivy et SBOM]
+  F --> G[K3s sur runner temporaire]
+  G --> H[Recréation et rollback]
+  H -->|Push validé| I[GHCR par SHA]
+~~~
+
+**Portée.** GitHub Actions détruit son cluster de recette en fin de job. La démonstration indépendante sur le poste permet de promouvoir la paire d’images testée et d’observer les métriques. Le module de cloud privé nécessite une infrastructure institutionnelle autorisée. Aucune donnée du PFA n’est requise.
 
 ## Quel environnement lancer ?
 
@@ -52,6 +104,21 @@ En mode IA, le serveur transmet au fournisseur le descriptif du poste, les comp�
 
 ## Aperçu
 
+| Préremplissage du profil | Dossiers du recruteur |
+|---|---|
+| ![Profil candidat avec suggestions du dernier CV](docs/screenshots/profil-cv.png) | ![Sélection et consultation des dossiers](docs/screenshots/dossiers.png) |
+
+**Candidat.** Dans *Mes CV*, importer un PDF ou un DOCX avec texte, puis ouvrir *Mon profil*. Le serveur lit le dernier CV personnel et repère les informations explicitement présentes. Le traitement ne sollicite aucun fournisseur externe. Les suggestions laissent intacts les champs déjà renseignés, la photo et l’adresse de connexion. Les vérifier, les corriger ou les retirer avant de cliquer sur *Enregistrer mon profil*. Une adresse de contact différente dans l’en-tête empêche le préremplissage automatique.
+
+**Recruteur.** Depuis *Candidats*, sélectionner une ou plusieurs fiches puis choisir *Supprimer*. La confirmation supprime de cet espace les fiches, copies de CV, candidatures, rendez-vous et analyses associés. Le compte du candidat et ses fichiers personnels sont préservés. L’opération est transactionnelle et réservée au propriétaire. Pour conserver l’historique, choisir *Archiver*.
+
+<details>
+<summary>Voir la demande de confirmation</summary>
+
+![Confirmation de suppression d’une fiche fictive](docs/screenshots/suppression.png)
+
+</details>
+
 Les captures ci-dessous utilisent des données de démonstration. Les comptes, mots de passe, clés et CV personnels sont exclus du dépôt.
 
 | Tableau de bord | Mode sombre |
@@ -62,9 +129,17 @@ Les captures ci-dessous utilisent des données de démonstration. Les comptes, m
 |---|---|
 | ![Espace candidat](docs/screenshots/candidate.jpg) | ![Dossiers candidats](docs/screenshots/candidates.jpg) |
 
-<details><summary>Email de confirmation</summary>
+<details><summary>Interface mobile et assistant IA</summary>
 
-![Email de confirmation avec code fictif](docs/screenshots/confirmation-email.jpg)
+| Offres | Assistant tactile | Candidats |
+|---|---|---|
+| ![Offres en thème clair](docs/screenshots/mobile-offres.png) | ![Assistant ouvert sans clavier](docs/screenshots/mobile-assistant.png) | ![Candidats en thème sombre](docs/screenshots/mobile-candidats.png) |
+
+</details>
+
+<details><summary>E-mail de réinitialisation</summary>
+
+![E-mail avec le logo SmartRecruit IA et un code fictif](docs/screenshots/confirmation-email.jpg)
 
 </details>
 
@@ -84,7 +159,7 @@ flowchart LR
     S --> M["Prometheus et Grafana"]
 ~~~
 
-Pour tester la branche DevOps à part, cloner le dépôt dans un second répertoire avec `git clone --branch devops https://github.com/zakariaeshabi/SmartRecruitIA.git SmartRecruitIA-devops`. Après avoir compilé les deux composants comme indiqué dans le guide, lancer ces commandes à la racine de ce clone.
+Après avoir compilé les deux composants **sur la branche devops-infra**, lancer ces commandes depuis la racine du projet.
 
 ~~~powershell
 node devops/stage.mjs up
@@ -109,7 +184,7 @@ Lors de [l’exécution du 19 décembre 2026](https://github.com/zakariaeshabi/S
 ### Installation locale
 
 ~~~powershell
-git clone https://github.com/zakariaeshabi/SmartRecruitIA.git
+git clone --branch devops-infra https://github.com/zakariaeshabi/SmartRecruitIA.git
 cd SmartRecruitIA
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Configure-SmartRecruit.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-SmartRecruit.ps1
@@ -125,9 +200,15 @@ Le premier lancement installe les dépendances, compile et exécute les tests. A
 
 Dans Docker Desktop, le groupe **smartrecruitia** contient uniquement **db (PostgreSQL)**. Le frontend et le backend s'exécutent dans IntelliJ ou via le lanceur. Le volume existant et les CV sont conservés. Les anciens conteneurs web, api et database ne sont plus nécessaires.
 
-Pour le lancement quotidien, gardez uniquement le conteneur **smartrecruitia-db** et démarrez **SmartRecruitIA** dans IntelliJ. Le port local **15432** évite le conflit avec PostgreSQL installé sur Windows. Le port interne du conteneur reste **5432**. Le groupe de préproduction est facultatif. La commande `node devops/stage.mjs down` depuis la branche devops retire son groupe sans effacer ses volumes.
+Pour le lancement quotidien, gardez uniquement le conteneur **smartrecruitia-db** et démarrez **SmartRecruitIA** dans IntelliJ. Le port local **15432** évite le conflit avec PostgreSQL installé sur Windows. Le port interne du conteneur reste **5432**. Le groupe de préproduction est facultatif. La commande `node devops/stage.mjs down` depuis la branche devops-infra retire son groupe sans effacer ses volumes.
 
-**Ouvrir-Base.ps1** ouvre une console psql sur la base smartrecruit, sans conteneur d'administration supplémentaire. La connexion IntelliJ utilise 127.0.0.1:15432. Les identifiants restent dans la configuration privée.
+### Ouvrir PostgreSQL sous Windows
+
+Le lien de Docker Desktop sur le port 15432 lance une requête HTTP. PostgreSQL attend une connexion SQL, ce qui explique la page vide dans Chrome.
+
+- **Navigateur** — ouvrir [l’application](http://127.0.0.1:5173/login) ou [la sonde de connexion à la base](http://127.0.0.1:5173/api/health). La sonde effectue un SELECT 1.
+- **Console** — après configuration, ouvrir [Ouvrir-Base.cmd](Ouvrir-Base.cmd) dans le dossier du projet. Saisir `\dt` pour lister les tables et `\q` pour quitter. Pour un diagnostic seul, exécuter `.\Ouvrir-Base.cmd -Check` dans PowerShell.
+- **IntelliJ IDEA** — ouvrir *Database → Data Source → PostgreSQL*, utiliser `jdbc:postgresql://127.0.0.1:15432/smartrecruit` et les identifiants locaux, puis *Test Connection*. Ne pas publier de mot de passe dans le fichier de configuration.
 
 ### Exécuter dans IntelliJ IDEA
 
@@ -217,7 +298,9 @@ SmartRecruitIA/
 ├── scripts/                 # Chargement et protection des secrets
 ├── .run/                    # Configurations IntelliJ
 ├── docker-compose.yml       # PostgreSQL uniquement
-└── .github/workflows/       # Vérification CI
+├── compose.devops.yml       # Préproduction isolée
+├── devops/                  # Déploiement, supervision et analyse des images
+└── .github/workflows/       # Intégration et livraison continues
 ~~~
 
 ## Configuration
@@ -245,19 +328,29 @@ Le score mesure une couverture textuelle, pas la compétence globale, la personn
 
 Le bouton **Poser une question** ouvre une discussion générale pour les deux rôles. Aucun dossier n’est chargé et seuls les derniers messages de cette discussion accompagnent la question. **Agent IA** analyse un dossier explicitement choisi par le recruteur. **Assistant carrière** utilise le dernier CV du candidat. Les conversations sont séparées.
 
-Les salutations et les demandes simples de score reçoivent une réponse locale. Pour une question personnalisée, l’assistant transmet au fournisseur le contexte du dossier et les sept derniers messages au maximum. Avec la configuration Google par défaut, le chat utilise Gemini 3.1 Flash-Lite et les analyses détaillées gardent Gemini 3.5 Flash. La variable `OPENAI_CHAT_MODEL` permet de choisir le modèle du chat indépendamment. Le délai de lecture des réponses du chat est fixé à 12 secondes. Si le service tarde à répondre, est indisponible ou atteint son quota, la réponse indique explicitement qu’il s’agit d’une aide locale.
+Les salutations et les demandes simples de score sont traitées localement. Une question sur un dossier utilise le contexte fourni et les sept derniers messages au maximum. L’assistant général ne consulte aucun dossier. Avec le fournisseur Google et le modèle de base par défaut, le chat et les analyses utilisent Gemini 3.1 Flash-Lite. Les variables serveur `OPENAI_CHAT_MODEL` et `OPENAI_DOCUMENT_MODEL` permettent de les configurer séparément. Les délais de lecture sont de 12 secondes pour les échanges interactifs et de 22 secondes pour les documents.
+
+L’extraction conserve uniquement les champs accompagnés d’une citation vérifiable. Le classement enchaîne les analyses une par une, sans pause fixe. On peut l’arrêter après le dossier en cours. En cas de quota épuisé, le traitement s’interrompt et indique combien de dossiers restent à traiter. En cas de panne, la vérification locale du CV et les conseils de secours sont identifiés comme tels.
 
 ## Validation
 
-La suite comporte **65 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
+La [suite de régression responsive](frontend/tests/viewport.spec.ts) utilise des offres et des profils fictifs. Elle vérifie les deux rôles, les thèmes, le menu, les largeurs de 320 à 1 536 pixels, le tiroir de discussion et l’arrêt sur quota. Les tests de bout en bout avec inscription, dépôt de CV, candidature, entretien et réinitialisation utilisent un PostgreSQL de test et Mailpit. Ne jamais lancer ces scénarios de création de comptes sur une URL de production.
+
+**Authentification.** L’API accepte uniquement les sessions signées au format JWS compact, limitées à 4 096 caractères. La décompression et le déchiffrement JWE sont désactivés. Voir le [suivi de CVE-2026-142242](docs/VALIDATION.md#sessions-jwt).
+
+La suite comporte **87 tests**. Les résultats des exécutions sont disponibles dans [GitHub Actions](https://github.com/zakariaeshabi/SmartRecruitIA/actions).
 
 | Suite | Tests | Périmètre |
 |---|---:|---|
-| Java et PostgreSQL | 31 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
-| Contrat IA | 11 | Contexte, réponses locales, délai, quotas et erreurs simulées |
+| Préremplissage | 2 | Extraction littérale et identité incohérente |
+| Java et PostgreSQL | 33 | Comptes, rôles, candidatures, entretiens, migrations, clôture et reprise des envois |
+| Sessions JWT | 4 | Signature, identité, durée de validité, compression et format |
+| Contrat IA | 16 | Contexte, réponses locales, délai, quotas et erreurs simulées |
 | Extraction de CV | 5 | PDF, DOCX et fichiers invalides |
 | Démarrage React | 4 | Identité de l’API et disponibilité au démarrage |
-| Playwright avec Chrome | 14 | Parcours candidat et recruteur, Kanban, calendrier, simulation, mobile, thème sombre, profil et emails |
+| Playwright avec Chrome | 23 | Parcours candidat et recruteur, Kanban, calendrier, simulation, navigation mobile, thèmes, assistant tactile, délais et e-mails |
+
+Le [parcours candidat et recruteur](frontend/tests/recruitment.spec.ts) identifie le recruteur et son offre par un nom unique à chaque exécution. Il peut donc être relancé dans une recette contenant déjà des offres. Exécuter les tests qui créent des dossiers uniquement sur une base isolée avec Mailpit.
 
 Les parcours utilisent des comptes fictifs et Mailpit pour contrôler les messages SMTP. La délivrabilité dans une boîte externe et la tenue en charge restent à mesurer. Le contrôle facultatif du fournisseur IA utilise un CV et des réponses d’entretien fictifs et distingue les réponses locales des réponses du modèle.
 
@@ -271,6 +364,7 @@ Laisser IntelliJ terminer sa compilation avant de lancer Maven. Exécuter les é
 npm.cmd ci
 npm.cmd audit --audit-level=high
 npm.cmd run lint -- --deny-warnings
+.\node_modules\.bin\tsc.cmd -p tsconfig.tests.json
 npm.cmd run test:startup
 npm.cmd run build
 

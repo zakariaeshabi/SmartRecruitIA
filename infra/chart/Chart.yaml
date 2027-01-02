@@ -1,0 +1,5 @@
+apiVersion: v2
+name: smartrecruit
+type: application
+description: SmartRecruit IA sur K3s, un espace de noms par environnement
+version: 1.0.0

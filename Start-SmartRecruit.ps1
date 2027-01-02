@@ -17,7 +17,7 @@ try {
         Push-Location (Join-Path $PSScriptRoot 'frontend')
         try{Invoke-Checked npm.cmd @('ci','--no-audit','--no-fund');Invoke-Checked npm.cmd @('run','lint');Invoke-Checked npm.cmd @('run','test:startup');Invoke-Checked npm.cmd @('run','build');$report.frontend='Compilation et lint réussis'}finally{Pop-Location}
         Push-Location (Join-Path $PSScriptRoot 'backend')
-        try{Invoke-Checked '.\mvnw.cmd' @('-B','-ntp','verify');$report.backend='Tests PostgreSQL isolés et compilation réussis'}finally{Pop-Location}
+        try{Invoke-Checked '.\mvnw.cmd' @('-B','-ntp','clean','verify');$report.backend='Tests PostgreSQL isolés et compilation réussis'}finally{Pop-Location}
     }
     Stop-SmartRecruitDockerApps $PSScriptRoot
     Stop-OwnedServices $PSScriptRoot

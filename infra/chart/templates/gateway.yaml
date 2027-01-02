@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: web-config}
+data:
+  nginx.conf: |
+    worker_processes 2;
+    pid /tmp/nginx.pid;
+    events { worker_connections 512; }
+    http {
+      include /etc/nginx/mime.types;
+      server_tokens off;
+      map $uri $component { ~^/api/ api; default web; }
+      log_format safe '$component $request_method $status $request_time';
+      {{ if .Values.monitoring }}access_log /data/access.log safe;{{ end }}
+      access_log /dev/stdout safe;
+      client_max_body_size 11m;
+      client_body_temp_path /tmp/client;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      server {
+        listen 8443 ssl;
+        ssl_certificate /tls/tls.crt;
+        ssl_certificate_key /tls/tls.key;
+        root /usr/share/nginx/html;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        add_header X-SmartRecruit-Release {{ .Values.revision | default .Values.tag | quote }} always;
+        location /api/ {
+          proxy_pass https://api:18080;
+          proxy_ssl_server_name on;
+          proxy_ssl_name api;
+          proxy_ssl_trusted_certificate /tls/ca.crt;
+          proxy_ssl_verify on;
+          proxy_read_timeout 80s;
+          proxy_set_header Host $http_host;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Forwarded-For $remote_addr;
+        }
+        location /assets/ { try_files $uri =404; }
+        location / { try_files $uri /index.html; }
+      }
+    }
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: {name: web-tls}
+spec:
+  serverName: web
+  rootCAsSecrets: [sr-ca]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ .Values.host | quote }}]
+      secretName: {{ if .Values.publicTls }}public-tls{{ else }}web-tls{{ end }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: web, port: {number: 8443}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: api}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api}
+  minReplicas: {{ .Values.minReplicas }}
+  maxReplicas: {{ .Values.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}

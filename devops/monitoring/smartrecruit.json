@@ -1,0 +1,356 @@
+{
+  "title": "SmartRecruit IA · Préproduction",
+  "uid": "smartrecruit",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "SmartRecruitIA",
+    "devops"
+  ],
+  "editable": false,
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Interface web",
+      "type": "stat",
+      "description": "Chargement du formulaire de connexion via Nginx.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 5,
+        "w": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{service=\"Web\"}",
+          "instant": true,
+          "legendFormat": "Interface web"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "En attente",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "En panne",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "En ligne",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "API et PostgreSQL",
+      "type": "stat",
+      "description": "L’API exécute SELECT 1 et confirme son identité.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "h": 5,
+        "w": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{service=\"API\"}",
+          "instant": true,
+          "legendFormat": "API et PostgreSQL"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "En attente",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "En panne",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "En ligne",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Disponibilité API · 5 min",
+      "type": "stat",
+      "description": "Part de sondes HTTP réussies sur les cinq dernières minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 5,
+        "w": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "avg_over_time(probe_success{service=\"API\"}[5m])",
+          "instant": true,
+          "legendFormat": "Disponibilité API · 5 min"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "En attente",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Latence API · p95 sur 5 min",
+      "type": "stat",
+      "description": "95ᵉ percentile de la durée des sondes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "h": 5,
+        "w": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.95, probe_duration_seconds{service=\"API\"}[5m])",
+          "instant": true,
+          "legendFormat": "Latence API · p95 sur 5 min"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "En attente",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Temps de réponse HTTP",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "h": 10,
+        "w": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_duration_seconds{job=\"smartrecruit\"}",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Disponibilité des deux services",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sr-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "h": 10,
+        "w": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"smartrecruit\"}",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

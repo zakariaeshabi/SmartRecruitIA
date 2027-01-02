@@ -1,0 +1,23 @@
+groups:
+  - name: smartrecruit
+    rules:
+      - alert: ApiIndisponible
+        expr: up{job="api"} == 0 or probe_success{job="disponibilite"} == 0 or up{job="disponibilite"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "La sonde ou les métriques de l’API sont indisponibles."}
+      - alert: LatenceElevee
+        expr: probe_duration_seconds{job="disponibilite"} > 0.3
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "La sonde de santé dépasse 300 ms."}
+      - alert: ErreursServeur
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[2m])) / sum(rate(http_server_requests_seconds_count[2m])) > 0.05
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Plus de 5 % des requêtes HTTP sont en erreur serveur."}
+      - alert: DisponibiliteBasse
+        expr: avg_over_time(probe_success{job="disponibilite"}[15m]) < 0.995
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "La sonde est sous 99,5 % sur quinze minutes."}

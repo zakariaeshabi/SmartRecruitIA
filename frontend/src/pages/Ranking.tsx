@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState } from "react";
-import { api } from "../api/client";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { api, ApiError } from "../api/client";
 import type { Candidate, JobOffer } from "../types";
 
 interface Rec {
@@ -12,7 +12,7 @@ interface Rec {
 
 const color = (s: number) =>
   s >= 70 ? "#16a34a" : s >= 40 ? "#f59e0b" : "#dc2626";
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 
 export default function Ranking() {
   const [offers, setOffers] = useState<JobOffer[]>([]);
@@ -21,6 +21,8 @@ export default function Ranking() {
   const [records, setRecords] = useState<Rec[]>([]);
   const [progress, setProgress] = useState("");
   const [running, setRunning] = useState(false);
+  const stop = useRef(false);
+  const [stopping, setStopping] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {
@@ -42,22 +44,26 @@ export default function Ranking() {
       .catch((e: Error) => setProgress(e.message));
   }, []);
 
-  const loadRanking = (id: number) =>
-    api
-      .get(`/api/match/offer/${id}`)
-      .then(setRecords)
-      .catch((e: Error) => setProgress(e.message));
   useEffect(() => {
-    if (offerId !== "") loadRanking(offerId);
+    let current = true;
+    if (offerId !== "") {
+      api.get(`/api/match/offer/${offerId}`)
+        .then((results: Rec[]) => { if (current) setRecords(results); })
+        .catch((e: Error) => { if (current) setProgress(e.message); });
+    }
+    return () => { current = false; stop.current = true; };
   }, [offerId]);
 
   async function analyzeAll() {
-    if (offerId === "") return;
+    if (offerId === "" || running) return;
+    stop.current = false;
+    setStopping(false);
     setRunning(true);
     let done = 0,
       failed = 0;
     const failures: string[] = [];
     for (const c of candidates) {
+      if (stop.current) break;
       setProgress(
         `Analyse de ${c.fullName} (${done + failed + 1}/${candidates.length})...`,
       );
@@ -71,14 +77,21 @@ export default function Ranking() {
             ": " +
             (error instanceof Error ? error.message : "Erreur inconnue"),
         );
+        // Avoid submitting the rest of the CVs on a quota or service failure.
+        if (!(error instanceof ApiError) || [401, 403, 429].includes(error.status) || error.status >= 500) break;
       }
-      await sleep(1500);
     }
+    const remaining = candidates.length - done - failed;
     setProgress(
-      `Terminé : ${done} analysé(s), ${failed} échec(s). ${failures.join(" ; ")}`,
+      `${remaining ? "Interrompu" : "Terminé"} : ${done} analysé(s), ${failed} échec(s), ${remaining} restant(s). ${failures.join(" ; ")}`,
     );
-    setRunning(false);
-    loadRanking(offerId);
+    try {
+      setRecords(await api.get(`/api/match/offer/${offerId}`));
+    } catch {
+      setProgress((message) => message + " Actualisation impossible. Rechargez la page.");
+    } finally {
+      setRunning(false);
+    }
   }
 
   const name = (id: number) =>
@@ -95,7 +108,7 @@ export default function Ranking() {
     <div>
       <h1>Classement des candidats</h1>
       <div
-        className="card"
+        className="card ranking-controls"
         style={{
           display: "flex",
           gap: 10,
@@ -105,8 +118,14 @@ export default function Ranking() {
       >
         <select
           value={offerId}
-          onChange={(e) => setOfferId(Number(e.target.value))}
-          style={{ flex: 1 }}
+          disabled={running}
+          aria-label="Offre à analyser"
+          onChange={(e) => {
+            setRecords([]);
+            setProgress("");
+            setOpen(null);
+            setOfferId(Number(e.target.value));
+          }}
         >
           {offers.map((o) => (
             <option key={o.id} value={o.id}>
@@ -120,9 +139,14 @@ export default function Ranking() {
         >
           {running ? "Analyse en cours..." : "Analyser tous les candidats"}
         </button>
+        {running && <button className="sr-outline" disabled={stopping}
+          onClick={() => { stop.current = true; setStopping(true); }}>
+          {stopping ? "Arrêt après ce dossier…" : "Arrêter"}
+        </button>}
       </div>
-      {progress && <p>{progress}</p>}
+      {progress && <p role="status">{progress}</p>}
 
+      <div className="ranking-results">
       <table>
         <thead>
           <tr>
@@ -140,7 +164,7 @@ export default function Ranking() {
                 <tr key={r.id}>
                   <td>{i + 1}</td>
                   <td>{name(r.candidateId)}</td>
-                  <td style={{ width: 280 }}>
+                  <td className="ranking-score">
                     <strong style={{ color: color(r.score) }}>
                       {r.score}/100
                     </strong>
@@ -172,7 +196,7 @@ export default function Ranking() {
                 </tr>
                 {open === r.id && d && (
                   <tr key={`d${r.id}`}>
-                    <td colSpan={4} style={{ background: "#f8fafc" }}>
+                    <td colSpan={4} className="ranking-detail">
                       <p>{d.summary}</p>
                       {d.aiAdvice && <p className="pre-wrap">{d.aiAdvice}</p>}
                       <strong>Points forts</strong>
@@ -200,6 +224,7 @@ export default function Ranking() {
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

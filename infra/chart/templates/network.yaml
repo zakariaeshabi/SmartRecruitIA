@@ -1,0 +1,80 @@
+{{- if not (regexMatch "^sr-(dev|recette|production)$" .Release.Namespace) }}{{ fail "Namespace réservé requis" }}{{ end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: smartrecruit}
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: perimeter}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web}
+spec:
+  podSelector: {matchLabels: {app: web}}
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{port: 8443}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: api}}}]
+      ports: [{port: 18080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: api}
+spec:
+  podSelector: {matchLabels: {app: api}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: web}}}]
+      ports: [{port: 18080}]
+    - from: [{podSelector: {matchLabels: {app: prometheus}}}, {podSelector: {matchLabels: {app: probe}}}]
+      ports: [{port: 9091}, {port: 18080}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: db}}}]
+      ports: [{port: 5432}]
+    - to: [{podSelector: {matchLabels: {app: mail}}}]
+      ports: [{port: 1025}]
+    {{- if not .Values.demoMail }}
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 587}, {port: 443}]
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: storage}
+spec:
+  podSelector: {matchExpressions: [{key: app, operator: In, values: [db, mail]}]}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: api}}}]
+      ports: [{port: 5432}, {port: 1025}]
+    - from: [{podSelector: {matchLabels: {app: alertmanager}}}]
+      ports: [{port: 1025}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: sr-observer}
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: sr-observer}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sr-observer}
+subjects: [{kind: Group, name: "sr-{{ .Release.Namespace }}-observers", apiGroup: rbac.authorization.k8s.io}]

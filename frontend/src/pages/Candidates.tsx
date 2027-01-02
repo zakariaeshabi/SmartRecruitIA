@@ -106,6 +106,7 @@ export default function Candidates() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CandidateView | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [toDelete, setToDelete] = useState<CandidateView[]>([]);
 
   const load = useCallback(async () => {
@@ -253,8 +254,13 @@ export default function Candidates() {
   }
 
   async function confirmDelete() {
+    if (deleting || !toDelete.length) return;
+    setDeleting(true);
     try {
-      for (const c of toDelete) await api.del(`/api/candidates/${c.id}`);
+      await api.post("/api/candidates/removal", {
+        ids: toDelete.map(c => c.id),
+        confirmHistory: true,
+      });
       toast(
         toDelete.length > 1
           ? `${toDelete.length} candidats supprimés.`
@@ -274,6 +280,8 @@ export default function Candidates() {
         err instanceof Error ? err.message : "Suppression impossible",
         "error",
       );
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -619,22 +627,26 @@ export default function Candidates() {
             ? "Supprimer ces candidats ?"
             : "Supprimer ce candidat ?"
         }
-        onClose={() => setToDelete([])}
+        onClose={() => { if (!deleting) setToDelete([]); }}
       >
         <div className="of-confirm">
           <p>
             {toDelete.length > 1
               ? `${toDelete.length} candidats`
               : toDelete[0]?.fullName}{" "}
-            et leurs CV seront supprimés définitivement. Cette action est
-            irréversible.
+            — la suppression définitive inclut les CV de votre espace, les
+            candidatures, les entretiens et les analyses associés.
+          </p>
+          <p>
+            Les comptes personnels et les CV originaux des candidats sont conservés.
+            Pour garder votre historique, choisissez plutôt « Archiver ».
           </p>
           <div className="sr-actions">
-            <button className="sr-ghost" onClick={() => setToDelete([])}>
+            <button className="sr-ghost" disabled={deleting} onClick={() => setToDelete([])}>
               Annuler
             </button>
-            <button className="sr-primary" onClick={confirmDelete}>
-              Supprimer
+            <button className="sr-primary remove-confirm" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? "Suppression…" : "Supprimer définitivement"}
             </button>
           </div>
         </div>

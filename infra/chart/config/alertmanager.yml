@@ -1,0 +1,15 @@
+global:
+  smtp_smarthost: mail:1025
+  smtp_from: alertes@smartrecruit.test
+  smtp_require_tls: true
+route:
+  receiver: boite-locale
+  group_wait: 10s
+  group_interval: 45s
+  repeat_interval: 2h
+receivers:
+  - name: boite-locale
+    email_configs:
+      - to: exploitation@smartrecruit.test
+        tls_config: {ca_file: /ops/ca.crt, server_name: mail}
+        send_resolved: true

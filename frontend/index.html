@@ -9,9 +9,37 @@
       name="description"
       content="SmartRecruit AI : offres, candidatures et entretiens dans deux espaces connectés, avec une intelligence artificielle au service des décisions humaines."
     />
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" />
+    <script>
+      // Only retry a failed entry script. Never reload a form or a running session.
+      window.addEventListener("error", function (event) {
+        const script = event.target;
+        if (!(script instanceof HTMLScriptElement) || script.type !== "module" ||
+            !document.getElementById("startup")) return;
+        try {
+          const key = "sr:boot-retry";
+          const now = Date.now();
+          if (now - Number(sessionStorage.getItem(key)) > 60000) {
+            sessionStorage.setItem(key, String(now));
+            location.reload();
+            return;
+          }
+        } catch { /* Storage may be disabled. Keep manual recovery available. */ }
+        const status = document.getElementById("startup-status");
+        if (status) status.textContent = "Chargement interrompu. Vérifiez votre connexion.";
+      }, true);
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="startup" style="min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px;font:16px system-ui;color:#0b1943">
+        <strong style="font-size:24px">SmartRecruit <span style="color:#087d81">IA</span></strong>
+        <p id="startup-status" role="status">Chargement de votre espace…</p>
+        <noscript>Activez JavaScript pour ouvrir SmartRecruit IA.</noscript>
+        <a href="" style="color:#2643cf;text-decoration:underline;padding:10px">Réessayer</a>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

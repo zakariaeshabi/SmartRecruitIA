@@ -1,0 +1,15 @@
+groups:
+  - name: smartrecruit
+    rules:
+      - alert: ServiceIndisponible
+        expr: probe_success{job="smartrecruit"} == 0 or up{job="smartrecruit"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "La sonde {{ $labels.service }} échoue depuis une minute."
+      - alert: ApiLente
+        expr: probe_duration_seconds{service="API"} > 2
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Les contrôles de l’API prennent plus de deux secondes depuis deux minutes."
